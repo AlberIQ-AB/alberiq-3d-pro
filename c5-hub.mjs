@@ -1,4 +1,4 @@
-import {launch,repeat,layer} from './c5-studio.mjs';
+import {launch,repeat,layer,holdPlate,enqueuePlate,plateStats} from './c5-studio.mjs';
 import {scan,purchase,receive} from './c5-import.mjs';
 import {live,costs} from './c5-energy.mjs';
 import fs from 'node:fs';
@@ -27,7 +27,8 @@ export async function control(a){
  if(controlling)throw Error('En ändring pågår.');
  if(!['Pause','Resume','Cancel','Speed','Cooling','Nozzle','Bed','LightOn','LightOff'].includes(a.action))throw Error('Okänd åtgärd.');
  const light=a.action.startsWith('Light');
- if(!light&&(!/^Stand-[a-f0-9]{16}\.gcode$/.test(a.file)||typeof a.file!=='string'))throw Error('Välj aktuellt förberett jobb.');
+ if(!light&&(!/^(?:Stand-[a-f0-9]{16}\.gcode|Plate-[a-f0-9]{16}\.3mf)$/.test(a.file)||typeof a.file!=='string'))throw Error('Välj aktuellt förberett jobb.');
+ if(!light&&a.file.startsWith('Plate-')&&!['Pause','Resume','Cancel'].includes(a.action))throw Error('Enskilda temperatur- och hastighetsändringar är låsta för flerfärg.');
  if(['Cancel','Resume'].includes(a.action)&&a.confirmation!==a.action.toUpperCase()+' '+a.file)throw Error('Bekräfta jobbet.');
  const ranges={Speed:[30,100],Cooling:[0,100],Nozzle:[230,250],Bed:[65,85]};
  const r=ranges[a.action];
@@ -72,21 +73,46 @@ async function qrLabel(id,origin){
  return stdout;
 }
 
+function validate51(recipe,n){
+ const {mode,process,rolls}=recipe;
+ const check=(obj,limits)=>Object.fromEntries(Object.entries(limits).map(([k,[lo,hi]])=>{
+  const v=obj?.[k];
+  if(!Number.isFinite(v)||v<lo||v>hi||(k!=='flow'&&!Number.isInteger(v)))throw Error('Kontrollera profilvärdet '+k);
+  return [k,v];
+ }));
+ if(!['quick','standard','premium'].includes(mode)||!Array.isArray(rolls)||rolls.length!==n)throw Error('Ogiltig profil.');
+ return {mode,process:check(process,{bed:[70,80],outer:[15,80],top:[10,80],small:[10,40],radius:[1,12],wallAccel:[300,5000],topAccel:[300,2000],walls:[2,5],shell:[4,12],fill:[10,40]}),
+ rolls:rolls.map(r=>check(r,{first:[235,245],temp:[235,245],flow:[0.9,1.05],speed:[2,9],fan:[40,100]}))};
+}
 function overview(){
  const history=get('history',[]).map(r=>r.manual?{...r,cost:r.manual.cost,used:r.manual.used}:r);
  const active=get('active'),points=get('points',[]);
  const rolls=stock(),jobs=queue();
+ for(const j of jobs){
+  if(j.tools&&j.tower==null&&j.pathHash){
+   try{Object.assign(j,plateStats(j))}catch{/* Unavailable archive */}
+  }
+  if(j.filename!==active?.file)delete j.timeline;
+ }
+ for(const r of history)if(r.tools&&!r.manual&&r.outcome==='Klar'){
+  const j=jobs.find(j=>j.filename===r.file);
+  if(r.tower==null&&j?.tower!=null){r.tower=j.tower;r.changes=j.changes}
+  if(r.cost!=null&&r.tools.every(t=>t.cost==null)&&r.grams>0&&j?.cost!=null&&Math.abs(j.cost-r.cost)<0.005){
+   const prices=r.tools.map(t=>rolls.find(s=>s.id===t.spool)).map(s=>s?.price==null?null:s.price/s.grams);
+   if(prices[0]!=null&&new Set(prices).size===1)for(const t of r.tools)t.approxCost=t.grams*prices[0];
+  }
+ }
  const filmAvailable=r=>r?.frames>0&&fs.existsSync(join(work,String(r.id),'0.jpg'));
  for(const r of [...history,active])if(r){
   r.hasImages=filmAvailable(r);
-  const match=/^Stand-([0-9a-f]{16})\.gcode$/.exec(r.file);
+  const match=/^(?:Stand|Plate)-([0-9a-f]{16})\.(?:3mf|gcode)$/.exec(r.file);
   if(match){
    const forecasts=get('predict46:'+match[1],[]);
    r.prediction=forecasts.find(f=>f.at<=r.start)?.forecast??null
   }
  }
  for(const r of rolls)r.profile=lab.approved(r);
- return {vision:get('vision47'),warnings:get('alerts47',[]),curves:get('curves46',[]),mounts:mounts(),backup:backupStatus(),pending:get('pending',[]),cooldown:get('cooldown'),limits,meter:live(),active:active?costs(active):null,history:history.map(costs),rolls,jobs,points,heartbeat:get('heartbeat'),events:get('events',[]).slice(0,20),publicKey,subscriptions:get('subs',[]).length,stats:{completed:history.filter(r=>r.outcome==='Klar').length,used:history.reduce((n,r)=>n+(r.used||0),0),cost:history.reduce((n,r)=>n+(r.cost||0),0),priced:history.filter(r=>r.cost!=null).length}}
+ return {profiles51:get('profiles51',{}),vision:get('vision47'),warnings:get('alerts47',[]),curves:get('curves46',[]),mounts:mounts(),backup:backupStatus(),pending:get('pending',[]),cooldown:get('cooldown'),limits,meter:live(),active:active?costs(active):null,history:history.map(costs),rolls,jobs,points,heartbeat:get('heartbeat'),events:get('events',[]).slice(0,20),publicKey,subscriptions:get('subs',[]).length,stats:{completed:history.filter(r=>r.outcome==='Klar').length,used:history.reduce((n,r)=>n+(r.used||0),0),cost:history.reduce((n,r)=>n+(r.cost||0),0),priced:history.filter(r=>r.cost!=null).length}}
 }
 export async function dispatch(action,a={}){
  if(action==='control')return await control(a);
@@ -176,11 +202,38 @@ export async function route(req,res,origin){
   }
   if(req.method==='POST'&&req.headers.origin===origin&&req.headers['x-panel']==='tailscale'){
    if(path==='/schedule'&&req.headers['content-type']==='application/json')return respond(planner(JSON.parse((await body(req,1024)).toString()),root,get));
+   if(path==='/queue-plate'&&req.headers['content-type']==='application/json'){
+    const {key}=JSON.parse((await body(req,512)).toString());
+    return respond(await enqueuePlate(key));
+   }
+   if(path==='/profiles51'&&req.headers['content-type']==='application/json'){
+    const {recipe,ids}=JSON.parse((await body(req,4096)).toString());
+    if(!Array.isArray(ids)||ids.length<2||ids.length>4||new Set(ids).size!==ids.length||ids.some(id=>!stock().some(r=>r.id===id&&r.type==='PETG')))throw Error('Välj olika PETG-rullar.');
+    const {process,rolls}=validate51(recipe,ids.length);
+    const saved=get('profiles51',{});
+    const rows=saved[recipe.mode]?.rows||{};
+    ids.forEach((id,i)=>rows[id]=rolls[i]);
+    saved[recipe.mode]={process,rows};
+    put('profiles51',saved);
+    return respond(saved);
+   }
    if(path==='/multi'){
-    const raw=await body(req,32*1024*1024),settings=multiSettings(JSON.parse(decodeURIComponent(req.headers['x-settings'])),stock(),raw.length);
+    const raw=await body(req,32*1024*1024),input=JSON.parse(decodeURIComponent(req.headers['x-settings']));
+    const project=input.project===true,revision=mounts().revision;
+    const settings=multiSettings(input,stock(),project?0:raw.length);
+    const n=settings.parts.length,order=input.order??Array.from({length:n},(_,i)=>i);
+    if(!Array.isArray(order)||order.length!==n||new Set(order).size!==n||order.some((v,i)=>!Number.isInteger(v)||v<0||v>=n||settings.parts[i].ext==='support'&&v!==i))throw Error('Kontrollera färgordningen.');
+    settings.order=order;
+    settings.recipe=input.recipe==null?null:validate51(input.recipe,n);
+    settings.slowTop=!settings.recipe&&input.slowTop===true;
+    if(project){
+     if(!raw.length||settings.mode!=='aligned'||settings.parts.some(p=>p.ext!=='demo'))throw Error('Välj en 3MF med 2–4 verktyg.');
+     settings.project=true;
+    }
     if(slicing)throw Error('Skivaren är upptagen.');
     const tmp=fs.mkdtempSync(join(work,'colors-'));slicing=true;
     try{
+     if(project)fs.writeFileSync(join(tmp,'source.3mf'),raw);
      let offset=0;
      settings.parts.forEach(({ext,size},i)=>{
       if(size)fs.writeFileSync(join(tmp,i+'.'+ext),raw.subarray(offset,offset+size));
@@ -191,8 +244,13 @@ export async function route(req,res,origin){
      const result=JSON.parse(stdout);
      result.png=fs.readFileSync(join(tmp,'view.png')).toString('base64');
      result.project=fs.readFileSync(join(tmp,'colors.3mf')).toString('base64');
+     if(result.grams){
+      try{
+       result.key=await holdPlate(tmp,input.parts.map((a,i)=>({...settings.parts[i],id:a.id})),input.name,revision,settings.slowTop,{recipe:settings.recipe,order,changes:result.changes,tower:result.tower,timeline:result.timeline});
+      }catch(err){result.block=err.code?'Skivningen klarade inte kontrollerna för flerfärg.':err.message}
+     }
      return respond(result);
-    }catch{throw Error('Kontrollera att delarna är slutna, ryms på plattan och har högst 240 000 trianglar totalt.')}
+    }catch{if(project)throw Error('3MF behöver separata solida delar för de valda verktygen. Prova separata STL-filer.');throw Error('Kontrollera att delarna är slutna, ryms på plattan och har högst 240 000 trianglar totalt.')}
     finally{fs.rmSync(tmp,{recursive:true,force:true});slicing=false}
    }
    if(path==='/lab'&&req.headers['content-type']==='application/json')return respond(lab.details(JSON.parse((await body(req,500000)).toString())));
@@ -209,7 +267,7 @@ export async function route(req,res,origin){
    if((path==='/launch'||path==='/repeat'||path==='/layer')&&req.headers['content-type']==='application/json'){
     const a=JSON.parse((await body(req,3000)).toString());
     if(path==='/layer')return respond(layer(a.job,a.number));
-    if(path==='/repeat')return respond(repeat(a.job));
+    if(path==='/repeat')return respond(await repeat(a.job));
     return respond(await launch(a));
    }
    if(path==='/estimate'){

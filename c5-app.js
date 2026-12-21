@@ -21,6 +21,18 @@ const icons={
 };
 const svg=n=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>';
 document.body.classList.add('v4');
+// Keep the tab bar outside the scrolling surface on mobile, including standalone iOS.
+const phoneLayout=window.matchMedia('(max-width:900px)');
+const mainPane=grid.parentElement;
+const scroller=()=>phoneLayout.matches?mainPane:window;
+function layoutTabs(){
+ const nav=el('tabs');
+ if(phoneLayout.matches)mainPane.after(nav);
+ else el('notices').before(nav);
+}
+layoutTabs();
+phoneLayout.addEventListener('change',layoutTabs);
+
 el('tabs').setAttribute('aria-label','Huvudmeny');
 el('tabs').innerHTML=Object.entries(tabs).map(([v,n])=>'<button data-tab="'+v+'">'+svg(v)+'<span>'+n+'</span></button>').join('');
 const themeBtn=document.createElement('button');
@@ -238,13 +250,30 @@ function draw(){
  if(!t)el('caption').insertAdjacentHTML('beforeend','<span>Sedan panelen öppnades</span>');
 }
 function controls(s){
- state=s;sensors43();const job=/^Stand-[a-f0-9]{16}\.gcode$/.test(s.printFileName);
+ state=s;sensors43();const job=/^(?:Stand-[a-f0-9]{16}\.gcode|Plate-[a-f0-9]{16}\.3mf)$/.test(s.printFileName);
  const run=job&&s.status==='printing',paused=job&&['pause','paused'].includes(s.status);
+ let live51=el('live51');
+ if(!live51){live51=document.createElement('p');live51.id='live51';el('layers').parentElement.after(live51)}
+ live51.hidden=true;
+ if((run||paused)&&s.printLayer>0){
+  const j=data?.jobs?.find(j=>j.filename===s.printFileName);
+  const slot=Number(s.currentSlot);
+  const tool=j?.tools?.find(t=>t.slotId===slot);
+  const path=j?.timeline||[];
+  const candidates=path.flatMap(([l,i],k)=>l===s.printLayer&&(!tool||i===tool.toolId)?[path.length-1-k]:[]);
+  const previous=path.findLastIndex(([l])=>l<s.printLayer);
+  if(previous>=0&&(!tool||path[previous][1]===tool.toolId))candidates.unshift(path.length-1-previous);
+  const remaining=candidates.length?(' · ca '+[...new Set([candidates.at(-1),candidates[0]])].join('–')+' byten kvar'):'';
+  if(j?.tools){
+   live51.hidden=false;
+   live51.innerHTML=(tool?dot43(tool)+' M'+slot+' · '+esc(tool.name):'Aktivt munstycke okänt')+remaining;
+  }
+ }
  const light=s.lightStatus==='open';
  const btn=(act,txt,cls='')=>'<button class="'+cls+'" data-act="'+act+'">'+txt+'</button>';
  el('commands').innerHTML=btn(light?'LightOff':'LightOn',light?'Släck lampan':'Tänd lampan')+(run?btn('Pause','Pausa utskrift','prime'):paused?btn('Resume','Återuppta','prime'):'')+(run||paused?btn('Cancel','Avbryt jobb','warn'):'');
  el('speed').textContent=s.printSpeedAdjust==null?'':'Fart '+s.printSpeedAdjust+' % · Fläkt '+s.coolingFanSpeed+' %';
- for(const k in R)el('controls').querySelector('[data-act="'+k+'"]').disabled=!(run&&s.printLayer>0);
+ for(const k in R)el('controls').querySelector('[data-act="'+k+'"]').disabled=!(run&&s.printLayer>0&&!s.printFileName.startsWith('Plate-'));
 }
 window.addEventListener('printer',e=>controls(e.detail));if(window.currentPrinter)controls(window.currentPrinter);
 const fixed=(v,d=3)=>v==null?'–':v.toLocaleString(globalThis.C5?.locale||'sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -331,7 +360,7 @@ function filmError(){
 film.onerror=filmError;
 async function playMovie(button){
  if(viewer.open)return;
- photoTrigger=button;photoScroll=window.scrollY;
+ photoTrigger=button;photoScroll=(phoneLayout.matches?mainPane.scrollTop:window.scrollY);
  el('photoTitle').textContent='Timelapse';
  photo.hidden=true;photoError.hidden=false;
  photoError.textContent='Förbereder filmen…';
@@ -381,7 +410,7 @@ function jobCard(r){
  const active=!r.outcome;
  const image=r.hasImages?pic('/creator5/frames/'+r.id+'/'+(r.frames-1)):'';
  const title=item(r.name,dt(r.start)+' · '+(r.outcome||'Pågår'),image);
- const material=r.manual?.name??data.rolls.find(s=>s.id===r.spool)?.name;
+ const material=r.manual?.name??r.tools?.map(t=>'M'+t.slotId+' '+t.name+' '+fmt(t.grams)+' g'+(t.cost!=null?' · '+money(t.cost):t.approxCost!=null?' · ≈ '+money(t.approxCost):'')).join(' · ')??data.rolls.find(s=>s.id===r.spool)?.name;
  const used=r.used==null?'Vikt saknas':fmt(r.used)+' g';
  const power=r.energy?.last?fixed(r.energy.kWh)+' kWh'+(r.energy.partial?' (delmätning)':r.energy.missingPrice?' (pris saknas)':''):'Elmätning saknas';
  const info=active?'<p>'+esc(summary(r))+'</p>':
@@ -390,7 +419,7 @@ function jobCard(r){
  const archived=data.jobs.find(j=>j.filename===r.file);
  const reuse=archived&&!active?'<button data-review="'+archived.job+'">Granska och skriv ut igen</button>':'';
  const video=r.hasImages?'<button class="prime" data-movie="'+r.id+'">▶ Timelapse</button>':'';
- return '<article class="bill">'+title+info+'<div class="actions">'+video+reuse+(active?'':'<button data-material="'+r.id+'">'+(r.cost==null?'Ange filament':'Ändra material')+'</button>')+'</div>'+
+ return '<article class="bill">'+title+info+(r.tower!=null?'<p>Rensningstorn ≈ '+fmt(r.tower)+' g · '+r.changes+' planerade byten</p>':'')+'<div class="actions">'+video+reuse+(active?'':'<button data-material="'+r.id+'">'+(r.cost==null?'Ange filament':'Ändra material')+'</button>')+'</div>'+
  (video?'<small>'+r.frames+' bilder'+(r.partial?' · del av jobbet':'')+'</small>':'')+'</article>';
 }
 function historyView(x){
@@ -439,7 +468,7 @@ el('extra').addEventListener('click',e=>{
 el('extra').addEventListener('click',e=>{
  const button=e.target.closest('button.thumb');
  if(!button||viewer.open)return;
- photoTrigger=button;photoScroll=window.scrollY;
+ photoTrigger=button;photoScroll=(phoneLayout.matches?mainPane.scrollTop:window.scrollY);
  el('photoTitle').textContent=tabs[tab]+' · Bild';
  photoError.textContent='Bilden kunde inte hämtas.';photoError.hidden=true;photo.hidden=false;
  photo.src=button.querySelector('img').src;
@@ -454,7 +483,7 @@ viewer.onclose=()=>{
  if(movieRequest)stopFilm();photo.removeAttribute('src');
  if(photoTrigger?.isConnected&&photoTrigger.getClientRects().length){
   photoTrigger.focus({preventScroll:true});
-  window.scrollTo(0,photoScroll);
+  scroller().scrollTo(0,photoScroll);
  }
  photoTrigger=null;
 };
@@ -473,7 +502,7 @@ function jobList(){return data.jobs.map(j=>{
  const ready=['Förberedd','Överförd'].includes(j.stage);
  const dimensions=j.size?'<small>'+j.size.map(fmt).join(' × ')+' mm</small>':'';
  const tools=ready?'<div class="actions"><button data-first="'+j.job+'">Flytta först</button><button data-copy="'+j.job+'">Kopiera ID</button></div>':'';
- return item(j.model,j.stage+' · '+qualityLabel(j)+' · '+j.time+' · '+fmt(j.grams)+' g · '+kr(j.cost),pic('/creator5/preview/'+j.job),'<small>'+esc(j.material)+(j.tuning?' · V'+j.tuning.version:'')+' · '+j.nozzle_C+' / '+j.bed_C+' °C · '+(j.support?'Med stöd':'Utan stöd')+'</small>'+dimensions+'<small>'+esc(j.job)+'</small>'+(ready&&j.placement===false?'<strong>Kontrollera vald rulle och diameter för M1</strong>':'')+(ready&&!j.enough?'<strong>För lite filament på vald rulle</strong>':'')+tools+'<button data-review="'+j.job+'">Granska jobb</button>')
+ return item(j.model,j.stage+' · '+qualityLabel(j)+' · '+j.time+' · '+fmt(j.grams)+' g · '+kr(j.cost),pic('/creator5/preview/'+j.job),'<small>'+esc(j.material)+(j.tuning?' · V'+j.tuning.version:'')+' · '+j.nozzle_C+' / '+j.bed_C+' °C · '+(j.support?'Med stöd':'Utan stöd')+'</small>'+dimensions+'<small>'+esc(j.job)+'</small>'+(ready&&j.placement===false?'<strong>Kontrollera rullplacering och diameter</strong>':'')+(ready&&!j.enough?'<strong>För lite filament på vald rulle</strong>':'')+tools+'<button data-review="'+j.job+'">Granska jobb</button>')
  }).join('')||'<p>Inga förberedda jobb.</p>'}
 el('extra').addEventListener('click',async e=>{
  const {first,copy}=e.target.dataset;
@@ -600,7 +629,7 @@ function studio44(x){
  const num=(id,label,value,min,max,step=1)=>'<label>'+label+'<input type="number" id="'+id+'" value="'+value+'" min="'+min+'" max="'+max+'" step="'+step+'" required></label>';
  const angle=axis=>'<label>'+axis+'-rotation<select id="r'+axis.toLowerCase()+'">'+[0,90,180,270].map(n=>'<option value="'+n+'">'+n+'°</option>').join('')+'</select></label>';
  x.innerHTML='<section id="studio44"><div class="row"><h2>Modellverkstad</h2><small>M1 · PETG · 0,4 mm</small></div>'+
- '<div class="actions plan49"><button id="plan48">Planera med elpris</button><button id="plan49">Flerfärg · beta</button></div><form id="prepare"><label class="file44">Välj STL eller 3MF · upp till 32 MB<input type="file" id="model" accept=".stl,.3mf"></label>'+
+ '<div class="actions plan49"><button id="plan48">Planera med elpris</button><button id="plan49">Flerfärg · 2–4</button></div><form id="prepare"><label class="file44">Välj STL eller 3MF · upp till 32 MB<input type="file" id="model" accept=".stl,.3mf"></label>'+
  '<div class="row"><small id="file44">Endast modellens geometri används.</small><button type="button" id="demo44">Prova testkloss</button></div>'+
  '<div class="stage44"><canvas width="960" height="720" id="scene44" aria-label="Vrid 3D-vyn med ett finger och zooma med två"></canvas><span id="dims44">256 × 256 mm</span><small id="tip44">Välj en modell</small></div>'+
  '<div class="actions"><button type="button" data-view="fit">Modell</button><button type="button" data-view="bed">Byggplatta</button><button type="button" data-view="top">Ovanifrån</button></div>'+
@@ -694,12 +723,13 @@ function review44(id){
  const j=data.jobs.find(t=>t.job===id);
  if(!j)return toast('Jobbet saknas.');
  const ready=['Förberedd','Överförd'].includes(j.stage),spool=data.rolls.find(r=>r.id===j.spool);
- const canStart=C5.control&&ready&&j.enough&&j.placement&&mounted(1)?.id===j.spool&&!data.active;
+ const canStart=C5.control&&ready&&j.enough&&j.placement&&(j.tools||mounted(1)?.id===j.spool)&&!data.active;
  const again=['Klar','Avbruten','Avslutad – kontrollera resultatet'].includes(j.stage);
- chooser(j.model,'<div id="review44"><small>'+esc(j.stage)+' · M1 · '+esc(spool?.name||j.material)+'</small><p>'+esc(qualityLabel(j))+' · '+esc(j.time)+' · '+fmt(j.grams)+' g · '+(j.support?'Med stöd':'Utan stöd')+'</p>'+
+ const legend=j.tools?.map(t=>'<div class="actions"><b>M'+t.slotId+'</b>'+dot43({color:t.fileColor})+' → '+dot43({color:t.slotColor})+esc(t.name)+' · '+fmt(t.grams)+' g</div>').join('');
+ chooser(j.model,'<div id="review44"><small>'+esc(j.stage)+(j.tools?' · PETG · M1–M'+j.tools.length:' · M1 · '+esc(spool?.name||j.material))+'</small>'+(legend?'<p>Fil → skrivare · kontrollera färgordningen</p>'+(j.recipe?'<p>'+esc(j.recipe.mode)+' · '+j.recipe.process.bed+' °C · '+j.recipe.process.top+' mm/s</p>'+j.recipe.rolls.map((r,i)=>'<small>M'+(i+1)+' · '+r.first+' → '+r.temp+' °C · '+r.flow+' × · '+r.speed+' mm³/s · '+r.fan+' %</small><br>').join(''):'')+(j.slowTop?'<p>Ovansida · max 40 mm/s</p>':'')+''+legend:'')+'<p>'+esc(qualityLabel(j))+' · '+esc(j.time)+' · '+fmt(j.grams)+' g · '+(j.support?'Med stöd':'Utan stöd')+'</p>'+
  '<p>'+esc(forecast44(j))+'</p><details id="price48"><summary>Jämför starttider</summary><div id="timing48"></div></details><div class="segments"><button data-mode="plate" aria-pressed="true">Skivad modell</button><button data-mode="path" aria-pressed="false">Lagervy</button></div>'+
- '<img id="plate44" alt="Skivarens förhandsvisning" src="/creator5/preview/'+j.job+'"><div id="layer44" hidden><canvas width="720" height="720"></canvas><label id="count44"></label><input aria-label="Välj lager" type="range" min="1" max="'+j.layers+'" value="1"><small>Ovanifrån · turkos modell · orange stöd · endast extrudering</small></div>'+
- (ready&&!canStart?'<p class="warn43">Kontrollera M1, rullens diameter, saldo och pågående jobb.</p>':'')+
+ '<img id="plate44" alt="Skivarens förhandsvisning" src="/creator5/preview/'+j.job+'"><div id="layer44" hidden><canvas width="720" height="720"></canvas><label id="count44"></label><input aria-label="Välj lager" type="range" min="1" max="'+j.layers+'" value="1"><small>' + (j.tools?'Ovanifrån · filens färger · endast extrudering':'Ovanifrån · turkos modell · orange stöd · endast extrudering') + '</small></div>'+
+ (ready&&!canStart?'<p class="warn43">Kontrollera rullplacering, diameter, saldo och pågående jobb.</p>':'')+
  '<div id="launch44">'+(canStart?'<button class="prime" id="check44">Kontrollera inför start</button>':again?'<button id="copy44">Förbered ny kopia i kön</button>':'')+'</div></div>');
  const box=el('review44'),feedback=choose43.querySelector('[role=status]'),area=el('layer44'),slider=area.querySelector('input'),canvas=area.querySelector('canvas'),ctx=canvas.getContext('2d');
  el('price48').ontoggle=e=>{if(e.target.open)timing48(el('timing48'),seconds48(j.time))};
@@ -719,7 +749,7 @@ function review44(id){
     ctx.save();ctx.translate(360,360);ctx.scale(k,-k);ctx.translate(-(min[0]+max[0])/2,-(min[1]+max[1])/2);
     ctx.lineWidth=Math.max(.22,1/k);
     for(const [type,x,y,X,Y,cx,cy,cw] of paths){
-     ctx.beginPath();ctx.moveTo(x,y);ctx.strokeStyle=type?'#ffbb58':'#62e3c3';
+     ctx.beginPath();ctx.moveTo(x,y);ctx.strokeStyle=j.tools?.[type]?.fileColor||(type?'#ffbb58':'#62e3c3');
      if(cx!=null)ctx.arc(cx,cy,Math.hypot(x-cx,y-cy),Math.atan2(y-cy,x-cx),Math.atan2(Y-cy,X-cx),cw);
      else ctx.lineTo(X,Y);
      ctx.stroke();
@@ -752,7 +782,7 @@ function review44(id){
    feedback.textContent='';
    const holder=el('launch44');
    holder.innerHTML='<form><b>Bekräfta vid skrivaren</b><p>Kontrollen gäller i 90 sekunder.</p>'+
-    ['Byggplattan sitter plant och är tom','Rätt PETG-rulle är laddad i M1','Jag är vid skrivaren och övervakar starten'].map((l,i)=>'<label><input type="checkbox" required name="c'+i+'">'+l+'</label>').join('')+
+    ['Byggplattan sitter plant och är tom',j.tools?'Jag har kontrollerat färger och PETG i valda munstycken':'Rätt PETG-rulle är laddad i M1','Jag är vid skrivaren och övervakar starten'].map((l,i)=>'<label><input type="checkbox" required name="c'+i+'">'+l+'</label>').join('')+
     '<label>Skriv START för att bekräfta<input name="confirm" required pattern="START" autocomplete="off"></label><button class="prime">Överför och starta utskrift</button></form>';
    const f=holder.querySelector('form');f.scrollIntoView({block:'nearest'});
    f.onsubmit=async ev=>{
@@ -761,7 +791,7 @@ function review44(id){
     feedback.textContent='Kontrollerar och skickar…';
     try{
      await api('launch',{action:'start',job:id,nonce:result.nonce,clear:f.elements.c0.checked,material:f.elements.c1.checked,attended:f.elements.c2.checked,confirm:f.elements.confirm.value});
-     if(box.isConnected&&choose43.open){choose43.close();setTab('home');window.scrollTo(0,0)}
+     if(box.isConnected&&choose43.open){choose43.close();setTab('home');scroller().scrollTo(0,0)}
      toast('Startbegäran mottagen. Kontrollera skrivaren.');await refresh();
     }catch(err){feedback.textContent=err.message+' Stäng och kontrollera status före nytt försök.'}
    };
@@ -949,8 +979,8 @@ async function refresh(){
 }
 if(!C5.control)el('controls').hidden=true;
 C5.redraw=refresh;
-el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){setTab(b.dataset.tab);window.scrollTo(0,0)}};
-el('notices').onclick=()=>{setTab('events');window.scrollTo(0,0)};
+el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){setTab(b.dataset.tab);scroller().scrollTo(0,0)}};
+el('notices').onclick=()=>{setTab('events');scroller().scrollTo(0,0)};
 window.addEventListener('hashchange',()=>{if(choose43.open)choose43.close();setTab(location.hash.slice(1));deep43()});
 function calendar48(start,finish){
  const english=globalThis.C5?.locale==='en-GB';
@@ -1012,42 +1042,110 @@ function plan48(){
 }
 function plan49(){
  const colors=['#68dbc2','#ff9952','#428bfa','#d561ad'];
- chooser('Flerfärg · förhandsprov',`<div class="lab47" id="multi49">
- <p>En del per munstycke. Välj registrerade rullar eller prova virtuella färger. Ingen ändring av lager, kalibrering eller utskriftskö.</p>
- <div class="fields"><label>Verktyg<select id="count49"><option value="2">M1–M2</option><option value="3">M1–M3</option><option value="4">M1–M4</option></select></label>
+ chooser('Flerfärg',`<div class="lab47" id="multi49">
+ <p>För utskrift behövs 2–4 monterade PETG-rullar, 1,75 mm. Du kan förhandsgranska med virtuella rullar.</p>
+ <label>Underlag<select id="source4"><option value="files">Separata delar eller testklossar</option><option value="project">En 3MF med 2–4 verktyg</option></select></label>
+ <div id="project4" hidden><label>Välj flerfärgsprojekt<input type="file" id="file4" accept=".3mf"></label><small>Delarna måste vara tilldelade i följd från M1. Endast geometrin används. Appen skivar om med lokal profil. Målad yta eller enbart maskinkod stöds inte.</small></div>
+<details id="tips51"><summary>5.1 · Guide för PETG i flera färger</summary>
+<p>Inslogic PETG 2.0 · 0,4 mm. Grundvärden att prova. Snabb för prototyper, Standard för vardagsbruk och Premium för små detaljer.</p>
+<p>1 · Börja med torrt material. Vid trådar eller läckage anger Inslogic 50 °C i 4 timmar. Förvara torrt. Kontrollera rena munstycken och platta samt färgordningen.</p>
+<p>2 · Prova samma modell två gånger. Behåll 240 °C på första lagret och 75 °C på bädden. Jämför 240 och 235 °C på övriga lager. Ändra bara ett värde per prov.</p>
+<p>3 · Inslogic anger 230–240 °C vid 50–100 mm/s, 240–270 °C vid 100–200 mm/s och bädd 70–80 °C. För långsammare detaljer är 235 °C ett försök. Appen begränsar munstycket till 235–245 °C. Testa tillverkarens 100 % fläkt separat mot profilens max 70 %. Kontrollera lagerstyrkan.</p>
+<p>4 · Kontrollera automatisk PA på skrivaren. Appen kan inte läsa om den användes. Prova flöde per rulle i Orca och välj jämnast ovansida utan glipor eller åsar. Spara sedan profilen. Maxflöde begränsar hastigheten.</p>
+<p>5 · Vid förskjutna färger, kontrollera munstyckenas inbördes läge. Vid lodräta ränder, kontrollera vibrationskompensering och VFA. Små omkretsar styrs av motsvarande cirkelradie. Behåll tornet och granska varje lager före start.</p>
+<small>Underlag · Inslogic PETG 2.0 · Flashforge FAQ och kalibrering · OrcaSlicer</small></details>
+ <label>Utskriftsprofil<select id="quality51"><option value="">Ursprunglig · 0,20 mm</option><option value="quick">Snabb · 0,24 mm</option><option value="standard">Standard · 0,20 mm</option><option value="premium">Premium · 0,10 mm</option></select></label>
+ <div id="process51"></div>
+ <label>Ovansida<select id="top4"><option value="standard">Standard</option><option value="slow">Lugnare · max 40 mm/s</option></select></label><label>Jobbnamn<input id="name4" maxlength="64" placeholder="Flerfärg PETG"></label>
+ <div class="fields"><label>Verktyg<select id="count49"><option value="2">M1–M2</option><option value="3">M1–M3</option><option value="4" selected>M1–M4</option></select></label>
  <label>Placering<select id="mode49"><option value="aligned">Gemensamt origo</option><option value="apart">Bredvid varandra</option></select></label></div>
  <small>För en sammanhängande modell måste delarna redan vara inpassade i samma koordinatsystem. Bredvid varandra passar för fristående objekt.</small>
  ${colors.map((c,i)=>`<article data-tool="${i}"><b>M${i+1}</b>
  <label>Rulle<select class="sp49"><option value="">Virtuell rulle</option>${data.rolls.map(r=>'<option value="'+esc(r.id)+'" '+(mounted(i+1)?.id===r.id?'selected':'')+'>'+esc(r.name)+'</option>').join('')}</select></label>
  <div class="fields"><label>Material<select class="mat49">${['PETG','PLA','PC','TPU','ABS','ASA'].map(t=>'<option>'+t+'</option>').join('')}</select></label><label>Färg<input class="col49" type="color" value="${c}"></label></div>
- <label>Uppgift<select class="role49"><option value="demo">Testkloss</option><option value="file">Egen STL / 3MF</option>${i?'<option value="support">Stödmaterial</option>':''}</select></label>
+ <div class="roll51"></div><label class="roleLabel4">Uppgift<select class="role49"><option value="demo">Testkloss</option><option value="file">Egen STL / 3MF</option>${i?'<option value="support">Stödmaterial</option>':''}</select></label>
  <input aria-label="Modell M${i+1}" type="file" accept=".stl,.3mf"></article>`).join('')}
- <p>Skivningsprognos för PETG med standardprofil 0,20 mm och 15 % fyllning. Andra kombinationer visar geometri och färg. Materialens vidhäftning och temperaturer måste kontrolleras separat.</p>
+ <div id="savebox51" hidden><button id="save51">Spara profil för valda rullar</button><button id="reset51">Visa grundvärden</button><p id="saved51" role="status"></p></div>
+ <p>Skivningsprognos för PETG. Andra kombinationer visar geometri och färg. Materialens vidhäftning och temperaturer måste kontrolleras separat.</p>
  <button class="prime" id="preview49">Förhandsgranska</button><div id="result49" role="status"></div></div>`);
  const box=el('multi49'),out=el('result49'),run=el('preview49'),cards=[...box.querySelectorAll('article')];
- let rev=0;
+ let rev=0,order=[];
+ const mode=el('quality51');
+ const basic={bed:75,outer:45,top:30,small:20,radius:5,wallAccel:2000,topAccel:1000,walls:3,shell:5,fill:15};
+ const presets={standard:basic,quick:{...basic,outer:60,top:40,walls:2,shell:4},premium:{...basic,outer:30,top:20,small:15,wallAccel:1500,topAccel:800,shell:6}};
+ const keys={bed:['Bädd °C',70,80],outer:['Yttervägg mm/s',15,80],top:['Ovansida mm/s',10,80],radius:['Gränsradie mm',1,12],small:['Små omkretsar mm/s',10,40],wallAccel:['Yttervägg mm/s²',300,5000],topAccel:['Ovansida mm/s²',300,2000],walls:['Väggar',2,5],shell:['Topplager',4,12],fill:['Fyllning %',10,40],first:['Första lagret °C',235,245],temp:['Övriga lager °C',235,245],flow:['Flödesfaktor',0.90,1.05],speed:['Maxflöde mm³/s',2,9],fan:['Maxfläkt %',40,100]};
+ const fields=o=>'<div class="fields">'+Object.entries(o).map(([k,v])=>{
+  const [label,min,max]=keys[k];
+  return '<label>'+label+'<input type="number" required data-k="'+k+'" min="'+min+'" max="'+max+'" step="'+(k==='flow'?0.001:1)+'" value="'+Number(v)+'"></label>'
+ }).join('')+'</div>';
+ function setup(reset=false,only=null){
+  const m=mode.value,saved=reset?null:data.profiles51?.[m];
+  if(!only){
+   el('top4').parentElement.hidden=!!m;el('savebox51').hidden=!m;
+   el('process51').innerHTML=m?'<details><summary>Testprofil · finjustera</summary><p>Första lagret 0,20 mm · rensningstorn på · strykning av · manuell PA av.</p>'+fields(saved?.process||presets[m])+'</details>':'';
+  }
+  cards.forEach(c=>{
+   if(only&&only!==c)return;
+   const id=c.querySelector('.sp49').value,r=saved?.rows?.[id];
+   c.querySelector('.roll51').innerHTML=m?'<details><summary>'+(r?'Sparad profil':'Testvärden')+' · '+(r?.temp??(m==='premium'?235:240))+' °C</summary>'+fields(r||{first:240,temp:m==='premium'?235:240,flow:0.98,speed:7,fan:70})+'</details>':'';
+  })
+ }
+ function readRecipe(){
+  if(!mode.value)return null;
+  const read=node=>Object.fromEntries([...node.querySelectorAll('[data-k]')].map(e=>{
+   if(!e.validity.valid){e.closest('details').open=true;e.reportValidity();throw Error('Kontrollera profilvärdena.')}
+   return [e.dataset.k,e.valueAsNumber];
+  }));
+  return {mode:mode.value,process:read(el('process51')),rolls:cards.filter(c=>!c.hidden).map(read)};
+ }
+ el('save51').onclick=async()=>{
+  try{
+   const ids=cards.filter(c=>!c.hidden).map(c=>c.querySelector('.sp49').value);
+   data.profiles51=await api('profiles51',{recipe:readRecipe(),ids});
+   el('saved51').textContent='Profil sparad.'
+  }catch(e){el('saved51').textContent=e.message}
+ };
+ el('reset51').onclick=()=>{setup(true);sync()};
  function sync(){
+  el('saved51').textContent='';
   rev++;run.disabled=false;out.replaceChildren();
+  const project=el('source4').value==='project';
+  el('project4').hidden=!project;
+  el('mode49').disabled=project;
+  if(project){el('mode49').value='aligned'}
   cards.forEach((card,i)=>{
    const count=Number(el('count49').value);
    card.hidden=i>=count;
    const q=s=>card.querySelector(s),role=q('.role49'),r=data.rolls.find(x=>x.id===q('.sp49').value);
    if(i){role.lastElementChild.disabled=i!==count-1;if(role.value==='support'&&i!==count-1)role.value='demo'}
-   q('input[type=file]').hidden=role.value!=='file';
+   q('.roleLabel4').hidden=project;q('input[type=file]').hidden=project||role.value!=='file';
    q('.mat49').disabled=q('.col49').disabled=!!r;
    if(r){q('.mat49').value=r.type;q('.col49').value=r.color}
   })
  }
- box.onchange=e=>{if(!out.contains(e.target))sync()};sync();
+ box.onchange=e=>{
+  if(out.contains(e.target))return;
+  if(e.target===mode)setup();
+  if(e.target.matches('.sp49'))setup(false,e.target.closest('article'));
+  if(e.target.matches('.role49,#source4,#count49'))order=[];
+  sync()
+ };
+ box.oninput=e=>{if(e.target.matches('[data-k],#name4')){sync();if(e.target.closest('.roll51'))e.target.closest('details').querySelector('summary').textContent='Redigerad profil'}};
+ setup();sync();
  run.onclick=async()=>{
   const tick=++rev;run.disabled=true;
   out.textContent='Bygger geometrin och kontrollerar verktygsbyten…';
   try{
-   const files=[],rolls=[];
+   const files=[],rolls=[],project=el('source4').value==='project';
+   if(project){
+    const src=el('file4').files[0];
+    if(!src||!/[.]3mf$/i.test(src.name))throw Error('Välj ett flerfärgsprojekt i 3MF-format.');
+    files.push(src);
+   }
    const parts=cards.filter(c=>!c.hidden).map((card,i)=>{
     const q=s=>card.querySelector(s),id=q('.sp49').value;
     rolls.push(data.rolls.find(x=>x.id===id));
-    let ext=q('.role49').value,size=0;
+    let ext=project?'demo':q('.role49').value,size=0;
     if(ext==='file'){
      const f=q('input[type=file]').files[0];
      if(!f||!/[.](stl|3mf)$/i.test(f.name))throw Error('Välj en STL eller 3MF för M'+(i+1));
@@ -1057,14 +1155,38 @@ function plan49(){
    });
    const blob=new Blob(files);
    if(blob.size>33554432)throw Error('Välj högst 32 MB totalt.');
-   const x=await api('multi',{parts,mode:el('mode49').value},blob);
+   const name=el('name4').value.trim()||files[0]?.name.replace(/[.][^.]+$/,'')||'Flerfärg PETG';
+   if(order.length!==parts.length)order=parts.map((_,i)=>i);
+   const x=await api('multi',{parts,order,recipe:readRecipe(),mode:el('mode49').value,name,project,slowTop:el('top4').value==='slow'},blob);
    if(!out.isConnected||tick!==rev)return;
    const costs=rolls.map((r,i)=>!x.grams||r?.price==null?null:r.price*x.grams[i]/r.grams);
    out.innerHTML=`<article><img src="data:image/png;base64,${x.png}" alt="Delar i valda färger"><b>${x.size.map(fmt).join(' × ')} mm</b>
    ${parts.map((p,i)=>'<p><i class="swatch" style="background:'+p.color+'"></i> M'+(i+1)+' · '+esc(rolls[i]?.name||'Virtuell '+p.type)+(p.ext==='support'?' · stöd':'')+(x.grams?' · '+fmt(x.grams[i])+' g':'')+(costs[i]!=null?' · '+money(costs[i]):'')+(rolls[i]&&x.grams?.[i]>rolls[i].remaining?' · för lite kvar':'')+(rolls[i]&&mounted(i+1)?.id!==p.id?' · ej monterad här':'')+'</p>').join('')}
    ${x.grams?'<b>'+esc(x.time)+' · '+x.changes+' verktygsbyten</b><p>'+fmt(x.grams.reduce((a,b)=>a+b))+' g totalt, varav cirka '+fmt(x.tower)+' g i rensningstornet. '+(costs.every(c=>c!=null)?'Material '+money(costs.reduce((a,b)=>a+b)):'Fullständigt rullpris saknas.')+'</p><details><summary>Jämför elpriser</summary><div id="timing49"></div></details>':'<p class="warn43">'+(x.unverified?'Alla verktyg kunde inte verifieras. Kontrollera om stöd behövs, att delarna inte överlappar och att rensningstornet ryms.':'Ingen verifierad skivningsprofil för kombinationen.')+'</p>'}
-   <p>3MF innehåller färgad geometri utan maskinkod. Kontrollera färger och välj verktyg och eventuellt stöd på nytt i skivaren.</p>
-   <button id="export49">Spara 3MF</button></article>`;
+   ${x.key?'<button class="prime" id="queue4">Lägg i kön och granska</button><p>Ingen utskrift startas här. Granska den skivade plattan och bekräfta vid skrivaren.</p>':'<p class="warn43">'+esc(x.block||'Endast förhandsvisning. För utskrift behövs 2–4 monterade PETG-rullar och godkänd skivning.')+'</p>'}
+   <p>Exporten innehåller endast geometri och färger.</p>
+   <button id="export49">Exportera modell som 3MF</button></article>`;
+   if(x.key)el('queue4').onclick=async e=>{
+    const button=e.currentTarget;
+    button.disabled=run.disabled=true;
+    button.textContent='Kontrollerar valda munstycken…';
+    try{
+     const saved=await api('queue-plate',{key:x.key});
+     await refresh();
+     if(el('jobs'))el('jobs').innerHTML=jobList();
+     if(box.isConnected&&choose43.open)review44(saved.job);
+     toast('Sparad i kön. Ingen utskrift startad.');
+    }catch(err){button.textContent=err.message+' Förhandsgranska på nytt.'}
+    finally{run.disabled=false}
+   };
+   const swaps=document.createElement('div');
+   swaps.innerHTML=parts.map((part,k)=>part.ext==='support'?'':'<label>Del '+(k+1)+' '+dot43(parts[order.indexOf(k)])+'<select data-part="'+k+'">'+parts.map((p,i)=>p.ext==='support'?'':'<option value="'+i+'" '+(order[i]===k?'selected':'')+'>M'+(i+1)+' · '+esc(rolls[i]?.name||p.color)+'</option>').join('')+'</select></label>').join('');
+   out.querySelector('img').after(swaps);
+   swaps.onchange=e=>{e.stopPropagation();
+    const k=+e.target.dataset.part,to=+e.target.value,from=order.indexOf(k);
+    [order[from],order[to]]=[order[to],order[from]];
+    sync();run.click()
+   };
    if(x.grams)out.querySelector('details').ontoggle=e=>{if(e.target.open)timing48(el('timing49'),seconds48(x.time))};
    const file=new File([Uint8Array.from(atob(x.project),v=>v.charCodeAt(0))],'AlberiQ-3D-Pro.3mf',{type:'model/3mf'});
    el('export49').onclick=async()=>{

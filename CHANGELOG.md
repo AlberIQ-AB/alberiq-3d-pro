@@ -1,3 +1,9 @@
+# 5.1.0 · Multicolor preview
+
+- Review 2–4 PETG tools, swap assignments, save per-roll profiles and slice trusted geometry locally. Start still requires attended confirmation and enabled control.
+- Show the reported tool, estimated remaining changes, tower consumption and individual material costs for new tracked plates. Improve mobile navigation and label colors.
+- See [test settings, limits and calibration](PRINTING.md). Hardware validation remains open.
+
 # AlberiQ 3D Pro · 5.0.0 release candidate
 
 - **4.10** adds a loopback setup wizard, dependency checks and Linux Compose services.

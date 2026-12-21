@@ -1,6 +1,6 @@
 # AlberiQ 3D Pro
 
-> **5.0 preview · Source available.** Start with the simulator. The clean-install hardware and iOS checks in [the roadmap](ROADMAP.md) are still pending. Supervise every physical print.
+> **5.1 preview · Source available.** Start with the simulator. The clean-install hardware and iOS checks in [the roadmap](ROADMAP.md) are still pending. Supervise every physical print.
 
 **Free for individuals, schools and nonprofit associations.** Use the app privately, for school activities or for a nonprofit association’s own nonprofit work. Commercial use and unrelated business operations are excluded. See the [community license](LICENSE).
 
@@ -23,7 +23,7 @@ Prefer Node.js 24? Run `npm ci --ignore-scripts`, then `npm run demo`. The same 
 | Watch a print | Overview, Alerts | Experimental alerts need human review |
 | Track rolls and cost | Filament, History | Slicer mass is an estimate. Meter and tariff data are optional |
 | Compare start times | Prints | Suggestions only |
-| Review models | Prints | Local slicer required for toolpaths. Multi-tool export is geometry only |
+| Review models | Prints | Local slicer required for toolpaths. [2–4 tool PETG guide](PRINTING.md) · export is geometry only |
 | Ask an assistant | Local MCP over stdio | Printer control is off by default |
 
 English is the default with Swedish available. The setup wizard follows the language selector. Choose the dashboard language before enrolling a device for notifications. Measurements use metric units. A currency setting labels values without exchanging currencies.

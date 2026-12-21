@@ -27,7 +27,7 @@ function row(parent,title,value){const r=document.createElement('div'),label=doc
 function note(msg){$('note').hidden=!msg;put('note',msg)}
 function render(s){
  window.currentPrinter=s;window.dispatchEvent(new CustomEvent('printer',{detail:s}));
- const active=s.status==='printing',p=Math.round(100*s.printProgress),m=Math.ceil(s.estimatedTime/60);
+ const active=s.status==='printing',p=['completed','done','finished','complete','finish'].includes(s.status)&&s.targetPrintLayer>0&&s.printLayer>=s.targetPrintLayer?100:Math.round(100*s.printProgress),m=Math.ceil(s.estimatedTime/60);
  const states={ready:'Redo',idle:'Redo',paused:'Pausad',pause:'Pausad',completed:'Klar',done:'Klar',calibrate_doing:'Kalibrerar',error:'Fel'};
  const err=s.errorCode&&s.errorCode!='0';
  note(err?'Skrivaren rapporterar fel '+s.errorCode+'. Kontrollera skärmen.':'');

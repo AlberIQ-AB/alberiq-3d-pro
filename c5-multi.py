@@ -10,9 +10,11 @@ wd=Path(sys.argv[1]).resolve()
 settings=json.loads((wd/'request.json').read_text())
 parts=settings['parts']
 meshes=[]
+project=load(wd/'source.3mf',split=len(parts)) if settings.get('project') else None
 for i,p in enumerate(parts):
     if p['ext']=='support':continue
-    if p['ext']=='demo':
+    if project is not None:m=project[i]
+    elif p['ext']=='demo':
         m=tr.creation.box([18,18,4])
         m.apply_translation([i*18,0,2])
     else:
@@ -31,6 +33,9 @@ if settings['mode']=='apart':
     for i,m in meshes:
         m.apply_translation([offset-m.bounds[0,0],-m.bounds.mean(0)[1],-m.bounds[0,2]])
         offset+=m.extents[0]+8
+if 'order' in settings:
+    source=dict(meshes)
+    meshes=[(i,source[k]) for i,k in enumerate(settings['order']) if k in source]
 bounds=np.array([m.bounds for _,m in meshes])
 lo=bounds[:,0].min(0)
 size=bounds[:,1].max(0)-lo
@@ -78,8 +83,17 @@ def estimate():
     m,p=read('machine'),read('process')
     m.update(curr_bed_type='Textured PEI Plate',default_bed_type='Textured PEI Plate')
     p.update(layer_height='0.2',initial_layer_print_height='0.25',sparse_infill_density='15%',wall_loops='2',enable_support='0',initial_layer_speed='25',initial_layer_infill_speed='35',outer_wall_speed='60',inner_wall_speed='85')
+    if settings.get('slowTop'):p['top_surface_speed']=['40']*4 if isinstance(p.get('top_surface_speed'),list) else '40'
     if parts[-1]['ext']=='support':
         p.update(enable_support='1',support_threshold_angle='35',support_type='normal(auto)',support_filament=str(len(parts)),support_interface_filament=str(len(parts)))
+    recipe=settings.get('recipe')
+    if recipe:
+        a=recipe['process']
+        p.update(layer_height={'quick':'0.24','standard':'0.20','premium':'0.10'}[recipe['mode']],initial_layer_print_height='0.20',
+          outer_wall_speed=str(a['outer']),top_surface_speed=str(a['top']),small_perimeter_speed=str(a['small']),small_perimeter_threshold=str(a['radius']),
+          outer_wall_acceleration=str(a['wallAccel']),top_surface_acceleration=str(a['topAccel']),
+          wall_loops=str(a['walls']),top_shell_layers=str(a['shell']),sparse_infill_density=str(a['fill'])+'%',
+          prime_tower_width='55',enable_prime_tower='1',ironing_type='no ironing')
     def write(k,v):
         dest=wd/(k+'.json')
         if v.get('post_process'):raise ValueError('script')
@@ -89,6 +103,11 @@ def estimate():
     for i,part in enumerate(parts):
         f=read('filament')
         f.update(name='PETG M'+str(i+1),filament_vendor=['Generic'],filament_settings_id=['PETG M'+str(i+1)],enable_pressure_advance=['0'],filament_colour=[part['color']],filament_max_volumetric_speed=['7'],nozzle_temperature=['240'],nozzle_temperature_initial_layer=['240'],textured_plate_temp=['75'],textured_plate_temp_initial_layer=['75'])
+        if recipe:
+            r=recipe['rolls'][i]
+            for k,v in dict(nozzle_temperature=r['temp'],nozzle_temperature_initial_layer=r['first'],filament_flow_ratio=r['flow'],
+              filament_max_volumetric_speed=r['speed'],fan_max_speed=r['fan'],textured_plate_temp=a['bed'],textured_plate_temp_initial_layer=a['bed']).items():
+                f[k]=[str(v)]
         fs.append(write('tool'+str(i),f))
     (wd/'data').mkdir()
     args=[str(root/'orca-linux'),'--datadir',str(wd/'data'),'--load-settings',write('m',m)+';'+write('p',p),'--load-filaments',';'.join(fs),'--load-filament-ids',','.join(str(i+1) for i,m in meshes)]
@@ -100,18 +119,30 @@ def estimate():
         if sorted(info['filament_ids'])!=list(range(len(parts))) or min(info['bbox_all'])<1 or max(info['bbox_all'])>255:raise ValueError('mapping')
         if [c.lower() for c in info['filament_colors']]!=[p['color'].lower() for p in parts]:raise ValueError('colors')
         g=z.read('Metadata/plate_1.gcode').decode()
+        if 2<=len(parts)<=4:
+            (wd/'plate.gcode').write_bytes(g.encode())
+            (wd/'plate.png').write_bytes(z.read('Metadata/plate_1.png'))
     def field(name):return re.findall('^; '+re.escape(name)+r' = (.+)$',g,re.M)[-1]
+    if recipe:
+        def matches(key,values):
+            actual=[float(v) for v in field(key).split(',')]
+            if actual!=values and not (len(set(values))==1 and len(actual) in (1,4) and set(actual)==set(values)):raise ValueError(key)
+        for key in ['layer_height','top_surface_speed','small_perimeter_threshold','outer_wall_speed','small_perimeter_speed','outer_wall_acceleration','top_surface_acceleration']:
+            matches(key,[float(p[key])]*len(parts))
+        for key,param in [('nozzle_temperature','temp'),('nozzle_temperature_initial_layer','first'),('filament_flow_ratio','flow'),('filament_max_volumetric_speed','speed'),('fan_max_speed','fan')]:
+            matches(key,[r[param] for r in recipe['rolls']])
     grams=list(map(float,field('filament used [g]').split(',')))
     if len(grams)!=len(parts) or min(grams)<=0:raise ValueError('weight')
-    tools=[];tower=False;mm=0
+    tools=[];tower=False;mm=0;layer=0;timeline=[]
     for line in g.splitlines():
+        if line.startswith(';LAYER_CHANGE'):layer+=1
         if line.startswith(';TYPE:'):tower=line.startswith(';TYPE:Prime tower')
-        if re.match(r'^T[0-3]\b',line) and (not tools or tools[-1]!=line[1]):tools.append(line[1])
+        if re.match(r'^T[0-3]\b',line) and (not tools or tools[-1]!=line[1]):tools.append(line[1]);timeline.append([max(1,layer),int(line[1])])
         if tower and re.match(r'^G[123] ',line) and (' X' in line or ' Y' in line):
             e=re.search(r' E([.\d]+)',line)
             if e:mm+=float(e[1])
     if set(tools)!=set(map(str,range(len(parts)))):raise ValueError('tools')
-    return dict(grams=grams,time=field('estimated printing time (normal mode)'),changes=len(tools)-1,tower=round(mm*math.pi*.875**2*1.27/1000,2))
+    return dict(timeline=timeline if len(timeline)<=10000 else [],grams=grams,time=field('estimated printing time (normal mode)'),changes=len(tools)-1,tower=round(mm*math.pi*.875**2*1.27/1000,2))
 if all(p['type']=='PETG' for p in parts):
     try:result.update(estimate())
     except Exception:result['unverified']=True

@@ -23,3 +23,7 @@ Use the authenticated same-origin browser session. These internal HTTP routes ma
 | camera | Stream of four-byte big-endian lengths followed by JPEG bytes |
 
 A missing measurement is unknown. Use meter.at for freshness, meter.watts for instantaneous demand, meter.kWh for the cumulative reading and meter.price for the current tariff. See the [operator guide](INSTALL.md) for private tariff input. Never use an unattended retry loop for writes.
+
+## Dashboard 5.1
+
+The authenticated panel accepts POST /profiles51 with unique stock IDs and a validated recipe. POST /multi uses X-Settings with parts, mode, project, optional recipe and order (source index per tool). The body contains geometry. A successful preview may return a single-use key for POST /queue-plate. Only the most recent key is valid for up to ten minutes. Queuing and starting are separate. No new MCP write tools.

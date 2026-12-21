@@ -14,3 +14,7 @@
 - Evaluate camera false positives. Keep warnings advisory and starts attended.
 
 Propose a change with the idea template. Describe the workflow and how to reproduce it without a printer.
+
+## 5.1 verification
+
+- Validate attended 2-, 3- and 4-tool prints, pauses, slot readings, cooling and material accounting. Compare actual tower mass with estimates. Check portrait and landscape in the installed iOS app.

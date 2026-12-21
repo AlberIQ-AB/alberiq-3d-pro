@@ -139,7 +139,9 @@ body.v4[data-theme=dark]{--bg:#0c141b;--card:#14202b;--well:#1c2b38;--ink:#f0f5f
 .v4.stale #state{color:var(--sub);background:var(--well)}
 .v4.stale #controls{opacity:.6;pointer-events:none}
 @media(max-width:900px){
- .v4 main{max-width:690px;padding:calc(12px + env(safe-area-inset-top)) calc(13px + env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) calc(13px + env(safe-area-inset-left))}
+ html:has(body.v4){overflow:hidden;overscroll-behavior:none}
+ body.v4{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none}
+ .v4 main{flex:1 1 0;min-height:0;width:100%;margin:0 auto;overflow-y:auto;overscroll-behavior-y:contain;max-width:690px;padding:calc(12px + env(safe-area-inset-top)) calc(13px + env(safe-area-inset-right)) 20px calc(13px + env(safe-area-inset-left))}
  .v4 .grid{display:flex;flex-direction:column;align-items:stretch;gap:12px}
  .v4 .stack{display:contents}
  .v4 #video{order:1}.v4 #jobcard{order:2}.v4 #cooldown{order:3}.v4 #telemetry{order:4}.v4 #controls{order:5}.v4 #electric{order:6}.v4 #trends{order:7}.v4 #profile{order:8}
@@ -148,7 +150,8 @@ body.v4[data-theme=dark]{--bg:#0c141b;--card:#14202b;--well:#1c2b38;--ink:#f0f5f
  .v4 h1{font-size:21px}.v4 h2{font-size:16px}
  .v4 .title{gap:9px}.v4 .icon{padding:8px}.v4 .title small{font-size:12px}
  .v4 header .row{gap:5px}
- .v4 #tabs{position:fixed;inset:auto 0 0;z-index:15;justify-content:center;gap:0;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:0 -4px 20px #0000000a;padding:6px max(3px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left))}
+ html.photoOpen .v4 main,.v4 main:has(.video.expanded){overflow:hidden}
+ .v4 #tabs{flex:0 0 auto;position:relative;overflow:visible;z-index:15;justify-content:center;gap:0;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:0 -4px 20px #0000000a;padding:6px max(3px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left))}
  .v4 #tabs button{flex:1 1 0;max-width:130px;flex-direction:column;gap:4px;min-height:56px;font-size:clamp(10px,2.85vw,13px);padding:4px 0}
  .v4 #tabs svg{width:22px;height:22px}
  .v4 #toast{bottom:calc(84px + env(safe-area-inset-bottom));font-size:14px}

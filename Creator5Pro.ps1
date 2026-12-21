@@ -46,6 +46,14 @@ if ($Action -in 'Pause','Resume','Cancel','Speed','Cooling','Nozzle','Bed') {
     if ($Action -eq 'Cancel' -and $Confirmation -cne "CANCEL $Job") {throw 'Confirmation required'}
     if ($Action -notin 'Pause','Cancel' -and ($blocks -contains 'printer_error' -or $info.doorStatus -ne 'close')) {throw 'Check door or error'}
     if ($Action -eq 'Resume' -and ($info.status -notin 'paused','pause' -or $Confirmation -cne "RESUME $Job" -or $blocks -contains 'check_slot_1_PETG')) {throw 'Cannot resume'}
+    if ($Job -cmatch '^Plate-([a-f0-9]{16})\.3mf$' -and $Action -eq 'Resume') {
+        $current=Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot "jobs/$($Matches[1]).json") | ConvertFrom-Json
+        if($current.tools.Count -notin @(2,3,4) -or $current.filename -cne $Job){throw 'Unknown plate'}
+        foreach($t in $current.tools){
+            $loaded=@($info.matlStationInfo.slotInfos | Where-Object slotId -eq $t.slotId)
+            if($loaded.Count -ne 1 -or $loaded[0].hasFilament -ne $true -or $loaded[0].materialName -ne 'PETG' -or $loaded[0].materialColor -ne $t.slotColor){throw 'Check all selected slots'}
+        }
+    }
     if ($Action -in 'Pause','Resume','Cancel') {
         $verb=@{Pause='pause';Resume='continue';Cancel='cancel'}[$Action]
         $cmd=@{cmd='jobCtl_cmd';args=@{action=$verb;jobID=''}}
@@ -90,14 +98,27 @@ if ($Action -in 'Pause','Resume','Cancel','Speed','Cooling','Nozzle','Bed') {
     return @{action=$Action;confirmed=[bool]$verified;status=$after.status;errorCode=$after.errorCode}
 }
 if ($Action -notin @('Check','Upload','Start')) {
-    $info | Select-Object firmwareVersion,status,nozzleTemps,nozzleTargetTemps,platTemp,platTargetTemp,chamberTemp,chamberTargetTemp,chamberFanSpeed,internalFanStatus,externalFanStatus,lightStatus,errorCode,doorStatus,printFileName,printProgress,estimatedTime,printLayer,targetPrintLayer,printDuration,printSpeedAdjust,currentPrintSpeed,coolingFanSpeed,@{n='slots';e={$_.matlStationInfo.slotInfos}},@{n='blocks';e={$blocks}}
+    $info | Select-Object firmwareVersion,status,nozzleTemps,nozzleTargetTemps,platTemp,platTargetTemp,chamberTemp,chamberTargetTemp,chamberFanSpeed,internalFanStatus,externalFanStatus,lightStatus,errorCode,doorStatus,printFileName,printProgress,estimatedTime,printLayer,targetPrintLayer,printDuration,printSpeedAdjust,currentPrintSpeed,coolingFanSpeed,@{n='currentSlot';e={$_.matlStationInfo.currentSlot}},@{n='slots';e={$_.matlStationInfo.slotInfos}},@{n='blocks';e={$blocks}}
     return
 }
 if ($Job -cnotmatch '^[0-9a-f]{16}$') {throw 'Invalid job'}
 $base=Join-Path $PSScriptRoot "jobs/$Job"
 $meta=Get-Content -Raw -LiteralPath "$base.json" | ConvertFrom-Json
-$filename="Stand-$Job.gcode"
-$hash=(Get-FileHash -LiteralPath "$base.gcode").Hash.ToLowerInvariant()
+$multi=$meta.filename -ceq "Plate-$Job.3mf"
+$ext=if($multi){'3mf'}else{'gcode'}
+$filename=if($multi){"Plate-$Job.3mf"}else{"Stand-$Job.gcode"}
+if ($multi) {
+    if($meta.tools.Count -notin @(2,3,4) -or $info.doorStatus -ne 'close'){throw '2-4 tools and closed door required'}
+    $mapping=@(for($i=0;$i -lt $meta.tools.Count;$i++){
+        $tool=$meta.tools[$i]
+        $physical=@($info.matlStationInfo.slotInfos | Where-Object slotId -eq ($i+1))
+        if ($tool.toolId -ne $i -or $tool.slotId -ne ($i+1) -or $tool.fileColor -notmatch '^#[a-f0-9]{6}$' -or $tool.slotColor -notmatch '^#[a-f0-9]{6}$'){throw 'Invalid tool data'}
+        if ($physical.Count -ne 1 -or $physical[0].hasFilament -ne $true -or $physical[0].materialName -ne 'PETG' -or $physical[0].materialColor -ne $tool.slotColor){throw "Check PETG and color M$($i+1)"}
+        @{toolId=$i;slotId=($i+1);materialName='PETG';toolMaterialColor=$tool.fileColor;slotMaterialColor=$physical[0].materialColor}
+    })
+    if (!(Test-Path -LiteralPath "$PSScriptRoot/c5-store.mjs")){throw 'Stock unavailable'}
+}
+$hash=(Get-FileHash -LiteralPath "$base.$ext").Hash.ToLowerInvariant()
 if ($hash -cne $meta.sha256 -or $hash.Substring(0,16) -cne $Job -or $filename -cne $meta.filename) {throw 'Job mismatch'}
 if ([IO.File]::Exists((Join-Path $PSScriptRoot 'c5-store.mjs'))) {
     Push-Location $PSScriptRoot
@@ -112,11 +133,12 @@ if ([IO.File]::Exists((Join-Path $PSScriptRoot 'c5-store.mjs'))) {
 if ($Action -eq 'Check') {
     return @{job=$meta;status=$info.status;blocks=$blocks;slot=$slot;door=$info.doorStatus;stock=$stockInfo;verifyManually='PEI plate flat and clear, correct spool, printer attended'}
 }
+if ($multi -and (Test-Path -LiteralPath "$base.start-requested")){throw 'Already requested'}
 if ($blocks.Count) {throw 'Preflight blocked'}
 $files=@(Invoke-CreatorRequest gcodeList)
 if ($Action -eq 'Upload') {
     if ($files -contains $filename) {throw 'Already stored'}
-    $fileInfo=Get-Item -LiteralPath "$base.gcode"
+    $fileInfo=Get-Item -LiteralPath "$base.$ext"
     $headers=@{serialNumber=$sn;checkCode=$pair.GetNetworkCredential().Password;fileSize=[string]$fileInfo.Length;printNow='false';levelingBeforePrint='true';flowCalibration='false';timeLapseVideo='false'}
     $form=[Net.Http.MultipartFormDataContent]::new()
     try {
@@ -134,5 +156,7 @@ if ($Action -eq 'Upload') {
 if ($Confirmation -cne "START $Job" -or $files -cnotcontains $filename -or (Get-Content -LiteralPath "$base.uploaded") -cne $hash) {throw 'Start blocked'}
 if ($info.doorStatus -ne 'close') {throw 'Check door'}
 [IO.File]::Move("$base.uploaded","$base.start-requested")
-$null=Invoke-CreatorRequest printGcode @{fileName=$filename;levelingBeforePrint=$true;flowCalibration=$false;timeLapseVideo=$false}
+$request=@{fileName=$filename;levelingBeforePrint=$true;flowCalibration=$false;timeLapseVideo=$false}
+if($multi){$request.materialMappings=$mapping}
+$null=Invoke-CreatorRequest printGcode $request
 return @{startAccepted=$filename;checkStatus=$true}

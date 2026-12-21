@@ -9,6 +9,10 @@ for(const f of ['c5-import.mjs','c5-store.mjs','c5-cool.mjs'])copyFileSync(new U
 const {purchase,receive,parseOrder,parseLabel,allocate}=await import(pathToFileURL(join(dir,'c5-import.mjs')));
 const {get,db,stock,saveSpool}=await import(pathToFileURL(join(dir,'c5-store.mjs')));
 try{
+ for(const [name,hex] of Object.entries({'Bone White':'#e3dac9','Coffee Brown':'#6f4e37','Sunny Orange':'#ff871c','Klein Blue':'#002fa7',Cyan:'#00bcd4',Yellow:'#f1d432',Red:'#d63939',Green:'#399853'})){
+  const label=parseLabel([['PETG2.0 '+name,1],['Diameter 1.75 ± 0.02 mm',1]]);
+  assert.equal(label.color,hex);assert.ok(label.name.includes(name));
+ }
  const order=parseOrder(['DemoTransparentPCFilament','SEK12500','Test Pre-Dried PETG 2.0 Filament','SEK37500','Total','SEK425.01'].map(x=>[x,1]));
  assert.deepEqual(order.lines.map(x=>x.type),['PC','PETG']);assert.equal(order.total,425.01);
  const label=parseLabel([['PETG1.75mm Color:Metal Silver',1],['PrintingTemp:220C-250C',1],['Bed Temp:60C-85C Net Weight:1KG',.81]]);

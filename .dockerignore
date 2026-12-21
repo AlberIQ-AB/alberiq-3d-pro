@@ -26,6 +26,7 @@
 !c5-locale.js
 !c5-model.py
 !c5-mount-test.mjs
+!c5-verify-plate.py
 !c5-multi.py
 !c5-ocr.py
 !c5-panel.html

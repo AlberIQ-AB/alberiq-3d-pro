@@ -28,7 +28,7 @@ async function readStatus(){
   pending=(async()=>{
     const {stdout}=await promisify(execFile)(ps,['-NoProfile','-NonInteractive','-Command',"& './Creator5Pro.ps1' Status | ConvertTo-Json -Compress -Depth 6"],{cwd:dir,windowsHide:true,timeout:14500});
     const info=JSON.parse(stdout);
-    const id=/^Stand-([0-9a-f]{16})\.gcode$/.exec(info.printFileName)?.[1];
+    const id=/^(?:Stand|Plate)-([0-9a-f]{16})\.(?:gcode|3mf)$/.exec(info.printFileName)?.[1];
     if(id && fs.existsSync(file('jobs/'+id+'.json'))){
       const j=JSON.parse(fs.readFileSync(file('jobs/'+id+'.json'),'utf8'));
       if(j.filename===info.printFileName)info.job={model:j.model,material:j.material,grams:j.grams,layer:j.layer_mm,nozzle:j.nozzle_C,bed:j.bed_C,support:j.support};

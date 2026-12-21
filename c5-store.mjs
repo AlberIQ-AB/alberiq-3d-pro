@@ -12,7 +12,7 @@ export function get(k,fallback=null){const row=db.prepare('SELECT v FROM items W
 export function put(k,v){db.prepare('INSERT OR REPLACE INTO items VALUES (?,?)').run(k,JSON.stringify(v));return v}
 export function atomic(fn){db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}
 export function meta(file){
- const id=/^Stand-([0-9a-f]{16})\.gcode$/.exec(file)?.[1];
+ const id=/^(?:Stand|Plate)-([0-9a-f]{16})\.(?:gcode|3mf)$/.exec(file)?.[1];
  if(!id)return null;
  try{const j=JSON.parse(fs.readFileSync(join(root,'jobs',id+'.json')));return j.filename===file&&j.job===id?j:null}catch{return null}
 }
@@ -68,7 +68,20 @@ export function finish(record,outcome){
  const history=get('history',[]);
  if(history.some(h=>h.id===record.id))return false;
  const s=stock(),r=s.find(x=>x.id===record.spool);
- if(outcome==='Klar'&&r&&record.grams>0){
+ if(outcome==='Klar'&&Array.isArray(record.tools)&&[2,3,4].includes(record.tools.length)){
+   const parts=record.tools.map(t=>s.find(x=>x.id===t.spool));
+   if(parts.every(Boolean)&&new Set(parts).size===record.tools.length){
+     let cost=0,priced=true;
+     parts.forEach((roll,i)=>{
+       const g=record.tools[i].grams;
+       roll.remaining=Math.max(0,Math.round((roll.remaining-g)*100)/100);
+       record.tools[i].cost=roll.price==null?null:g*roll.price/roll.grams;
+       if(roll.price==null)priced=false;else cost+=g*roll.price/roll.grams;
+     });
+     record.used=record.grams;record.cost=priced?Math.round(cost*100)/100:null;
+     put('stock',s);
+   }
+ }else if(outcome==='Klar'&&r&&record.grams>0){
    r.remaining=Math.max(0,Math.round((r.remaining-record.grams)*100)/100);
    record.used=record.grams;
    record.cost=r.price===null?null:Math.round(100*r.price*record.grams/r.grams)/100;
@@ -120,10 +133,18 @@ export function queue(){
  const folder=join(root,'jobs');
  const active=get('active'),history=get('history',[]),priority=get('priority',[]);
  return fs.readdirSync(folder).filter(n=>/^[a-f0-9]{16}\.json$/.test(n)).map(n=>{
- const id=n.slice(0,16),j=meta('Stand-'+id+'.gcode');
+ const id=n.slice(0,16),j=meta('Stand-'+id+'.gcode')||meta('Plate-'+id+'.3mf');
  if(!j)return null;
  const roll=spool(j.spool||'petg');
  const stage=active?.file===j.filename?'Pågår':history.find(h=>h.file===j.filename)?.outcome||(fs.existsSync(join(folder,id+'.start-requested'))?'Start begärd':fs.existsSync(join(folder,id+'.uploaded'))?'Överförd':'Förberedd');
+ if(j.filename.endsWith('.3mf')){
+    if(!Array.isArray(j.tools)||![2,3,4].includes(j.tools.length))return null;
+    const slots=mounts().slots,rs=j.tools.map(t=>spool(t.spool));
+    const valid=new Set(rs).size===j.tools.length&&j.tools.every((t,i)=>t.slotId===i+1&&t.toolId===i&&Number.isFinite(t.grams)&&t.grams>0&&slots[i]===t.spool&&rs[i]?.type==='PETG'&&rs[i].color===t.color&&Number(rs[i].diameter?.replace(',','.'))===1.75);
+    return {...j,spool:null,placement:valid,enough:valid&&rs.every((r,i)=>r.remaining>=j.tools[i].grams),
+     cost:rs.every(r=>r?.price!=null)?rs.reduce((sum,r,i)=>sum+r.price*j.tools[i].grams/r.grams,0):null,
+     stage,created:fs.statSync(join(folder,n)).mtimeMs};
+ }
  return {...j,spool:roll?.id??j.spool,placement:placement(roll),created:fs.statSync(join(folder,n)).mtimeMs,stage,cost:roll&&roll.price!==null?j.grams*roll.price/roll.grams:null,enough:!!roll&&roll.remaining>=j.grams};
  }).filter(Boolean).sort((a,b)=>priority.indexOf(b.job)-priority.indexOf(a.job)||b.created-a.created)
 }

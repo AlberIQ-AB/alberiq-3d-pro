@@ -61,7 +61,7 @@ async function tick(){
  if(r&&active&&s.printFileName&&r.file!==s.printFileName){if(r.energy)r.energy.partial=true;finish(r,'Bytt jobb');r=null}
  if(active&&s.printFileName&&!r){
   const j=meta(s.printFileName);
-  r={id:now,file:s.printFileName,name:j?.model||s.printFileName,spool:j?(j.spool||'petg'):null,grams:j?.grams||0,start:now,frames:0,partial:s.printLayer>1};
+  r={id:now,file:s.printFileName,name:j?.model||s.printFileName,tools:j?.tools,tower:j?.tower,changes:j?.changes,spool:j&&!j.tools?(j.spool||'petg'):null,grams:j?.grams||0,start:now,frames:0,partial:s.printLayer>1};
   baseline=null;prev=null;lastPic=0;lastLayer=-1;anomalies=0;unchanged=0;
   notify('Utskrift pågår',r.name);
   cleanup()

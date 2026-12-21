@@ -8,7 +8,7 @@ import trimesh as tr
 from defusedxml.ElementTree import fromstring
 def require(ok):
     if not ok: raise ValueError('unsupported geometry')
-def load3mf(src):
+def load3mf(src, split=False):
     z=zipfile.ZipFile(src)
     names={n.lower():n for n in z.namelist() if n.lower().endswith('.model')}
     require(len(names)<=64 and sum(z.getinfo(n).file_size for n in names.values())<=65000000)
@@ -24,7 +24,18 @@ def load3mf(src):
         if 'transform' in node.attrib:m[:,:3]=np.array(node.get('transform').split(),float).reshape(4,3)
         return m.T
     parts=[];count=0;nodes=0
-    def load(n,item,t,depth):
+    tools=[];assignments={}
+    if split and 'Metadata/model_settings.config' in z.namelist():
+        require(z.getinfo('Metadata/model_settings.config').file_size<8000000)
+        config=fromstring(z.read('Metadata/model_settings.config'),forbid_dtd=True)
+        require(len(config.findall('plate'))<=1)
+        for obj in config.findall('object'):
+            for part in obj.findall('part'):
+                require(part.get('subtype','normal_part')=='normal_part')
+                ext=part.find("metadata[@key='extruder']")
+                if ext is None:ext=obj.find("metadata[@key='extruder']")
+                if ext is not None:assignments[(obj.get('id'),part.get('id'))]=int(ext.get('value'))-1
+    def load(n,item,t,depth,parent=None):
         nonlocal count,nodes
         nodes+=1
         require(depth<=12 and nodes<1000)
@@ -34,8 +45,13 @@ def load3mf(src):
         obj=next(o for o in doc(n).findall('./{*}resources/{*}object') if o.get('id')==item.get('objectid'))
         mesh=obj.find('./{*}mesh')
         if mesh is None:
-            for c in obj.findall('./{*}components/{*}component'):load(n,c,t,depth+1)
+            for c in obj.findall('./{*}components/{*}component'):load(n,c,t,depth+1,obj.get("id"))
         else:
+            if split:
+                tool=assignments.get((parent or obj.get('id'),obj.get('id')))
+                if tool is None and 'pindex' in obj.attrib:tool=int(obj.get('pindex'))
+                require(tool in range(split))
+                tools.append(tool)
             verts=mesh.find('./{*}vertices');faces=mesh.find('./{*}triangles')
             count+=len(faces);require(count<=500000 and len(verts)<=500000)
             v=np.array([[a.get(k) for k in ('x','y','z')] for a in verts],float)
@@ -47,6 +63,9 @@ def load3mf(src):
     for item in doc(main).findall('./{*}build/{*}item'):
         if item.get('printable','1') not in ('false','0'):load(main,item,np.eye(4),0)
     require(parts)
+    if split:
+        require(set(tools)==set(range(split)))
+        return [tr.util.concatenate([m for m,t in zip(parts,tools) if t==i]).apply_scale(scale) for i in range(split)]
     return tr.util.concatenate(parts).apply_scale(scale)
 def oriented(mesh,mode):
     mesh.remove_unreferenced_vertices();mesh.merge_vertices()
