@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {laboratory,analyse,projection,features} from './c5-lab.mjs';
+import jpeg from 'jpeg-js';
+import {mkdtempSync,writeFileSync,mkdirSync,rmSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {runInNewContext} from 'node:vm';
+const source=readFileSync(new URL('./c5-app.js',import.meta.url),'utf8');
+const period=runInNewContext(source.slice(source.indexOf('function period46('),source.indexOf('function stats46('))+';period46');
+assert.equal(period(Date.parse('2026-12-31T23:15Z'),'year'),'2027');
+assert.equal(period(Date.parse('2026-12-31T23:15Z'),'week'),'2026 · v53');
+const work=mkdtempSync(join(tmpdir(),'lab47-'));
+try{
+ const now=Date.now(),db=new Map(),get=(k,f=null)=>structuredClone(db.get(k)??f),put=(k,v)=>db.set(k,structuredClone(v));
+ const r={id:'demo',type:'PETG',name:'Test',color:'#abcdef'},notices=[];
+ let m={watts:81,at:now,price:1};
+ const l=laboratory({get,put,atomic:fn=>fn(),stock:()=>[r],work,live:()=>m,notify:(...args)=>notices.push(args),jpeg});
+ const create=light=>jpeg.encode({width:128,height:96,data:Buffer.alloc(128*96*4,light)},86).data;
+ const plain=create(130),dark=create(0);
+ const a={op:'add',rev:0,roll:r.id,bed:72,temp:237,speed:6,flow:.97,fan:60,pa:.04,note:'Test',rating:5,photo:'data:image/jpeg;base64,'+plain.toString('base64')};
+ assert.throws(()=>l.details({...a,photo:'file'}));
+ assert.throws(()=>l.details({...a,job:15}));
+ const first=l.details(a).entries[0];
+ assert.ok(l.details({op:'photo',id:first.id}).photo);
+ assert.equal(l.approved(r),null);assert.throws(()=>l.details(a));
+ const use={op:'select',id:first.id,rev:1,confirm:true,roll:r.id};
+ assert.throws(()=>l.details({...use,confirm:false}));
+ l.details(use);assert.equal(l.approved(r).flow,.97);assert.equal(l.approved(r).pa,undefined);
+ const bad=l.details({...a,rev:2,speed:10}).entries[0];
+ assert.throws(()=>l.details({...use,rev:3,id:bad.id}));
+ l.details({...use,rev:3,id:null});assert.equal(l.approved(r),null);
+ l.details({...use,rev:4});r.name='Changed';assert.equal(l.approved(r),null);
+ const h={outcome:'Klar',start:now-3600000,end:now,energy:{last:{},kWh:.2}};
+ assert.equal(projection([h],m,'30m 0s',2).total,2.1);
+ h.energy.partial=true;assert.equal(projection([h],m,'30m',2),null);
+ const model={samples:[],normal:[],streak:0},v=features(jpeg.decode(plain));
+ for(let i=0;i<8;i++)assert.equal(analyse(model,v).reason,'');
+ for(let i=1;i<=3;i++)assert.equal(analyse(model,v.map((x,j)=>j%2?34:x)).streak,i);
+ assert.equal(analyse(model,v).streak,0);
+ const id=now-30000;
+ mkdirSync(join(work,String(id)));put('heartbeat',now);
+ for(let i=0;i<5;i++){
+  writeFileSync(join(work,String(id),i+'.jpg'),i===0?plain:dark);
+  put('active',{id,start:id,frames:i+1,name:'Test'});l.tick();l.tick();
+  if(i<3)assert.equal(notices.length,0);
+ }
+ assert.equal(notices.length,1);assert.equal(notices[0][2],id+'/3');
+ l.details({op:'feedback',frame:id+'/3',label:'Normal'});
+ assert.equal(get('alerts47')[0].label,'Normal');
+ assert.equal(l.details({op:'series',id}).length,1);
+ m={at:now+30000,price:null,watts:0};l.tick();
+ assert.deepEqual(l.details({op:'series',id})[1],[m.at,0,null,null]);
+ console.log('Lab 4.5–4.7 OK');
+}finally{rmSync(work,{recursive:true,force:true})}

@@ -1,0 +1,22 @@
+# AlberiQ 3D Pro · Privacy and data flows
+
+## What stays on the installation
+
+The demo uses generated data. The live installation stores the printer address, serial and pairing code in credential.json. Private settings include the proxy hostname and owner, optional meter details and optional push contact. The browser receives display preferences and enabled features. It stores interface choices locally.
+
+The journal can contain print names, material purchases, costs, notes, calibration photos, camera events, subscriptions and keys. Job files, videos, local backups and exports can identify a person or location. Keep all of these out of public repositories. A roll QR code can reveal the private panel URL. Review images and exported files before sharing. Label recognition runs locally. A saved calibration photo is separate from a label scan.
+
+## What leaves the installation
+
+- Live printer and meter traffic crosses the local network. Use a trusted LAN and a dedicated host. Remote dashboard access depends on your private proxy and devices.
+- Web Push is optional. The provider receives the dedicated contact address, subscription destination, timing and transport metadata. The encrypted notification payload uses fixed titles and instructions plus a timestamp. It omits free text, job names, spool names, temperatures and camera images. Anyone who can see lock-screen notifications might still learn printer status. Review the phone's preview settings.
+- A connected MCP client can receive status, private records and images on request. Check where that client processes data. Calendar exports can sync with a calendar provider.
+- Installing dependencies, pulling images and enabling external services may contact their providers. The app does not require public hosting.
+
+## Operator controls
+
+Leave pushContact blank for dashboard-only events. To remove an existing subscription, choose the disable option on that device before clearing settings. Back up sensitive data privately. To retire an installation, stop all services, remove subscriptions, revoke pairing as appropriate and review local copies, synced folders and backups separately.
+
+## Release review
+
+Use a fresh source checkout. Stage only reviewed files and run node c5-history-check.mjs from a full clone. Check author metadata and all file paths. Inspect the final source archive independently. Pattern checks cannot classify all personal information. Report accidental disclosures privately as described in [SECURITY.md](SECURITY.md).

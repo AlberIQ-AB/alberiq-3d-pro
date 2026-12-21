@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" role="img"><title>SIMULATOR</title>
+<rect width="900" height="320" rx="18" fill="#0b131b"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#edf6fa">
+<text x="32" y="46" font-weight="700" font-size="24">AlberiQ 3D Pro</text><text x="865" y="45" text-anchor="end" fill="#66e4ce" font-size="16" letter-spacing="2">SIMULATOR</text>
+<rect x="30" y="75" width="418" height="215" rx="14" fill="#172632"/>
+<path d="M56 265L125 177H351L421 265Z" fill="#2a4053"/><path d="M32 113H446" stroke="#435767" stroke-width="9"/>
+<ellipse cx="231" cy="236" rx="80" ry="15" fill="#0a1620"/>
+<ellipse cx="231" cy="233" rx="69" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="230" rx="68.2" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="227" rx="67.4" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="224" rx="66.6" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="221" rx="65.8" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="218" rx="65" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="215" rx="64.2" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="212" rx="63.4" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="209" rx="62.6" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="206" rx="61.8" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="203" rx="61" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="200" rx="60.2" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="197" rx="59.4" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="194" rx="58.6" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="191" rx="57.8" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="188" rx="57" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="185" rx="56.2" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="182" rx="55.4" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="179" rx="54.6" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="176" rx="53.8" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="173" rx="53" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="170" rx="52.2" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="167" rx="51.4" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="164" rx="50.599999999999994" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<ellipse cx="231" cy="161" rx="49.8" ry="10" stroke="#59e6c6" fill="#16877f"/>
+<path d="M204 118H255V142H204Z" fill="#566a7e"/><path d="M220 142H240L234 154H226Z" fill="#ffc375"/>
+<text x="482" y="103" font-size="24" font-weight="700">Helix · Desk lamp</text><text x="862" y="103" text-anchor="end" fill="#66e4ce" font-size="21">42%</text>
+<path d="M483 132H862" stroke="#233541" stroke-width="8"/><path d="M483 132H642" stroke="#66e4ce" stroke-width="8"/>
+<text x="482" y="171" font-size="17" fill="#abc2d7">PETG   ·   Layer 77 of 180   ·   24 min left</text>
+<g transform="translate(482 198)"><rect width="88" height="91" rx="10" fill="#134742"/><text x="16" y="30" fill="#70e1ce">M1</text><text x="16" y="67" font-size="23">240°</text></g><g transform="translate(579 198)"><rect width="88" height="91" rx="10" fill="#172632"/><text x="16" y="30" fill="#70e1ce">M2</text><text x="16" y="67" font-size="23">28°</text></g><g transform="translate(676 198)"><rect width="88" height="91" rx="10" fill="#172632"/><text x="16" y="30" fill="#70e1ce">M3</text><text x="16" y="67" font-size="23">29°</text></g><g transform="translate(773 198)"><rect width="88" height="91" rx="10" fill="#172632"/><text x="16" y="30" fill="#70e1ce">M4</text><text x="16" y="67" font-size="23">25°</text></g></g></svg>

@@ -1,0 +1,9 @@
+[Unit]
+Description=Creator 5 SQLite snapshot and restore test
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=120
+ExecStart=/usr/bin/python3 -I -B %h/creator5/c5-backup.py

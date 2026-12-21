@@ -1,0 +1,104 @@
+# AlberiQ 3D Pro · Installation and operator guide
+
+Read the [license](LICENSE) before installing. Individuals, schools and nonprofit associations can install the app free of charge for the purposes in section 2. A school operator may administer the school installation only for that school. Keep access restricted to authorized users.
+
+The printer display name can still show Creator 5 Pro. The app name is AlberiQ 3D Pro. The /creator5/ URL, PWA identity, MCP tool names and Compose project identifier stay unchanged for existing installations.
+
+## Compatibility
+
+Use Node.js 24 for the simulator and setup. The live target is a trusted, single-user Linux host with local access to one Creator 5 Pro in LAN mode. Other models and firmware combinations need separate verification. The live Compose profile uses Linux host networking. The demo needs no printer, account or private files. See the [quick start](README.md).
+
+## First installation
+
+1. Use a dedicated unprivileged Linux account. Work in a new private directory with the extracted source. Keep a separate clean checkout for contributions.
+2. Run `umask 077`, `npm ci --ignore-scripts` and `npm run setup` on the host. Open the printed single-use link within ten minutes. For a remote machine, forward the port from your workstation with `ssh -N -L 18718:127.0.0.1:18718 user@host` first. Keep the link private.
+3. Enter the printer LAN address, serial and Device ID, exact Tailscale login and full Tailscale hostname without scheme. Choose a time zone and use one accounting currency for all prices. Leave meter fields empty unless configured. Setup creates private configuration files with owner-only permissions and refuses to replace existing files.
+4. Configure a dedicated HTTPS origin through Tailscale Serve. Route /creator5/ to the loopback HTTP listener on port 18715, preserving Host and using the proxy-provided identity. Restrict access to your devices. Never expose the upstream or enable public forwarding. Local users can forge proxy headers.
+5. Choose one runtime below. Open `https://<your-host>/creator5/`. Verify the displayed printer, fresh telemetry and camera before registering notifications. Check [recovery](RECOVERY.md) before importing history.
+
+### Linux Compose
+
+Run as the same non-root user who created the configuration.
+
+```sh
+export C5_UID=$(id -u) C5_GID=$(id -g)
+docker compose --profile live up -d --build panel watch
+docker compose --profile live ps
+```
+
+Add `energy` to the service list if using a meter. Stop the services with `docker compose --profile live stop panel watch energy`. Recreate containers after replacing mounted configuration files. The stock image omits OCR, QR and local slicing environments. Run backups on the host.
+
+### Native Linux
+
+Install PowerShell 7 (pwsh), FFmpeg and Python 3. Run `npm run doctor`. Start `npm start` and `npm run watch` in separate terminals. Use a process supervisor for persistent monitoring. Start the optional energy process separately.
+
+### Optional phone notifications
+
+Enter a dedicated public contact mailbox in setup or set the pushContact field in private.json and restart the panel and watcher. Web Push shares this contact with the push provider for VAPID identification. No private hostname is used as a fallback. With no contact configured, events remain in the dashboard. For upgrades, review existing subscriptions before enabling outbound push.
+
+Select English or Swedish, then choose Enable and test in Alerts on each device. On iPhone, install the HTTPS dashboard on the Home Screen and open it there. Repeat enrollment to update a subscription's language after switching. Notifications show status and a short fixed instruction. Open the authenticated dashboard for details and images. See [Privacy](PRIVACY.md).
+
+### Access and troubleshooting
+
+A 403 usually means a mismatched hostname, login or origin. Check the proxy before changing the app. A 503 on status calls for checking LAN mode, credentials and pwsh. A missing movie calls for checking FFmpeg and available storage. Never post raw configuration, logs or camera frames.
+
+Printer control starts disabled. Local records can still change. Only after attended validation and a backup, set the boolean `control` in private.json to true and restart the panel and MCP. Review the build plate, tool, spool and job in person before each start. If a command times out, check the device before doing anything else. To disable control again set it to false and restart. Never rely on monitoring for safety.
+
+## Electricity and material
+
+Run `npm run energy` with an optional Shelly Gen3 LAN IPv4 address and uppercase 12-digit MAC without separators. This adapter reads switch channel zero and checks identity on each response. It never switches the outlet. Set a fixed price in accounting currency per kWh or supply a local `run/tibber.json` file from your own tariff provider. Use Unix milliseconds for `at`, `from` and `until`. Replace the file atomically and refresh within 15 minutes.
+
+```json
+{"at":1800000000000,"rows":[{"from":1800000000000,"until":1800000900000,"price":1.25}]}
+```
+
+The example is synthetic. The meter delta is split by elapsed time across a quarter boundary. Electrical cost covers the detected print window. Filament is estimated from the slicer and the registered spool price. Missing rates or incomplete readings may prevent a total. A fixed price, if configured, is used as fallback.
+
+## Optional model preparation
+
+Provide your own locally licensed, validated OrcaSlicer settings as `c5-machine.json`, `c5-process.json` and `c5-filament.json`. The app expects an executable `orca-linux` in the project root that forwards arguments to OrcaSlicer 2.5.4. Install Python 3, then `python3 -m pip install --target c5lib numpy trimesh pillow defusedxml networkx`. This path requires PETG, tool zero, a 0.4 mm nozzle and textured PEI. Slicing and remote starting have not been verified on other installations. Only use trusted models. Inspect the result in a slicer before printing.
+
+## Cooldown notification
+
+After a completed or cancelled job the watcher waits for two minutes of continuous readings. The advisory defaults are at most 40 °C at each nozzle and 35 °C at the bed and chamber, zero heater targets and inactive reported fans. Missing readings reset the timer. A new job or a six-hour timeout cancels monitoring. This is a temperature notification only. It cannot certify that the printer is ready to lose power.
+
+## Optional local image import
+
+On the Linux panel host create an isolated Python environment in the application folder. Tested with Python 3.12.
+
+```sh
+python3 -m venv ocr42
+ocr42/bin/pip install --only-binary=:all: rapidocr-onnxruntime==1.4.4 pillow==13.0.0
+```
+
+The authenticated panel passes one image at a time to a local OCR process via stdin. The application does not persist the photo or raw OCR output. The scanner accepts JPEG, PNG and WebP up to 8 MiB after client resizing. Order recognition targets SEK product lines and may miss discounts, quantities, totals or products. Check all suggestions. Scanned temperatures are notes only.
+
+Pending purchases are separate from stock. The paid total is allocated proportionally to line prices. On receipt a line is divided equally between the specified rolls, with remaining pennies assigned in order. Only the PETG preparation profile is enabled. Run npm test for synthetic parsing and isolated receipt tests.
+
+## Roll assignments and database backups
+
+Tap a nozzle on the overview or open Filament to record a physical roll change. The mapping is bookkeeping only. Once configured, PETG jobs must match M1 for the existing start workflow. QR codes link to the private panel and require the same access as the dashboard. Install the optional QR dependency with `ocr42/bin/pip install qrcode==8.2` alongside Pillow.
+
+The user service assumes a Linux installation in `~/creator5`. Adapt the service path if necessary. Install the two creator5-backup unit files in the systemd user unit directory, reload systemd, run the service once and enable the timer. The script retains 28 verified SQLite snapshots in `~/.local/state/creator5-backups`. Treat them as private since they include notification subscription data. Images, print files and application configuration need separate backups. Keep an independent copy on another device for disaster recovery.
+
+To test recovery, use c5-backup.py's restore_test with a snapshot and a new temporary database path. Never restore over a running database. Before any production restore, stop writers, preserve the original database and sidecars, and reconcile stale active jobs and device state offline.
+
+## 4.4 Model workshop
+
+Open Prints and try the sample block or select a trusted STL or 3MF. Drag to orbit and pinch to zoom. Change rotation, scale and position in the settings to change the actual print. The quality comparison slices temporary copies without creating a queue entry. Power cost uses the current electricity rate and historical average power when available.
+
+Slicing to the queue saves a job for review. In job review, choose the layer view to inspect extrusion paths. Reprinting creates a separate copy of a verified archived job. Neither action starts the printer. For attended printing, keep pwsh available on the service PATH. Check the plate and loaded M1 PETG roll in person and confirm each start separately within 90 seconds. Check printer status before taking any action if a request times out.
+
+## 4.5–4.7 Calibration, statistics and camera monitoring
+
+In Filament, open profiles and calibration. Records include an optional job, rating, notes and photo stored in the local database. Select a tested PETG revision explicitly for future M1 workshop slices. Pressure advance is recorded only. Reset to defaults or select an older version to roll back. Existing G-code stays unchanged.
+
+In History, open statistics and charts. Select the reporting time zone during setup. The panel retains curves for up to 100 jobs and reports missing measurements separately. Forecasts use the current rate at preparation time.
+
+In Alerts, review local experimental anomaly warnings. A nearest-neighbour detector learns brightness and edges in 24 regions per job using existing time-lapse frames (up to 900). Three consecutive deviations may trigger an alert. Feedback is for evaluation. This cannot identify specific defects reliably or replace supervision. It never issues printer commands.
+
+## 4.8–4.9 Start times and multi-tool preview
+
+Open Prints. The electricity planner compares the current time and upcoming quarter boundaries for a job or custom duration. Supply your own private run/tibber.json with at in epoch milliseconds and rows of from, until (epoch milliseconds, 15 minutes apart) and price in accounting currency per kWh. Refresh at least every 15 minutes. Complete power curves provide relative load weights, otherwise the planner uses a measured average. It never schedules a start.
+
+Multicolor preview accepts two to four tool slots. Use separate aligned STL or 3MF files per color, independent parts arranged side by side or virtual samples. Each input is treated as one color. Only standard PETG combinations receive slicer estimates. The last slot can be used for supports. Tower mass approximates extrusion on the prime tower. Other purge material is not measured separately. Mixed materials are geometry only. Exported 3MF contains colored geometry without machine code. Recheck all assignments, supports and compatibility in a slicer. There is no multi-tool launch path.

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync,copyFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {randomUUID} from 'node:crypto';
+const dir=mkdtempSync(join(tmpdir(),'stock42-'));
+for(const f of ['c5-import.mjs','c5-store.mjs','c5-cool.mjs'])copyFileSync(new URL(f,import.meta.url),join(dir,f));
+const {purchase,receive,parseOrder,parseLabel,allocate}=await import(pathToFileURL(join(dir,'c5-import.mjs')));
+const {get,db,stock,saveSpool}=await import(pathToFileURL(join(dir,'c5-store.mjs')));
+try{
+ const order=parseOrder(['DemoTransparentPCFilament','SEK12500','Test Pre-Dried PETG 2.0 Filament','SEK37500','Total','SEK425.01'].map(x=>[x,1]));
+ assert.deepEqual(order.lines.map(x=>x.type),['PC','PETG']);assert.equal(order.total,425.01);
+ const label=parseLabel([['PETG1.75mm Color:Metal Silver',1],['PrintingTemp:220C-250C',1],['Bed Temp:60C-85C Net Weight:1KG',.81]]);
+ assert.equal(label.type,'PETG');assert.equal(label.grams,1000);assert.equal(label.diameter,'1.75');assert.equal(label.uncertain,true);assert.equal(label.bed,'60–85 °C');
+ assert.deepEqual(allocate(101,[1,1,1]),[.34,.34,.33]);
+ const a={...order,key:randomUUID()};
+ purchase(a);purchase(a);
+ const pending=get('pending'),original=stock().length;
+ assert.equal(pending.length,2);assert.equal(stock().length,original);
+ assert.equal(pending[0].price,106.25);assert.equal(pending[1].price,318.76);
+ const single={name:'Sample',grams:250,color:'#000000'};
+ const work={id:pending[1].id,rolls:[single,single,single]};
+ assert.throws(()=>receive({...work,rolls:[single,{...single,grams:0}]}));
+ assert.equal(stock().length,original);assert.equal(get('pending').length,2);
+ receive(work);assert.throws(()=>receive(work));
+ assert.equal(stock().length,original+3);
+ assert.equal(stock().slice(original).reduce((n,r)=>n+Math.round(r.price*100),0),31876);
+ receive({id:pending[0].id,rolls:[single]});
+ const pc=stock().at(-1);assert.equal(pc.type,'PC');assert.equal(pc.remaining,250);
+ saveSpool({...pc,price:200,bed:'test'});assert.equal(stock().at(-1).bed,'test');
+ assert.equal(get('pending').length,0);
+ console.log('OK: label and order parsing, allocation, stock isolation, atomic receipt, PC, duplicates');
+}finally{db.close();rmSync(dir,{recursive:true,force:true})}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" role="img"><title>DOCKER QUICK START</title>
+<rect width="900" height="320" rx="18" fill="#0b131b"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#edf6fa">
+<text x="32" y="46" font-weight="700" font-size="24">AlberiQ 3D Pro</text><text x="865" y="45" text-anchor="end" fill="#66e4ce" font-size="16" letter-spacing="2">DOCKER QUICK START</text>
+<style>@keyframes step{0%,22%{fill:#63e8cc}25%,100%{fill:#a7bacb}}@media(prefers-reduced-motion:no-preference){.step{animation:step 16s linear infinite}}</style>
+<g class="step" style="animation-delay:0s" transform="translate(36 110)"><text font-size="20">01</text><text x="60" font-size="23" font-family="inherit">Open a terminal in the extracted source directory.</text></g>
+<g class="step" style="animation-delay:4s" transform="translate(36 165)"><text font-size="20">02</text><text x="60" font-size="23" font-family="monospace">docker compose up --build demo</text></g>
+<g class="step" style="animation-delay:8s" transform="translate(36 220)"><text font-size="20">03</text><text x="60" font-size="23" font-family="inherit">Open http://127.0.0.1:18716/creator5/ in your browser.</text></g>
+<g class="step" style="animation-delay:12s" transform="translate(36 275)"><text font-size="20">04</text><text x="60" font-size="23" font-family="inherit">Select Simulate alert to try the camera warning.</text></g></g></svg>

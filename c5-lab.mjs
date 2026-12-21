@@ -1,0 +1,127 @@
+// Local profile ledger, historical measurements and camera anomaly detection.
+import {randomUUID} from 'node:crypto';
+import {join} from 'node:path';
+import fs from 'node:fs';
+const check=(v,m='Kontrollera värdena.')=>{if(!v)throw Error(m)};
+const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+const identity=r=>JSON.stringify([r.name,r.type,r.color,r.diameter??1.75]);
+export function compatible(p){
+ return p.type==='PETG'&&p.temp>=235&&p.temp<=245&&p.bed>=70&&p.bed<=80&&range(p.flow,.9,1.05)&&range(p.speed,1,7)&&range(p.fan,40,90)
+}
+export function projection(history,m,time,cost){
+ const rows=history.filter(h=>h.outcome==='Klar'&&h.energy?.last&&!h.energy.partial&&h.energy.kWh>0&&h.end>h.start);
+ const duration=[...String(time).matchAll(/(\d+)\s*([dhms])/g)].reduce((s,x)=>s+Number(x[1])*({d:86400,h:3600,m:60,s:1}[x[2]]),0);
+ if(!duration||!rows.length||m?.price==null||Date.now()-m.at>60000)return null;
+ const kWh=duration*1000*rows.reduce((s,r)=>s+r.energy.kWh,0)/rows.reduce((s,r)=>s+r.end-r.start,0);
+ return {kWh,price:m.price,total:cost==null?null:cost+kWh*m.price,at:m.at};
+}
+// 6 x 4 cells in the central build area. Track brightness and edge density.
+export function features({width:w,height:h,data}){
+ const vector=[];
+ for(let y=0;y<4;y++)for(let x=0;x<6;x++){
+  let light=0,edges=0,n=0;
+  for(let j=Math.floor(h*(.29+y*.12));j<h*(.41+y*.12);j+=2)
+   for(let i=Math.floor(w*(.17+x*.11));i<w*(.28+x*.11);i+=2){
+    const k=4*(w*j+i)+1,v=data[k];light+=v;n++;
+    if(Math.abs(v-data[k+8])>38||Math.abs(v-data[k+8*w])>38)edges++;
+   }
+  vector.push(Math.round(light/n),Math.round(100*edges/n));
+ }
+ return vector
+}
+// One-class nearest-neighbour model trained on recent ordinary frames per print.
+export function analyse(model,v){
+ const light=v.filter((_,i)=>!(i%2)).reduce((a,b)=>a+b)/24;
+ const distances=model.samples.map(ref=>{
+  let d=0;
+  for(let i=0;i<48;i+=2)d+=Math.min(3,Math.abs(v[i]-ref[i])/42+Math.abs(v[i+1]-ref[i+1])/9);
+  return d/24
+ }).sort((a,b)=>a-b);
+ const score=distances.length>=6?(distances[0]+distances[1]+distances[2])/3:0;
+ const limit=Math.max(.82,3*([...model.normal].sort((a,b)=>a-b)[Math.floor(model.normal.length/2)]||0));
+ const reason=light<16?'För mörkt':light>242?'Överexponerat':score>limit?'Avvikande struktur eller rörelse':'';
+ model.streak=reason?(reason===model.reason?model.streak+1:1):0;model.reason=reason;
+ if(!reason){
+  model.samples=[...model.samples,v].slice(-24);
+  if(distances.length>=6)model.normal=[...model.normal,score].slice(-24)
+ }
+ return {reason,streak:model.streak,score,limit,learning:model.samples.length<6};
+}
+export function laboratory({get,put,atomic,stock,work,live,notify,jpeg}){
+ const ledger=()=>get('lab45',{rev:0,entries:[],selected:{}});
+ const approved=r=>{
+  const l=ledger(),p=l.entries.find(p=>p.id===l.selected[r.id]);
+  return p&&p.identity===identity(r)&&compatible(p)?{id:p.id,version:p.version,temp:p.temp,bed:p.bed,flow:p.flow,speed:p.speed,fan:p.fan}:null
+ };
+ function save(a){
+  return atomic(()=>{
+   const l=ledger(),r=stock().find(r=>r.id===a.roll);
+   check(r&&a.rev===l.rev,'Rullen eller journalen har ändrats. Öppna igen.');
+   if(a.op==='select'){
+    const p=l.entries.find(p=>p.id===a.id&&p.roll===r.id);
+    check(a.id===null||p&&p.identity===identity(r)&&compatible(p)&&a.confirm===true,'Profilen ligger utanför M1-gränserna eller rullen har ändrats.');
+    l.selected[r.id]=a.id
+   }else{
+    check(a.op==='add'&&Number.isInteger(a.temp)&&range(a.temp,100,350)&&Number.isInteger(a.bed)&&range(a.bed,0,130)&&range(a.flow,.5,1.5)&&range(a.speed,.1,80)&&Number.isInteger(a.fan)&&range(a.fan,0,100)&&(a.pa===null||range(a.pa,0,1))&&Number.isInteger(a.rating)&&range(a.rating,1,5)&&typeof a.note==='string'&&a.note.length<=600);
+    const h=get('history',[]).find(h=>h.id===a.job);
+    check(!a.job||h&&(!h.spool||h.spool===r.id),'Välj ett prov för rätt rulle.');
+    const {temp,bed,flow,speed,fan,pa,rating,note}=a;
+    const p={id:randomUUID(),roll:r.id,type:r.type,identity:identity(r),version:l.entries.filter(p=>p.roll===r.id).length+1,at:Date.now(),temp,bed,flow,speed,fan,pa,rating,note,job:h?.id,title:h?.name};
+    if(a.photo){
+     check(typeof a.photo==='string'&&a.photo.length<480000&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(a.photo));
+     const bytes=Buffer.from(a.photo.split(',')[1],'base64');
+     const image=jpeg.decode(bytes,{maxResolutionInMP:1,maxMemoryUsageInMB:24});
+     put('photo45:'+p.id,jpeg.encode(image,78).data.toString('base64'));p.photo=true
+    }
+    l.entries.unshift(p)
+   }
+   l.rev++;put('lab45',l);return l
+  })
+ }
+ function details(a){
+  if(a.op==='list')return ledger();
+  if(a.op==='photo'){const photo=get('photo45:'+a.id);check(photo);return {photo}}
+  if(a.op==='series')return get('curve46:'+Number(a.id),[]);
+  if(a.op==='feedback')return atomic(()=>{
+   const list=get('alerts47',[]),item=list.find(e=>e.frame===a.frame);
+   check(item&&['Normal','Fel'].includes(a.label));item.label=a.label;put('alerts47',list);return {ok:true}
+  });
+  return save(a)
+ }
+ let model;
+ function tick(){
+  const r=get('active'),now=Date.now();
+  if(!r||now-get('heartbeat',0)>75000){model=null;return}
+  const m=live(),key='curve46:'+r.id;
+  if(m?.at>=r.start&&m.watts!=null){
+   const series=get(key,[]);
+   if(!series.length){
+    const ids=get('curves46',[]);
+    if(!ids.includes(r.id)){
+     for(const id of ids.slice(99))put('curve46:'+id,[]);
+     put('curves46',[r.id,...ids.slice(0,99)])
+    }
+   }
+   if(!series.length||m.at-series.at(-1)[0]>=25000){
+    series.push([m.at,m.watts,m.price,r.energy?.missingPrice||r.energy?.partial?null:r.energy?.sek??null]);
+    if(series.length>3000)series.splice(0,2000,...series.slice(0,2000).filter((_,i)=>i%2===0));
+    put(key,series)
+   }
+  }
+  if(!r.frames||r.frames>=900&&get('vision47')?.frame===r.id+'/899')return;
+  if(model?.id!==r.id)model={id:r.id,samples:[],normal:[],streak:0};
+  if(model.num===r.frames)return;
+  if(model.num!==r.frames-1||now-model.at>85000)model.streak=0;
+  const frame=r.id+'/'+(r.frames-1);
+  const v=features(jpeg.decode(fs.readFileSync(join(work,frame+'.jpg')),{maxResolutionInMP:3,maxMemoryUsageInMB:48}));
+  const status=analyse(model,v);model.num=r.frames;model.at=now;
+  put('vision47',{...status,frame,at:now,id:r.id});
+  if(status.streak===3&&now-get('last47',0)>600000){
+   put('last47',now);
+   put('alerts47',[{frame,at:now,reason:status.reason,name:r.name},...get('alerts47',[])].slice(0,40));
+   const recent=get('events',[]).some(e=>e.title==='Kontrollera kameran'&&now-e.time<90000);
+   if(!recent)notify('Kontrollera utskriften',status.reason+' i tre bilder. Granska kameran på plats.',frame)
+  }
+ }
+ return {approved,details,tick}
+}

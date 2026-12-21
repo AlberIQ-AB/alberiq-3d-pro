@@ -1,0 +1,13 @@
+{
+  "hostName": "printer.example.invalid",
+  "login": "owner@example.invalid",
+  "meterIp": null,
+  "meterMac": null,
+  "price": null,
+  "pushContact": null,
+  "control": false,
+  "name": "Creator 5 Pro",
+  "language": "en",
+  "currency": "SEK",
+  "zone": "Europe/Stockholm"
+}

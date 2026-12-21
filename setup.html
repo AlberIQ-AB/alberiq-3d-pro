@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AlberiQ 3D Pro · Setup</title>
+<style>*{box-sizing:border-box}body{max-width:640px;margin:auto;background:#0b1521;color:#e3eff7;font:16px/1.5 system-ui;padding:24px}fieldset{border:1px solid #334557;margin:20px 0;border-radius:16px;padding:18px;background:#132332}legend,b{color:#65dfbf;font-weight:700}input,select,button{display:block;width:100%;margin:4px 0 14px;padding:12px;border:1px solid #496072;background:#0d1925;color:inherit;font:inherit;border-radius:10px}button{background:#65dfbf;color:#091929;font-weight:700}small{color:#aac2d8}</style>
+<b>AlberiQ 3D Pro &nbsp; / &nbsp; 5.0</b><h1>Connect your printer</h1>
+<p>Local setup · Read-only printer access. Keep the printer on your trusted LAN. Nothing will be sent to it during setup.</p>
+<form autocomplete="off"><fieldset><legend>01 &nbsp; Printer and built-in camera</legend>
+<label>Display name<input name="name" maxlength="40" value="Creator 5 Pro"></label>
+<label>Private LAN IPv4<input name="ip" required></label><label>Serial number<input name="serial" required></label><label>Device ID · LAN Only<input name="code" type="password" autocomplete="new-password" required></label>
+<small>The camera uses the same printer address.</small></fieldset>
+<fieldset><legend>02 &nbsp; Private access</legend><label>Dedicated Tailscale hostname ending in .ts.net<input name="host" required></label><label>Exact Tailscale login<input name="login" required></label></fieldset>
+<fieldset><legend>03 &nbsp; Preferences</legend><label>Language<select name="language"><option value="en">English</option><option value="sv">Svenska</option></select></label>
+<label>Time zone<input name="zone" required value="Europe/Stockholm"></label>
+<label>Accounting currency<select name="currency"><option>SEK</option><option>EUR</option><option>USD</option><option>GBP</option><option>NOK</option><option>DKK</option><option>CAD</option><option>AUD</option></select></label><small>Use one currency for all spool prices and electricity rates. No conversion.</small></fieldset>
+<fieldset><legend>04 &nbsp; Optional energy meter</legend><label>Shelly Gen3 LAN IPv4<input name="meterIp"></label><label>MAC · 12 uppercase hex digits<input name="meterMac"></label><label>Fixed price per kWh<input name="price" type="number" step="any"></label></fieldset>
+<fieldset><legend>05 &nbsp; Optional Web Push</legend><label>Public contact email for push providers<input type="email" name="pushContact" maxlength="200"></label><small>Use a dedicated public mailbox. Leave blank to keep notifications in the dashboard only.</small></fieldset>
+<button disabled>Save private settings</button></form><p role="status"></p><script src="setup.js"></script></html>

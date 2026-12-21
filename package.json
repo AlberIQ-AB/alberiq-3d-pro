@@ -1,0 +1,23 @@
+{
+  "name": "alberiq-3d-pro",
+  "private": true,
+  "version": "5.0.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "rights": "node c5-rights.mjs",
+    "test": "node c5-energy-test.mjs && node c5-shelly-test.mjs && node c5-cool-test.mjs && node c5-report-test.mjs && node c5-import-test.mjs && node c5-mount-test.mjs && node c5-studio-test.mjs && node c5-lab-test.mjs && node c5-planner-test.mjs && node c5-release-test.mjs && node c5-privacy-test.mjs",
+    "start": "node c5-panel.mjs",
+    "watch": "node c5-watch.mjs",
+    "energy": "node c5-energy.mjs",
+    "demo": "node c5-demo.mjs",
+    "setup": "node c5-setup.mjs",
+    "doctor": "node c5-doctor.mjs"
+  },
+  "dependencies": {
+    "jpeg-js": "0.4.4",
+    "web-push": "4.0.0"
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}
