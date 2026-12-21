@@ -13,6 +13,13 @@ try{
  assert.deepEqual(order.lines.map(x=>x.type),['PC','PETG']);assert.equal(order.total,425.01);
  const label=parseLabel([['PETG1.75mm Color:Metal Silver',1],['PrintingTemp:220C-250C',1],['Bed Temp:60C-85C Net Weight:1KG',.81]]);
  assert.equal(label.type,'PETG');assert.equal(label.grams,1000);assert.equal(label.diameter,'1.75');assert.equal(label.uncertain,true);assert.equal(label.bed,'60–85 °C');
+ const blue=parseLabel(['Klein Blue','PETG2.0','Diameter:1.75±0.02 mm','Bed Temp:70-90°℃','230-240Cat50-100mm/s','240-270°C at100-200mm/s'].map(t=>[t,1]));
+ assert.equal(blue.name,'PETG 2.0 Klein Blue');assert.equal(blue.type,'PETG');assert.equal(blue.color,'#002fa7');
+ assert.equal(blue.diameter,'1.75');assert.equal(blue.grams,null);assert.equal(blue.bed,'70–90 °C');
+ assert.equal(blue.nozzle,'230–240 / 240–270 °C');
+ assert.equal(parseLabel([['PLA 2,85 +/- 0,03 mm',1]]).diameter,'2.85');
+ assert.equal(parseLabel([['PETG ±0.02 mm',1]]).diameter,'');
+ assert.equal(parseLabel([['PETG 1.75mm',1],['230-250°C at 150-300mm/s',1]]).nozzle,'230–250 °C');
  assert.deepEqual(allocate(101,[1,1,1]),[.34,.34,.33]);
  const a={...order,key:randomUUID()};
  purchase(a);purchase(a);

@@ -31,15 +31,23 @@ export function parseLabel(rows){
  const text=rows.map(([t])=>t).join(' '),s=text.replace(/\s/g,'').replaceAll(',','.');
  const type=rows.map(([t])=>material(t)).find(Boolean)||material(s);
  const weight=s.match(/(?:netweight|netwt|vikt|weight)[:.]?(\d+(?:\.\d+)?)(kg|g)/i)||s.match(/(\d+(?:\.\d+)?)(kg|g)(?![a-z])/i);
- const diameter=s.match(/(\d\.\d{1,2})mm/i)?.[1];
- const shade=rows.find(([t])=>/color|colour|färg/i.test(t))?.[0].match(/(?:color|colour|färg)\s*[:：]?\s*([a-zåäö]+(?: [a-zåäö]+)?)/i)?.[1]?.trim().replace(/ (net|bed|printing|weight)$/i,'')||'';
+ // A tolerance belongs to the nominal diameter, even if OCR splits the line.
+ const measurements=text.replaceAll(',','.').replace(/\s*(±|\+\/?-|\+∕−)\s*/g,'±');
+ const diameter=measurements.match(/(?:diameter|durchmesser|ø|φ)\s*[:：=]?\s*([1-3]\.\d{1,2})(?!\d)/i)?.[1]
+  ||measurements.match(/(?<![\d.])([1-3]\.\d{1,2})(?:\s*mm)?(?:±0?\.\d+)?\s*mm\b/i)?.[1];
+ const explicit=rows.find(([t])=>/color|colour|färg/i.test(t))?.[0].match(/(?:color|colour|färg)\s*[:：]?\s*([a-zåäö]+(?: [a-zåäö]+)?)/i)?.[1]?.trim().replace(/ (net|bed|printing|weight)$/i,'');
+ const shade=explicit||text.match(/\bKlein\s*Blue\b/i)?.[0].replace(/klein\s*blue/i,'Klein Blue')
+  ||rows.map(([t])=>t.trim()).find(t=>/^(?:(?:light|dark|metal|silk|matte|sky|royal|navy)\s+)?(?:silver|black|white|red|green|blue|orange|yellow|purple|gray|grey|transparent)$/i.test(t))||'';
  const brand=text.match(/GIANTARM|CC3D|Inslogic|eSUN|Flashforge|Polymaker|SUNLU|Bambu Lab|Prusament|Creality/i)?.[0]||'';
  const colors={silver:'#b7b9ba',black:'#222222',white:'#ffffff',red:'#d63939',green:'#399853',blue:'#2871d1',orange:'#f17d21',yellow:'#f1d432',purple:'#844cb8',gray:'#858585',grey:'#858585',transparent:'#dae5e8'};
- const color=Object.entries(colors).find(([key])=>shade.toLowerCase().includes(key))?.[1];
- const temps=[...s.matchAll(/(\d{2,3})[°℃C]*[-~–](\d{2,3})/gi)].filter(m=>+m[1]<+m[2]&&+m[2]<=450);
+ const color=/^klein\s*blue$/i.test(shade)?'#002fa7':Object.entries(colors).find(([key])=>shade.toLowerCase().includes(key))?.[1];
+ const temps=[...s.matchAll(/(\d{2,3})[°℃C]*[-~–](\d{2,3})/gi)].filter(m=>+m[1]<+m[2]&&+m[2]<=450&&!/^mm\/s/i.test(s.slice(m.index+m[0].length)));
  const range=m=>m?m[1]+'–'+m[2]+' °C':'';
- return {name:[brand,type,shade].filter(Boolean).join(' '),type,color,grams:weight?+weight[1]*(weight[2].toLowerCase()==='kg'?1000:1):null,
- diameter:diameter||'',nozzle:range(temps.find(m=>+m[1]>=150)),bed:range(temps.find(m=>+m[1]<150)),uncertain:rows.some(([_,c])=>c<0.92)};
+ const bands=[...new Set(temps.filter(m=>+m[1]>=150).map(m=>m[1]+'–'+m[2]))];
+ const nozzle=bands.slice(0,2).join(' / ')+(bands.length?' °C':'');
+ const variant=type==='PETG'&&/PETG\s*2[.,]0(?!\d)/i.test(text)?'PETG 2.0':type;
+ return {name:[brand,variant,shade].filter(Boolean).join(' '),type,color,grams:weight?+weight[1]*(weight[2].toLowerCase()==='kg'?1000:1):null,
+ diameter:diameter||'',nozzle,bed:range(temps.find(m=>+m[1]<150)),uncertain:rows.some(([_,c])=>c<0.92)};
 }
 let reading=false;
 export async function scan(raw,order){

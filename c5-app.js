@@ -863,7 +863,7 @@ function fillLabel(box,r,type){
  }
  const remaining=box.querySelector('[name=remaining]');
  if(remaining&&r.grams)remaining.value=r.grams;
- return (!r.type||!r.grams||r.uncertain?'Osäker avläsning. Kontrollera särskilt vikt och temperatur. ':'Kontrollera alla uppgifter före registrering. ')+(r.type&&r.type!=='PETG'?'Endast för lager. ':'')+'Temperaturerna är anteckningar och styr inte skrivaren.';
+ return (r.type&&!r.grams?'Nettovikt saknas. Ange vikten i gram och kontrollera övriga uppgifter. ':!r.type||r.uncertain?'Osäker avläsning. Kontrollera särskilt vikt och temperatur. ':'Kontrollera alla uppgifter före registrering. ')+(r.type&&r.type!=='PETG'?'Endast för lager. ':'')+'Temperaturerna är anteckningar och styr inte skrivaren.';
 }
 function rollForm(s,scan=false){
  const f=openForm(s.id?'Redigera rulle':'Ny rulle',(s.id?'':filePicker('Välj etikettbild'))+statusBox+

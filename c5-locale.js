@@ -514,6 +514,8 @@
  "Rullpris, kr": "Spool price, kr",
  "Etiketten verkar visa": "The label appears to show",
  "Kontrollera att du valt rätt produkt": "Check that you selected the right product",
+ "Nettovikt saknas": "Net weight missing",
+ "Ange vikten i gram och kontrollera övriga uppgifter": "Enter the weight in grams and check the other details",
  "Osäker avläsning. Kontrollera särskilt vikt och temperatur": "Uncertain reading. Check weight and temperature carefully",
  "Kontrollera alla uppgifter före registrering": "Review all details before saving",
  "Endast för lager": "Inventory only",
