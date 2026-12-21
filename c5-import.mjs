@@ -34,7 +34,7 @@ export function parseLabel(rows){
  // A tolerance belongs to the nominal diameter, even if OCR splits the line.
  const measurements=text.replaceAll(',','.').replace(/\s*(±|\+\/?-|\+∕−)\s*/g,'±');
  const diameter=measurements.match(/(?:diameter|durchmesser|ø|φ)\s*[:：=]?\s*([1-3]\.\d{1,2})(?!\d)/i)?.[1]
-  ||measurements.match(/(?<![\d.])([1-3]\.\d{1,2})(?:\s*mm)?(?:±0?\.\d+)?\s*mm\b/i)?.[1];
+  ||measurements.match(/(?<![\d.])([1-3]\.\d{1,2})(?:\s*mm)?(?:±0?\.\d+)?\s*mm(?=\b|3d)/i)?.[1];
  const explicit=rows.find(([t])=>/color|colour|färg/i.test(t))?.[0].match(/(?:color|colour|färg)\s*[:：]?\s*([a-zåäö]+(?: [a-zåäö]+)?)/i)?.[1]?.trim().replace(/ (net|bed|printing|weight)$/i,'');
  const shade=explicit||text.match(/\bKlein\s*Blue\b/i)?.[0].replace(/klein\s*blue/i,'Klein Blue')
   ||rows.map(([t])=>t.trim()).find(t=>/^(?:(?:light|dark|metal|silk|matte|sky|royal|navy)\s+)?(?:silver|black|white|red|green|blue|orange|yellow|purple|gray|grey|transparent)$/i.test(t))||'';
@@ -42,6 +42,15 @@ export function parseLabel(rows){
  const colors={silver:'#b7b9ba',black:'#222222',white:'#ffffff',red:'#d63939',green:'#399853',blue:'#2871d1',orange:'#f17d21',yellow:'#f1d432',purple:'#844cb8',gray:'#858585',grey:'#858585',transparent:'#dae5e8'};
  const color=/^klein\s*blue$/i.test(shade)?'#002fa7':Object.entries(colors).find(([key])=>shade.toLowerCase().includes(key))?.[1];
  const temps=[...s.matchAll(/(\d{2,3})[°℃C]*[-~–](\d{2,3})/gi)].filter(m=>+m[1]<+m[2]&&+m[2]<=450&&!/^mm\/s/i.test(s.slice(m.index+m[0].length)));
+ // Expand tolerances only for printing and bed temperatures. Ignore filament
+ // diameter, drying temperatures, Fahrenheit and other unrelated numbers.
+ const tolerance=/\b(print(?:ing)?|nozzle|extrud(?:er|ing)|hot\s*end|(?:heated\s*|hot\s*)?bed|build\s*plate|platform)\s*(?:temp(?:erature)?)?\s*[:：=]?\s*(\d{2,3})\s*(?:°\s*)?[c℃]?±(\d{1,2})(?![\d.,]|\s*(?:°\s*)?(?:f\b|mm|g\b))/gi;
+ for(const [,label,center,delta] of measurements.matchAll(tolerance)){
+  const low=Number(center)-Number(delta),high=Number(center)+Number(delta);
+  const isBed=/bed|plate|platform/i.test(label);
+  if(low>=high||Number(delta)>50||(isBed?low<0||high>150:low<150||high>450))continue;
+  temps.push([null,String(low),String(high)]);
+ }
  const range=m=>m?m[1]+'–'+m[2]+' °C':'';
  const bands=[...new Set(temps.filter(m=>+m[1]>=150).map(m=>m[1]+'–'+m[2]))];
  const nozzle=bands.slice(0,2).join(' / ')+(bands.length?' °C':'');

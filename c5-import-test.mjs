@@ -20,6 +20,14 @@ try{
  assert.equal(parseLabel([['PLA 2,85 +/- 0,03 mm',1]]).diameter,'2.85');
  assert.equal(parseLabel([['PETG ±0.02 mm',1]]).diameter,'');
  assert.equal(parseLabel([['PETG 1.75mm',1],['230-250°C at 150-300mm/s',1]]).nozzle,'230–250 °C');
+ const labelFrom=(...lines)=>parseLabel(lines.map(t=>[t,1]));
+ const clear=labelFrom('PC1.75MM3DFILAMENT','PC335M(1KG)','Transparent','Print Temp:245C±10℃');
+ assert.equal(clear.nozzle,'235–255 °C');assert.equal(clear.bed,'');assert.equal(clear.grams,1000);
+ assert.equal(clear.type,'PC');assert.equal(clear.diameter,'1.75');
+ const split=labelFrom('Nozzle temperature: 245 °C','± 10 °C','Bed Temp: 95 +/- 5 °C');
+ assert.equal(split.nozzle,'235–255 °C');assert.equal(split.bed,'90–100 °C');
+ const unrelated=labelFrom('Diameter:1.75 ± 0.02 mm','Drying Temp:65°C±5°C','Print Temp: 245±10°F');
+ assert.equal(unrelated.bed,'');assert.equal(unrelated.nozzle,'');
  assert.deepEqual(allocate(101,[1,1,1]),[.34,.34,.33]);
  const a={...order,key:randomUUID()};
  purchase(a);purchase(a);
