@@ -726,7 +726,7 @@ function review44(id){
  const canStart=C5.control&&ready&&j.enough&&j.placement&&(j.tools||mounted(1)?.id===j.spool)&&!data.active;
  const again=['Klar','Avbruten','Avslutad – kontrollera resultatet'].includes(j.stage);
  const legend=j.tools?.map(t=>'<div class="actions"><b>M'+t.slotId+'</b>'+dot43({color:t.fileColor})+' → '+dot43({color:t.slotColor})+esc(t.name)+' · '+fmt(t.grams)+' g</div>').join('');
- chooser(j.model,'<div id="review44"><small>'+esc(j.stage)+(j.tools?' · PETG · M1–M'+j.tools.length:' · M1 · '+esc(spool?.name||j.material))+'</small>'+(legend?'<p>Fil → skrivare · kontrollera färgordningen</p>'+(j.recipe?'<p>'+esc(j.recipe.mode)+' · '+j.recipe.process.bed+' °C · '+j.recipe.process.top+' mm/s</p>'+j.recipe.rolls.map((r,i)=>'<small>M'+(i+1)+' · '+r.first+' → '+r.temp+' °C · '+r.flow+' × · '+r.speed+' mm³/s · '+r.fan+' %</small><br>').join(''):'')+(j.slowTop?'<p>Ovansida · max 40 mm/s</p>':'')+''+legend:'')+'<p>'+esc(qualityLabel(j))+' · '+esc(j.time)+' · '+fmt(j.grams)+' g · '+(j.support?'Med stöd':'Utan stöd')+'</p>'+
+ chooser(j.model,'<div id="review44"><small>'+esc(j.stage)+(j.tools?' · PETG · M1–M'+j.tools.length:' · M1 · '+esc(spool?.name||j.material))+'</small>'+(j.tower52?'<p>Temperaturtorn · 240 → 238 → 235 °C · lager 1 / 36 / 66</p>':'')+(j.width?'<p>Rensningstorn · '+j.width+' mm · ≈ '+fmt(j.tower)+' g</p>':'')+(legend?'<p>Fil → skrivare · kontrollera färgordningen</p>'+(j.recipe?'<p>'+esc(j.recipe.mode)+' · '+j.recipe.process.bed+' °C · '+(j.probe==='speed'?125:j.recipe.process.top)+' mm/s</p>'+j.recipe.rolls.map((r,i)=>'<small>M'+(i+1)+' · '+r.first+' → '+r.temp+' °C · '+r.flow+' × · '+r.speed+' mm³/s · '+r.fan+' %</small><br>').join(''):'')+(j.slowTop?'<p>Ovansida · max 40 mm/s</p>':'')+''+legend:'')+'<p>'+esc(qualityLabel(j))+' · '+esc(j.time)+' · '+fmt(j.grams)+' g · '+(j.support?'Med stöd':'Utan stöd')+'</p>'+
  '<p>'+esc(forecast44(j))+'</p><details id="price48"><summary>Jämför starttider</summary><div id="timing48"></div></details><div class="segments"><button data-mode="plate" aria-pressed="true">Skivad modell</button><button data-mode="path" aria-pressed="false">Lagervy</button></div>'+
  '<img id="plate44" alt="Skivarens förhandsvisning" src="/creator5/preview/'+j.job+'"><div id="layer44" hidden><canvas width="720" height="720"></canvas><label id="count44"></label><input aria-label="Välj lager" type="range" min="1" max="'+j.layers+'" value="1"><small>' + (j.tools?'Ovanifrån · filens färger · endast extrudering':'Ovanifrån · turkos modell · orange stöd · endast extrudering') + '</small></div>'+
  (ready&&!canStart?'<p class="warn43">Kontrollera rullplacering, diameter, saldo och pågående jobb.</p>':'')+
@@ -814,7 +814,7 @@ function inventory(x){
  const grams=list.reduce((n,r)=>n+r.remaining,0);
  const value=list.reduce((n,r)=>n+r.remaining*(r.price??0)/r.grams,0);
  const unknown=list.filter(r=>r.remaining>0&&r.price==null).length;
- x.innerHTML='<section id="stock42"><h2>Filamentlager</h2><button id="journal45">Profiler och kalibrering</button><div class="splitCost"><div><small>I lager · '+count+(count===1?' rulle':' rullar')+'</small>'+fmt(grams)+' g</div><div><small>'+(unknown?'Känt värde':'Lagervärde')+'</small>'+money(value)+'</div></div>'+
+ x.innerHTML='<section id="stock42"><h2>Filamentlager</h2><button class="prime" id="cal52">Kalibreringsassistent · 5.2</button><button id="journal45">Profiler och kalibrering</button><div class="splitCost"><div><small>I lager · '+count+(count===1?' rulle':' rullar')+'</small>'+fmt(grams)+' g</div><div><small>'+(unknown?'Känt värde':'Lagervärde')+'</small>'+money(value)+'</div></div>'+
  (unknown?'<p>'+unknown+(unknown===1?' rulle':' rullar')+' saknar pris.</p>':'')+
  '<div class="actions"><button id="label42" class="prime">Skanna etikett</button><button id="order42">Importera order</button><button id="newroll">+ Lägg till rulle</button></div><p>Ta en bild eller välj ett foto. Bilden läses lokalt på servern och sparas inte. Kontrollera alltid förslagen.</p></section>'+
  panel43()+'<section id="pending42"><h2>Beställt · '+pending.length+(pending.length===1?' produkt':' produkter')+'</h2>'+
@@ -1055,7 +1055,7 @@ function plan49(){
 <p>5 · Vid förskjutna färger, kontrollera munstyckenas inbördes läge. Vid lodräta ränder, kontrollera vibrationskompensering och VFA. Små omkretsar styrs av motsvarande cirkelradie. Behåll tornet och granska varje lager före start.</p>
 <small>Underlag · Inslogic PETG 2.0 · Flashforge FAQ och kalibrering · OrcaSlicer</small></details>
  <label>Utskriftsprofil<select id="quality51"><option value="">Ursprunglig · 0,20 mm</option><option value="quick">Snabb · 0,24 mm</option><option value="standard">Standard · 0,20 mm</option><option value="premium">Premium · 0,10 mm</option></select></label>
- <div id="process51"></div>
+ <label>Rensningstorn<select id="width52"><option value="base">Profilens bredd</option><option value="compact">Prova 36 mm</option></select></label><small>Jämför gram och tid med samma modell. Kontrollera att tornet ryms och står stabilt.</small><div id="process51"></div>
  <label>Ovansida<select id="top4"><option value="standard">Standard</option><option value="slow">Lugnare · max 40 mm/s</option></select></label><label>Jobbnamn<input id="name4" maxlength="64" placeholder="Flerfärg PETG"></label>
  <div class="fields"><label>Verktyg<select id="count49"><option value="2">M1–M2</option><option value="3">M1–M3</option><option value="4" selected>M1–M4</option></select></label>
  <label>Placering<select id="mode49"><option value="aligned">Gemensamt origo</option><option value="apart">Bredvid varandra</option></select></label></div>
@@ -1069,7 +1069,7 @@ function plan49(){
  <p>Skivningsprognos för PETG. Andra kombinationer visar geometri och färg. Materialens vidhäftning och temperaturer måste kontrolleras separat.</p>
  <button class="prime" id="preview49">Förhandsgranska</button><div id="result49" role="status"></div></div>`);
  const box=el('multi49'),out=el('result49'),run=el('preview49'),cards=[...box.querySelectorAll('article')];
- let rev=0,order=[];
+ let rev=0,order=[],last52;
  const mode=el('quality51');
  const basic={bed:75,outer:45,top:30,small:20,radius:5,wallAccel:2000,topAccel:1000,walls:3,shell:5,fill:15};
  const presets={standard:basic,quick:{...basic,outer:60,top:40,walls:2,shell:4},premium:{...basic,outer:30,top:20,small:15,wallAccel:1500,topAccel:800,shell:6}};
@@ -1157,7 +1157,13 @@ function plan49(){
    if(blob.size>33554432)throw Error('Välj högst 32 MB totalt.');
    const name=el('name4').value.trim()||files[0]?.name.replace(/[.][^.]+$/,'')||'Flerfärg PETG';
    if(order.length!==parts.length)order=parts.map((_,i)=>i);
-   const x=await api('multi',{parts,order,recipe:readRecipe(),mode:el('mode49').value,name,project,slowTop:el('top4').value==='slow'},blob);
+   const request52={parts,order,compact:el('width52').value==='compact',recipe:readRecipe(),mode:el('mode49').value,name,project,slowTop:el('top4').value==='slow'};
+   let x=await api('multi',request52,blob);
+   const fallback=out.isConnected&&tick===rev&&request52.compact&&(!x.grams||!x.key)&&parts.every(p=>p.type==='PETG');
+   if(fallback){
+    out.textContent='Provar profilens vanliga tornbredd…';
+    x=await api('multi',{...request52,compact:false},blob);
+   }
    if(!out.isConnected||tick!==rev)return;
    const costs=rolls.map((r,i)=>!x.grams||r?.price==null?null:r.price*x.grams[i]/r.grams);
    out.innerHTML=`<article><img src="data:image/png;base64,${x.png}" alt="Delar i valda färger"><b>${x.size.map(fmt).join(' × ')} mm</b>
@@ -1179,6 +1185,13 @@ function plan49(){
     }catch(err){button.textContent=err.message+' Förhandsgranska på nytt.'}
     finally{run.disabled=false}
    };
+   if(x.grams){
+    const sig=JSON.stringify([parts,order,readRecipe(),el('mode49').value,el('top4').value,files.map(f=>[f.name,f.lastModified])]);
+    const note=document.createElement('p');
+    note.textContent=(fallback?'Återgång till profilens bredd. ':'')+'Rensningstorn · '+x.width+' mm'+(last52?.sig===sig&&last52.width!==x.width?' · '+fmt(x.tower-last52.tower)+' g jämfört med '+last52.width+' mm · '+last52.time:'');
+    out.querySelector('img').after(note);
+    last52={sig,width:x.width,tower:x.tower,time:x.time}
+   }
    const swaps=document.createElement('div');
    swaps.innerHTML=parts.map((part,k)=>part.ext==='support'?'':'<label>Del '+(k+1)+' '+dot43(parts[order.indexOf(k)])+'<select data-part="'+k+'">'+parts.map((p,i)=>p.ext==='support'?'':'<option value="'+i+'" '+(order[i]===k?'selected':'')+'>M'+(i+1)+' · '+esc(rolls[i]?.name||p.color)+'</option>').join('')+'</select></label>').join('');
    out.querySelector('img').after(swaps);
@@ -1203,6 +1216,85 @@ el('extra').addEventListener('click',e=>{
  if(e.target.id==='plan49')plan49()
 });
 
+function calibration52(){
+ const rolls=[1,2,3,4].map(mounted);
+ const valid=r=>r?.type==='PETG'&&Number(r.diameter?.replace(',','.'))===1.75;
+ const stop=rolls.findIndex(r=>!valid(r)),n=stop<0?4:stop;
+ chooser('Kalibrering · 5.2','<div class="lab47" id="assistant52">'+
+ '<p>1 · Temperatur → 2 · Maxflöde → 3 · Kontrollera PA på skrivaren → 4 · Flödesfaktor</p>'+
+ rolls.map((r,i)=>'<div class="actions"><b>M'+(i+1)+'</b>'+(r?dot43(r)+esc(r.name):'—')+(valid(r)?'':' · Kontrollera PETG 1,75 mm')+'</div>').join('')+
+ '<label>Välj prov<select id="kind52"><option value="tower">Temperaturtorn · M1</option><option value="temp">Temperatur · flera rullar</option><option value="speed">Maxflöde · flera rullar</option><option value="flow">Flödesfaktor · flera rullar</option></select></label>'+
+ '<div id="options52"></div><p id="help52"></p><button class="prime" id="run52">Beräkna prov</button><div id="result52" role="status"></div>'+
+ '<button id="ledger52">Betygsätt och jämför prov</button></div>');
+ const box=el('assistant52'),kind=el('kind52'),out=el('result52'),run=el('run52');
+ const choices={temp:[235,238,240],speed:[5,6,7,8,9],flow:[.94,.96,.98,1,1.02]};
+ const units={speed:'mm³/s',temp:'°C',flow:'×'},names={speed:'Maxflöde',flow:'Flödesfaktor',temp:'Temperatur'};
+ let revision=0;
+ function reset(){
+  revision++;out.replaceChildren();
+  const k=kind.value,tower=k==='tower';
+  run.disabled=n<(tower?1:2);
+  el('help52').textContent=run.disabled?'Montera PETG i följd från M1.':tower?
+   'Två pelare på gemensam fot. Läs nedifrån och upp. Lager 1–35 vid 240 °C, 36–65 vid 238 °C och 66–95 vid 235 °C. Jämför trådar, hörn och skiktstyrka. Bädd 75 °C.':
+   (k==='flow'?'Välj jämnast ovansida utan glipor eller åsar.':k==='speed'?'Börja på 5 mm³/s. Höj ett steg per prov. Avbryt vid matningsproblem och välj en marginal under första tydliga felet. Kylningens hastighetssänkning är av i provet.':'Jämför samma prov vid olika temperaturer. Första lagret är 240 °C.')+' En platta per värde. M1 till vänster. Övriga rullvärden hämtas från Standard.';
+ }
+ function options(){
+  const k=kind.value;
+  el('options52').innerHTML=k==='tower'?'':'<div class="fields"><label>Verktyg<select id="count52">'+[2,3,4].filter(i=>i<=n).map(i=>'<option value="'+i+'" '+(n===i?'selected':'')+'>M1–M'+i+'</option>').join('')+'</select></label><label>'+names[k]+'<select id="step52">'+choices[k].map(v=>'<option value="'+v+'">'+fmt(v)+' '+units[k]+'</option>').join('')+'</select></label></div>';
+  reset();
+ }
+ box.onchange=e=>e.target===kind?options():reset();options();
+ el('ledger52').onclick=async()=>{try{journal45(null,await labCall({op:'list'}))}catch(e){labError(e)}};
+ run.onclick=async()=>{
+  const tick=++revision,k=kind.value,tower=k==='tower',id=rolls[0].id;
+  run.disabled=true;out.textContent='Skivar prov…';
+  try{
+   let result,key;
+   if(tower){
+    const j=await api('tower52',{id,estimate:true});
+    result=esc(j.time)+' · '+fmt(j.grams)+' g · '+money(j.cost);
+   }else{
+    const rows=rolls.slice(0,+el('count52').value),v=+el('step52').value;
+    const recipe={mode:'standard',process:{bed:75,outer:45,top:30,small:20,radius:5,wallAccel:2000,topAccel:1000,walls:3,shell:5,fill:15},
+     rolls:rows.map(r=>({temp:240,speed:7,flow:.98,fan:70,...data.profiles51?.standard?.rows?.[r.id],first:240,[k]:v}))};
+    const x=await api('multi',{parts:rows.map(r=>({id:r.id,ext:'demo',size:0})),mode:'apart',probe:k,compact:true,recipe,name:names[k]+' '+v},new Blob([]));
+    if(!x.key)throw Error(x.block||'Skivningen kunde inte verifieras.');
+    key=x.key;
+    result='<img style="width:100%" alt="Prov" src="data:image/png;base64,'+x.png+'">'+esc(x.time)+' · '+fmt(x.grams.reduce((a,b)=>a+b))+' g · '+money(rows.every(r=>r.price!=null)?rows.reduce((s,r,i)=>s+x.grams[i]*r.price/r.grams,0):null)+'<p>Rensningstorn ≈ '+fmt(x.tower)+' g</p>'+
+     (x.peak?'<p>Planerat maxflöde på långa drag · '+x.peak.map((f,i)=>'M'+(i+1)+' '+fmt(f)).join(' / ')+' mm³/s</p>':'');
+   }
+   if(!box.isConnected||tick!==revision)return;
+   out.innerHTML='<article>'+result+'<button class="prime" id="save52">Lägg i kön och granska</button><small>Ingen automatisk start.</small></article>';
+   el('save52').onclick=async e=>{
+    e.currentTarget.disabled=true;
+    try{
+     const j=tower?await api('tower52',{id,estimate:false}):await api('queue-plate',{key});
+     await refresh();
+     if(box.isConnected&&tick===revision)review44(j.job)
+    }catch(err){if(tick===revision)out.textContent=err.message}
+   }
+  }catch(e){if(tick===revision)out.textContent=e.message}
+  finally{if(tick===revision)run.disabled=false}
+ }
+}
+async function inspect52(file,node){
+ node.replaceChildren();if(!file)return;
+ const img=new Image();img.src=await photo45(file);await img.decode();
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=160;
+ const ctx=canvas.getContext('2d'),size=Math.min(img.width,img.height)*.48;
+ ctx.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,160,160);
+ const px=ctx.getImageData(0,0,160,160).data;
+ let dark=0,light=0,edges=0,total=0;
+ for(let i=0;i<px.length;i+=4){
+  const y=.299*px[i]+.587*px[i+1]+.114*px[i+2];
+  dark+=y<15;light+=y>247;total++;
+  if(i>=4&&i%640&&Math.abs(y-(.299*px[i-4]+.587*px[i-3]+.114*px[i-2]))>28)edges++
+ }
+ const msg=dark/total>.25?'Mörk bild. Prova mer ljus.':light/total>.25?'Ljusa partier saknar detaljer. Minska reflexerna.':edges/total<.002?'Låg detaljkontrast. Kontrollera fokus och sidoljus.':'Granska mittutsnittet. Leta efter glipor, åsar och lösa trådar.';
+ canvas.style.width='100%';node.replaceChildren(canvas,msg);
+}
+
+
 const labCall=a=>api('lab',a);
 const labError=e=>{const box=choose43.querySelector('[role=status]');if(choose43.open&&box){box.textContent=e.message;box.scrollIntoView({block:'nearest'})}else toast(e.message)};
 async function photo45(file){
@@ -1226,11 +1318,27 @@ function journal45(id,ledger){
  chooser('Kalibrering',`<div class="lab47"><label>Filament<select id="roll45">${data.rolls.map(x=>'<option value="'+esc(x.id)+'" '+(r.id===x.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')}</select></label>
  <p>${active?'M1 använder V'+active.version+' vid ny skivning.':'Ingen aktiv rullprofil.'} ${rows.length} sparade prov.</p>
  <div class="actions"><button id="new45" class="prime">Nytt prov</button>${active?'<button id="off45">Återgå till standard</button>':''}</div>
- <div id="versions45">${rows.map(p=>`<article><b>${summary(p)}${active===p?' · Aktiv':''}</b><small>${esc(p.title||'Fristående prov')}</small>
+ <label>Flerfärgsprofil för vald rulle<select id="mode52"><option value="standard">Standard</option><option value="premium">Premium</option><option value="quick">Snabb</option></select></label>
+ <small>Jämför betyg, tid för hela jobbet och material för vald rulle. Ett val ändrar bara nya skivningar. Första lagret och bädden behålls.</small>
+ <button id="compare52">Jämför provbilder</button><div id="photos52" class="fields"></div><div id="versions45">${rows.map(p=>`<article><b>${summary(p)}${active===p?' · Aktiv':''}</b><small>${esc(p.title||'Fristående prov')}</small>
+ ${p.metrics?'<small>'+esc(p.metrics.outcome)+' · M'+p.metrics.slot+' · '+fmt(p.metrics.seconds/60)+' min · '+(p.metrics.grams==null?'—':fmt(p.metrics.grams))+' g · '+money(p.metrics.cost)+'</small>':''}
  <p>${p.temp} / ${p.bed} °C · Flöde ${fixed(p.flow,3)} · ${fmt(p.speed)} mm³/s · Fläkt ${p.fan} % · PA ${p.pa??'–'}</p><p>${esc(p.note)}</p>
- <div class="actions">${p.photo?'<button data-photo="'+p.id+'">Bild</button>':''}<button data-clone="${p.id}">Kopiera</button>${p!==active&&r.type==='PETG'?'<button data-use="'+p.id+'">Godkänn för M1</button>':''}</div></article>`).join('')}</div>
+ <div class="actions">${p.photo?'<button data-photo="'+p.id+'">Bild</button>':''}${r.type==='PETG'?'<button data-apply52="'+p.id+'">Använd i flerfärg</button>':''}<button data-clone="${p.id}">Kopiera</button>${p!==active&&r.type==='PETG'?'<button data-use="'+p.id+'">Godkänn för M1</button>':''}</div></article>`).join('')}</div>
  <p>För M1 gäller PETG, 235–245 / 70–80 °C, flöde 0,90–1,05, max 1–7 mm³/s och maxfläkt 40–90 %. PA sparas enbart som anteckning. Befintliga jobb ändras aldrig.</p></div>`);
  const roll=r.id,rev=ledger.rev;
+ el('compare52').onclick=async()=>{
+  const node=el('photos52');
+  if(node.childNodes.length){node.replaceChildren();return}
+  const photos=rows.filter(p=>p.photo).slice(0,6);
+  if(!photos.length){node.textContent='Inga provbilder ännu.';return}
+  for(const p of photos){
+   if(!node.isConnected)break;
+   const cell=document.createElement('div'),image=new Image();
+   cell.textContent='V'+p.version+' · '+p.rating+'/5 · '+p.temp+' °C · '+fmt(p.flow)+' ×';
+   image.style.width='100%';cell.append(image);node.append(cell);
+   try{image.src='data:image/jpeg;base64,'+(await labCall({op:'photo',id:p.id})).photo}catch(e){cell.textContent=e.message}
+  }
+ };
  el('roll45').onchange=e=>journal45(e.target.value,ledger);
  async function use(p){
   if(!confirm(p?'Använd V'+p.version+' för nya jobb på denna rulle? Bekräfta att du provat profilen. PA tillämpas inte.':'Använd standardinställningarna för nya jobb?'))return;
@@ -1242,13 +1350,27 @@ function journal45(id,ledger){
  function edit(p){
   chooser('Nytt prov',`<form id="form45" class="lab47"><b>${esc(r.name)}</b>
   <label>Utgå från<select id="base45"><option value="">Egna värden</option>${all.filter(x=>x.type===r.type).map(x=>'<option value="'+x.id+'">'+esc(data.rolls.find(y=>y.id===x.roll)?.name||'Tidigare rulle')+' · '+summary(x)+'</option>').join('')}</select></label>
-  <label>Provutskrift<select name="job"><option value="">Fristående prov</option>${data.history.filter(x=>!x.spool||x.spool===roll).map(x=>'<option value="'+x.id+'">'+dt(x.start)+' · '+esc(x.name)+'</option>').join('')}</select></label>
+  <label>Provutskrift<select name="job"><option value="">Fristående prov</option>${data.history.filter(x=>x.tools?x.tools.some(t=>t.spool===roll):!x.spool||x.spool===roll).map(x=>'<option value="'+x.id+'">'+dt(x.start)+' · '+esc(x.name)+'</option>').join('')}</select></label>
   <div class="fields">${field('temp','Munstycke °C','',100,350)}${field('bed','Bädd °C','',0,130)}${field('flow','Flödesfaktor','',.5,1.5,.001)}${field('speed','Max mm³/s','',.1,80,.1)}${field('fan','Maxfläkt %','',0,100)}${field('pa','PA · endast logg','',0,1,.0001)}</div>
   <label>Betyg<select required name="rating"><option value="">Välj 1–5</option>${[5,4,3,2,1].map(n=>'<option>'+n+'</option>').join('')}</select></label>
   <label>Resultat<textarea name="note" maxlength="600" rows="3" placeholder="T.ex. jämn yta, trådar mellan hörnen"></textarea></label>
   <label>Foto av provet · sparas lokalt i journalen<input type="file" name="photo" accept="image/*"></label>
+  <small>Placera provytan mitt i bilden. Bildkontrollen granskar exponering och kontrast. Välj själv ytfelet.</small><div id="photo52"></div><label>Hur ser ytan ut?<select id="defect52"><option value="">Välj observation</option><option>Jämn yta</option><option>Glipor</option><option>Åsar</option><option>Trådar</option><option>Matningsproblem</option></select></label><p id="advice52"></p>
   <p>Sparas som ett nytt prov. Du kan godkänna det separat.</p><div class="actions"><button type="button" id="back45">Tillbaka</button><button class="prime">Spara prov</button></div></form>`);
   const form=el('form45'),base=el('base45');
+  form.elements.job.onchange=()=>{
+   const h=data.history.find(x=>x.id===+form.elements.job.value),j=data.jobs.find(x=>x.filename===h?.file);
+   const i=j?.tools?.findIndex(t=>t.spool===roll),v=j?.recipe?.rolls[i]||j?.tuning;
+   base.onchange();
+   if(v)for(const k of ['temp','flow','speed','fan'])form.elements[k].value=v[k];
+   if(j?.bed_C)form.elements.bed.value=Number(j.bed_C);
+   if(j?.tower52){form.elements.temp.value='';form.elements.temp.placeholder='235 / 238 / 240'}
+   if(j?.probe||j?.tower52)form.elements.note.value=j.model;
+  };
+  form.elements.photo.onchange=()=>inspect52(form.elements.photo.files[0],el('photo52')).catch(labError);
+  el('defect52').onchange=e=>{
+   el('advice52').textContent=['','Kontrollera även skiktstyrkan.','Kontrollera matning och maxflöde innan du ökar flödesfaktorn.','Jämför med något lägre flödesfaktor.','Kontrollera fukt och temperatur före retraktion.','Avbryt provet och kontrollera matningen. Sänk maxflödet.'][e.target.selectedIndex];
+  };
   base.value=p?.id||'';
   base.onchange=()=>{const v=all.find(x=>x.id===base.value)||defaults;for(const k of ['temp','bed','fan','flow','speed','pa'])form.elements[k].value=v[k]??''};
   base.onchange();
@@ -1258,6 +1380,7 @@ function journal45(id,ledger){
    try{
     const a=Object.fromEntries(new FormData(form));
     for(const k of ['temp','bed','fan','flow','speed','pa','job','rating'])a[k]=a[k]===''?null:Number(a[k]);
+    if(el('defect52').value)a.note=(el('defect52').value+' · '+a.note).slice(0,600);
     a.photo=await photo45(a.photo);
     if(!form.isConnected||!choose43.open)return;
     const fresh=await labCall({...a,op:'add',roll,rev});
@@ -1268,7 +1391,16 @@ function journal45(id,ledger){
  el('new45').onclick=()=>edit(active);
  if(el('off45'))el('off45').onclick=()=>use(null);
  el('versions45').onclick=async e=>{
-  const {clone,use:id,photo}=e.target.dataset;
+  const {clone,use:id,photo,apply52}=e.target.dataset;
+  if(apply52){
+   const mode=el('mode52');
+   if(!confirm('Spara provets temperatur, flöde, maxflöde och fläkt för '+r.name+' · '+mode.selectedOptions[0].text+'?'))return;
+   try{
+    const fresh=await labCall({op:'apply52',mode:mode.value,roll,id:apply52,rev,confirm:true});
+    await refresh();if(choose43.open)journal45(roll,fresh);toast('Profil sparad.')
+   }catch(err){labError(err)}
+   return
+  }
   if(clone)edit(rows.find(p=>p.id===clone));
   if(id)use(rows.find(p=>p.id===id));
   if(photo)try{
@@ -1361,6 +1493,7 @@ function review47(){
 }
 el('extra').addEventListener('click',async e=>{
  try{
+  if(e.target.id==='cal52')calibration52();
   if(e.target.id==='journal45')journal45(null,await labCall({op:'list'}));
   if(e.target.id==='stats46')stats46();
   if(e.target.id==='review47')review47()

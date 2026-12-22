@@ -100,7 +100,12 @@ def oriented(mesh,mode):
     return m,over
 if __name__=='__main__':
     src=Path(sys.argv[1]);s=json.loads((src.parent/'settings.json').read_text(encoding='utf8'))
-    mesh=load3mf(src) if src.suffix=='.3mf' else tr.load_mesh(src,file_type='stl',process=False)
+    if s.get('tower52'):
+        # Two freestanding columns on a common foot expose seams and stringing.
+        foot=tr.creation.box([32,14,1]).apply_translation([0,0,.5])
+        posts=[tr.creation.box([8,10,18]).apply_translation([x,0,10]) for x in [-10,10]]
+        mesh=tr.util.concatenate([foot,*posts])
+    else:mesh=load3mf(src) if src.suffix=='.3mf' else tr.load_mesh(src,file_type='stl',process=False)
     # Transform geometry before Orca. Positive Y points toward the back.
     scale=s.get('scale',100)
     turns=[s.get(axis,0) for axis in ('rx','ry','rz')]

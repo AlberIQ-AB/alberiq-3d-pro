@@ -10,11 +10,16 @@ def check(ok, label):
 def read(name):
     return json.loads((ROOT/('c5-'+name+'.json')).read_text(encoding='utf8'))
 HEIGHTS={'fast':0.24,'standard':0.2,'fine':0.16,'premium':0.1}
-def validate(raw,temp,bed,custom=False,support=False,quality='standard',speed=7):
+def validate(raw,temp,bed,custom=False,support=False,quality='standard',speed=7,tower=False):
     height=HEIGHTS[quality]
     text=raw.decode('utf8')
     for item in ('printer_model = Flashforge Creator 5 Pro','filament_type = PETG','curr_bed_type = Textured PEI Plate',f'layer_height = {height}','initial_layer_print_height = 0.25','enable_support = '+str(int(support)),f'filament_max_volumetric_speed = {speed:g}'):
         check('; '+item+'\n' in text,item)
+    if tower:
+        layers=text.split(';LAYER_CHANGE')
+        check(len(layers)==96,'tower height')
+        levels=[(i,line.split(';')[0].strip()) for i,chunk in enumerate(layers) for line in chunk.splitlines() if line.startswith(('M104 ','M109 '))]
+        check(levels==[(0,'M104 S240'),(0,'M109 S240 T0'),(36,'M109 S238 T0'),(66,'M109 S235 T0')],'tower steps')
     seen=set()
     for line in text.splitlines():
         c=line.partition(';')[0].strip()
@@ -22,7 +27,7 @@ def validate(raw,temp,bed,custom=False,support=False,quality='standard',speed=7)
         op=c.split()[0]
         check(op in 'SET_VELOCITY_LIMIT T0 G1 G21 M109 G3 G2 M104 M106 G17 M140 M83 G90'.split(),'unexpected command '+op)
         if op in ('M104','M109','M140'):
-            check(c in (f'M104 S{temp}',f'M109 S{temp} T0',f'M140 S{bed}'),'temperature')
+            check((tower and c in ('M109 S238 T0','M109 S235 T0')) or c in (f'M104 S{temp}',f'M109 S{temp} T0',f'M140 S{bed}'),'temperature')
         if op in ('G1','G2','G3'):
             for axis,num in re.findall(r'([XYZ])([-+.\d]+)',c):
                 check(0<=float(num)<=256,'outside build volume')
@@ -64,6 +69,10 @@ def build(temp,bed,custom):
         m['machine_start_gcode']='; C5 job '+uuid.uuid4().hex+'\n'+m['machine_start_gcode']
         f.update(filament_vendor=['Generic'],filament_settings_id=['PETG C5 Pro'],filament_colour=[custom['roll']['color']])
         name=custom['roll']['name']
+    tower=bool(custom and custom.get('tower52'))
+    if tower:
+        check(temp==240 and quality=='standard' and not support,'tower recipe')
+        m['layer_change_gcode']=';AFTER_LAYER_CHANGE\n;[layer_z]\n{if layer_num == 35}M109 S238 T0{endif}\n{if layer_num == 65}M109 S235 T0{endif}'
     estimating=bool(custom and custom.get('estimate') is True)
     work=model.parent if estimating else JOBS
     if not estimating:JOBS.mkdir(exist_ok=True)
@@ -76,9 +85,10 @@ def build(temp,bed,custom):
         res=subprocess.run([ORCA,'--datadir',wd/'data','--load-settings',f'{wd}/machine.json;{wd}/process.json','--load-filaments',wd/'filament.json','--arrange','0' if custom else '1','--orient','0','--slice','0','--outputdir',wd,'--export-3mf','stand.3mf',model],cwd=wd,timeout=80,capture_output=True,creationflags=0)
         check(res.returncode==0,'slicer failed')
         raw=(wd/'plate_1.gcode').read_bytes()
-        meta=validate(raw,temp,bed,bool(custom),support,quality,tuning['speed'] if tuning else 7)
+        meta=validate(raw,temp,bed,bool(custom),support,quality,tuning['speed'] if tuning else 7,tower)
         if tuning:
             meta['tuning']=tuning
+        if tower:meta.update(tower52=True,levels=[240,238,235])
         if estimating:
             print(json.dumps(dict(meta,quality=quality,layer_mm=height)))
             return

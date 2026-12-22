@@ -50,5 +50,19 @@ try{
  assert.equal(l.details({op:'series',id}).length,1);
  m={at:now+30000,price:null,watts:0};l.tick();
  assert.deepEqual(l.details({op:'series',id})[1],[m.at,0,null,null]);
- console.log('Lab 4.5–4.7 OK');
+ const apply={op:'apply52',mode:'premium',roll:r.id,rev:5,confirm:true,id:first.id};
+ assert.throws(()=>l.details(apply));
+ r.name='Test';
+ assert.throws(()=>l.details({...apply,confirm:false}));
+ assert.throws(()=>l.details({...apply,id:bad.id}));
+ put('profiles51',{premium:{process:{bed:75},rows:{demo:{first:240}}}});
+ l.details(apply);
+ assert.deepEqual(get('profiles51').premium,{process:{bed:75},rows:{demo:{first:240,temp:237,speed:6,flow:.97,fan:60}}});
+ assert.throws(()=>l.details(apply));
+ put('history',[{id:15,tools:[{spool:'other'}]}]);
+ assert.throws(()=>l.details({...a,rev:6,job:15}));
+ put('history',[{id:15,tools:[{spool:'demo',grams:3,cost:.6,slotId:2}],seconds:120,outcome:'Klar'}]);
+ const item=l.details({...a,rev:6,job:15}).entries[0];
+ assert.deepEqual(item.metrics,{seconds:120,slot:2,cost:.6,grams:3,outcome:'Klar'});
+ console.log('Lab and calibration profiles OK');
 }finally{rmSync(work,{recursive:true,force:true})}

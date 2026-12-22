@@ -57,16 +57,26 @@ export function laboratory({get,put,atomic,stock,work,live,notify,jpeg}){
   return atomic(()=>{
    const l=ledger(),r=stock().find(r=>r.id===a.roll);
    check(r&&a.rev===l.rev,'Rullen eller journalen har ändrats. Öppna igen.');
-   if(a.op==='select'){
+   if(a.op==='apply52'){
+    const p=l.entries.find(p=>p.id===a.id&&p.roll===r.id);
+    check(p&&p.identity===identity(r)&&r.type==='PETG'&&range(p.temp,235,245)&&range(p.flow,.90,1.05)&&Number.isInteger(p.speed)&&range(p.speed,2,9)&&range(p.fan,40,100)&&a.confirm===true&&['quick','standard','premium'].includes(a.mode));
+    const profiles=get('profiles51',{}),group=profiles[a.mode]??={rows:{}};
+    group.rows[r.id]={first:group.rows[r.id]?.first??240,temp:p.temp,flow:p.flow,speed:p.speed,fan:p.fan};
+    put('profiles51',profiles);
+   }else if(a.op==='select'){
     const p=l.entries.find(p=>p.id===a.id&&p.roll===r.id);
     check(a.id===null||p&&p.identity===identity(r)&&compatible(p)&&a.confirm===true,'Profilen ligger utanför M1-gränserna eller rullen har ändrats.');
     l.selected[r.id]=a.id
    }else{
     check(a.op==='add'&&Number.isInteger(a.temp)&&range(a.temp,100,350)&&Number.isInteger(a.bed)&&range(a.bed,0,130)&&range(a.flow,.5,1.5)&&range(a.speed,.1,80)&&Number.isInteger(a.fan)&&range(a.fan,0,100)&&(a.pa===null||range(a.pa,0,1))&&Number.isInteger(a.rating)&&range(a.rating,1,5)&&typeof a.note==='string'&&a.note.length<=600);
     const h=get('history',[]).find(h=>h.id===a.job);
-    check(!a.job||h&&(!h.spool||h.spool===r.id),'Välj ett prov för rätt rulle.');
+    check(!a.job||h&&(h.tools?h.tools.some(t=>t.spool===r.id):!h.spool||h.spool===r.id),'Välj ett prov för rätt rulle.');
     const {temp,bed,flow,speed,fan,pa,rating,note}=a;
     const p={id:randomUUID(),roll:r.id,type:r.type,identity:identity(r),version:l.entries.filter(p=>p.roll===r.id).length+1,at:Date.now(),temp,bed,flow,speed,fan,pa,rating,note,job:h?.id,title:h?.name};
+    if(h){
+     const t=h.tools?.find(t=>t.spool===r.id);
+     p.metrics={seconds:h.seconds??Math.round((h.end-h.start)/1000),grams:t?.grams??h.used,cost:t?.cost??(t?null:h.cost),slot:t?.slotId??1,outcome:h.outcome};
+    }
     if(a.photo){
      check(typeof a.photo==='string'&&a.photo.length<480000&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(a.photo));
      const bytes=Buffer.from(a.photo.split(',')[1],'base64');

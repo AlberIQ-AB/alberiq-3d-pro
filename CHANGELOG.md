@@ -1,3 +1,10 @@
+# 5.2.0 · Calibration assistant
+
+- Preview a three-stage M1 PETG temperature tower or a comparison plate for 2–4 consecutive PETG tools. Use the existing attended queue.
+- Compare recorded finish ratings, images, time and spool costs. Apply confirmed material values to one spool and one multicolor preset.
+- Compare prime tower widths and revert to the regular profile if a compact preview fails verification.
+- See [test procedure and limits](PRINTING.md). Physical verification remains open.
+
 # 5.1.0 · Multicolor preview
 
 - Review 2–4 PETG tools, swap assignments, save per-roll profiles and slice trusted geometry locally. Start still requires attended confirmation and enabled control.

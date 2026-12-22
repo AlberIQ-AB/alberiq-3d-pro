@@ -147,7 +147,8 @@ async function movie(id){
   return filename
  }finally{rendering=false}
 }
-export async function slice(data,a,view=false){
+export async function slice(data,a,view=false,tower=false){
+ a.tower52=tower;
  a.geometryOnly=view;
  if(a.quality===undefined)a.quality='standard';
  if(!['fast','standard','fine','premium'].includes(a.quality)||!['normal','light','strong'].includes(a.strength??'normal'))throw Error('Kontrollera kvalitet och styrka.');
@@ -206,6 +207,12 @@ export async function route(req,res,origin){
     const {key}=JSON.parse((await body(req,512)).toString());
     return respond(await enqueuePlate(key));
    }
+   if(path==='/tower52'&&req.headers['content-type']==='application/json'){
+    const {id,estimate}=JSON.parse((await body(req,512)).toString());
+    const r=stock().find(s=>s.id===id);
+    if(!r||r.type!=='PETG'||Number(r.diameter?.replace(',','.'))!==1.75||mounts().slots[0]!==id||typeof estimate!=='boolean')throw Error('Kontrollera PETG i M1.');
+    return respond(await slice(Buffer.alloc(0),{name:'PETG 240 238 235 C M1',spool:id,estimate,ext:'stl',quality:'standard',orientation:'keep',support:'off',temp:240,bed:75},false,true));
+   }
    if(path==='/profiles51'&&req.headers['content-type']==='application/json'){
     const {recipe,ids}=JSON.parse((await body(req,4096)).toString());
     if(!Array.isArray(ids)||ids.length<2||ids.length>4||new Set(ids).size!==ids.length||ids.some(id=>!stock().some(r=>r.id===id&&r.type==='PETG')))throw Error('Välj olika PETG-rullar.');
@@ -225,6 +232,11 @@ export async function route(req,res,origin){
     if(!Array.isArray(order)||order.length!==n||new Set(order).size!==n||order.some((v,i)=>!Number.isInteger(v)||v<0||v>=n||settings.parts[i].ext==='support'&&v!==i))throw Error('Kontrollera färgordningen.');
     settings.order=order;
     settings.recipe=input.recipe==null?null:validate51(input.recipe,n);
+    if(input.probe){
+     if(!['flow','speed','temp'].includes(input.probe)||project||raw.length||settings.parts.some(p=>p.ext!=='demo')||!settings.recipe||settings.mode!=='apart')throw Error('Ogiltigt prov.');
+     settings.probe=input.probe;
+    }
+    settings.compact=input.compact===true;
     settings.slowTop=!settings.recipe&&input.slowTop===true;
     if(project){
      if(!raw.length||settings.mode!=='aligned'||settings.parts.some(p=>p.ext!=='demo'))throw Error('Välj en 3MF med 2–4 verktyg.');
@@ -246,7 +258,7 @@ export async function route(req,res,origin){
      result.project=fs.readFileSync(join(tmp,'colors.3mf')).toString('base64');
      if(result.grams){
       try{
-       result.key=await holdPlate(tmp,input.parts.map((a,i)=>({...settings.parts[i],id:a.id})),input.name,revision,settings.slowTop,{recipe:settings.recipe,order,changes:result.changes,tower:result.tower,timeline:result.timeline});
+       result.key=await holdPlate(tmp,input.parts.map((a,i)=>({...settings.parts[i],id:a.id})),input.name,revision,settings.slowTop,{recipe:settings.recipe,order,probe:settings.probe,width:result.width,peak:result.peak,changes:result.changes,tower:result.tower,timeline:result.timeline});
       }catch(err){result.block=err.code?'Skivningen klarade inte kontrollerna för flerfärg.':err.message}
      }
      return respond(result);

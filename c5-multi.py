@@ -15,7 +15,8 @@ for i,p in enumerate(parts):
     if p['ext']=='support':continue
     if project is not None:m=project[i]
     elif p['ext']=='demo':
-        m=tr.creation.box([18,18,4])
+        dims={'flow':[22,22,1.2],'temp':[16,16,3],'speed':[46,8,2]}.get(settings.get('probe'),[18,18,4])
+        m=tr.creation.box(dims)
         m.apply_translation([i*18,0,2])
     else:
         src=wd/(str(i)+'.'+p['ext'])
@@ -94,6 +95,9 @@ def estimate():
           outer_wall_acceleration=str(a['wallAccel']),top_surface_acceleration=str(a['topAccel']),
           wall_loops=str(a['walls']),top_shell_layers=str(a['shell']),sparse_infill_density=str(a['fill'])+'%',
           prime_tower_width='55',enable_prime_tower='1',ironing_type='no ironing')
+    if settings.get('probe')=='speed':
+        p.update(outer_wall_speed='125',inner_wall_speed='125',top_surface_speed='125',internal_solid_infill_speed='125')
+    if settings.get('compact'):p['prime_tower_width']='36'
     def write(k,v):
         dest=wd/(k+'.json')
         if v.get('post_process'):raise ValueError('script')
@@ -108,6 +112,7 @@ def estimate():
             for k,v in dict(nozzle_temperature=r['temp'],nozzle_temperature_initial_layer=r['first'],filament_flow_ratio=r['flow'],
               filament_max_volumetric_speed=r['speed'],fan_max_speed=r['fan'],textured_plate_temp=a['bed'],textured_plate_temp_initial_layer=a['bed']).items():
                 f[k]=[str(v)]
+        if settings.get('probe')=='speed':f['slow_down_for_layer_cooling']=['0']
         fs.append(write('tool'+str(i),f))
     (wd/'data').mkdir()
     args=[str(root/'orca-linux'),'--datadir',str(wd/'data'),'--load-settings',write('m',m)+';'+write('p',p),'--load-filaments',';'.join(fs),'--load-filament-ids',','.join(str(i+1) for i,m in meshes)]
@@ -134,15 +139,24 @@ def estimate():
     grams=list(map(float,field('filament used [g]').split(',')))
     if len(grams)!=len(parts) or min(grams)<=0:raise ValueError('weight')
     tools=[];tower=False;mm=0;layer=0;timeline=[]
+    peak=[0.0]*len(parts);x=y=None;feed=0
     for line in g.splitlines():
         if line.startswith(';LAYER_CHANGE'):layer+=1
         if line.startswith(';TYPE:'):tower=line.startswith(';TYPE:Prime tower')
         if re.match(r'^T[0-3]\b',line) and (not tools or tools[-1]!=line[1]):tools.append(line[1]);timeline.append([max(1,layer),int(line[1])])
+        if settings.get('probe')=='speed' and line.startswith('G1 '):
+            v={k:float(num) for k,num in re.findall(r'([XYEF])(-?\d+\.?\d*)',line.split(';')[0])}
+            nx,ny,feed=v.get('X',x),v.get('Y',y),v.get('F',feed)
+            if x!=None and y!=None and tools and not tower and v.get('E',0)>0 and layer>1:
+                length=math.hypot(nx-x,ny-y)
+                if length>20:
+                    i=int(tools[-1]);peak[i]=max(peak[i],round(v['E']*math.pi*.875**2*feed/60/length,2))
+            x,y=nx,ny
         if tower and re.match(r'^G[123] ',line) and (' X' in line or ' Y' in line):
             e=re.search(r' E([.\d]+)',line)
             if e:mm+=float(e[1])
     if set(tools)!=set(map(str,range(len(parts)))):raise ValueError('tools')
-    return dict(timeline=timeline if len(timeline)<=10000 else [],grams=grams,time=field('estimated printing time (normal mode)'),changes=len(tools)-1,tower=round(mm*math.pi*.875**2*1.27/1000,2))
+    return dict(width=int(field('prime_tower_width')),peak=peak if settings.get('probe')=='speed' else None,timeline=timeline if len(timeline)<=10000 else [],grams=grams,time=field('estimated printing time (normal mode)'),changes=len(tools)-1,tower=round(mm*math.pi*.875**2*1.27/1000,2))
 if all(p['type']=='PETG' for p in parts):
     try:result.update(estimate())
     except Exception:result['unverified']=True

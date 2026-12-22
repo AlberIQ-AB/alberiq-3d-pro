@@ -27,3 +27,7 @@ A missing measurement is unknown. Use meter.at for freshness, meter.watts for in
 ## Dashboard 5.1
 
 The authenticated panel accepts POST /profiles51 with unique stock IDs and a validated recipe. POST /multi uses X-Settings with parts, mode, project, optional recipe and order (source index per tool). The body contains geometry. A successful preview may return a single-use key for POST /queue-plate. Only the most recent key is valid for up to ten minutes. Queuing and starting are separate. No new MCP write tools.
+
+## Dashboard 5.2
+
+POST /tower52 accepts a mounted M1 spool id and boolean estimate. False creates a queued job only. POST /multi supports optional compact and probe (temp, flow or speed) for generated samples. POST /lab operation apply52 requires a journal revision, entry id, roll, mode and explicit confirmation. No new MCP write tools.

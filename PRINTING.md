@@ -1,3 +1,12 @@
+# 5.2 · Calibration assistant
+
+Open Filament → Calibration assistant on a configured live panel. Previews never start the machine. Select only settings compatible with your filament. Check nozzle assignments and the plate in person before each print.
+
+- The M1 PETG tower uses two posts on a shared foot, a 75 °C bed, and three stages from bottom to top. Layers 1–35 use 240 °C, 36–65 use 238 °C and 66–95 use 235 °C. Only use it with material rated for the entire range. Skip the first few lines after each change when comparing stringing and layer bonding. The app verifies the sequence in the slicer output. The tower uses its own baseline, independent of the approved M1 profile.
+- For M1 through M2, M3 or M4, compare one plate per value. The leftmost sample corresponds to M1. Use 235, 238 or 240 °C, volumetric limits from 5 to 9 mm³/s or extrusion multipliers from 0.94 to 1.02. Other roll values come from Standard. First layer is 240 °C and bed 75 °C. The speed probe requests 125 mm/s on long paths with cooling slowdown disabled. The displayed peak is computed from commanded extrusion and feed on straight runs longer than 20 mm. Real output may differ with acceleration, flow and machine limits. Stop at feed problems and retain margin below the first defective sample.
+- Select a spool in Profiles and calibration, add a result and choose the matching completed job. For a tower, enter the temperature of the best stage. Photograph the surface in side light. The local crop checks exposure and contrast. You rate the surface and identify defects. Compare up to six recent photos. Time covers the job and material cost covers the spool. Confirm the winning settings separately for each preset. Shared bed, first layer and PA stay unchanged.
+- Under Multicolor, compare the regular tower with a 36 mm trial on the same model. Shorter width can require more depth. If the trial fails the preview checks, the app retries the usual width. Check placement and stability. Saving material is not guaranteed.
+
 # 5.1 · Color and surface quality
 
 In Prints, open Multicolor. Select consecutive positions starting at M1. Match the physical spools in Filament. Use aligned solid parts, separate files or a 3MF assembly with tool assignments. Painted faces and machine-code-only files are unsupported. Preview the model and change a part's selection under the image to swap two assignments. The app slices again. Check both the layer view and the file-to-printer colors before confirming. The export contains geometry only.

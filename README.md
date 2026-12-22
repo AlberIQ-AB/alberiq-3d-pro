@@ -1,6 +1,6 @@
 # AlberiQ 3D Pro
 
-> **5.1 preview · Source available.** Start with the simulator. The clean-install hardware and iOS checks in [the roadmap](ROADMAP.md) are still pending. Supervise every physical print.
+> **5.2 preview · Source available.** Start with the simulator. The clean-install hardware and iOS checks in [the roadmap](ROADMAP.md) are still pending. Supervise every physical print.
 
 **Free for individuals, schools and nonprofit associations.** Use the app privately, for school activities or for a nonprofit association’s own nonprofit work. Commercial use and unrelated business operations are excluded. See the [community license](LICENSE).
 
