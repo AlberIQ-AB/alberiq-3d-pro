@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 const dir=mkdtempSync(join(tmpdir(),'stock42-'));
-for(const f of ['c5-import.mjs','c5-store.mjs','c5-cool.mjs'])copyFileSync(new URL(f,import.meta.url),join(dir,f));
+for(const f of ['c5-import.mjs','c5-store.mjs','c5-cool.mjs','c5-usage61.mjs'])copyFileSync(new URL(f,import.meta.url),join(dir,f));
 const {purchase,receive,parseOrder,parseLabel,allocate}=await import(pathToFileURL(join(dir,'c5-import.mjs')));
 const {get,db,stock,saveSpool}=await import(pathToFileURL(join(dir,'c5-store.mjs')));
 try{

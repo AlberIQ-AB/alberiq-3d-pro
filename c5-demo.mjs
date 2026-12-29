@@ -5,18 +5,32 @@ import jpeg from 'jpeg-js';
 import {pages,csp} from './c5-web.mjs';
 import {schedule,quarter} from './c5-planner.mjs';
 import {createInterface} from 'node:readline';
+import {levelState122} from './c5-level101.mjs';
+// Evaluate a synthetic reprint, separate from the lamp animation. Same hash and tools
+// keep the policy on the in-memory path. No access to job files or a device.
+export function rehearsal124(score=5,gap=false){
+ const firmware='2.0.2',plate='pei1',revision=1,hash='b'.repeat(64),file='Plate-'+'a'.repeat(16)+'.3mf'
+ const tools=[0,3].map((toolId,i)=>({toolId,slotId:toolId+1,spool:'sample'+i,slotColor:['#25C3B1','#566577'][i]}))
+ const history=[{id:20000,end:30000,file,outcome:'Klar',partial:false,tools,plate59:plate,
+  start101:{at:15000,firmware,plate,revision,file,hash,leveling:true}}]
+ const db={history,guard74:{firmware,at:40000,session124:gap?38000:10000,idle:true,timer:0},
+  printResults:{20000:{hash,grade:'Godkänd',measure121:{base:score}}}}
+ const plan=levelState122({filename:file,pathHash:hash,tools},k=>db[k],()=>({revision}),firmware,45000)
+ return {firmware,tools,eligible:!!plan.trial122}
+}
 const originTime=Date.now()-840000;
 export function sample(now=Date.now(),fault=false){
  const t=(now-originTime)/1000,p=(t%2400)/2400,layer=1+Math.floor(p*180);
  const rolls=['Lagoon','Amber','Clay','Graphite'].map((name,i)=>({name:'PETG · '+name,id:'demo'+i,type:'PETG',color:['#25C3B1','#F7B13C','#ED7655','#566577'][i],grams:1000,remaining:820-132*i,price:180+10*i}));
  const file='Stand-0000000000000001.gcode',name='Helix · Desk lamp',id=originTime;
- const status={status:'printing',printFileName:file,job:{model:name,material:'PETG',grams:32,layer:.2,nozzle:240,bed:75,support:false},printLayer:layer,targetPrintLayer:180,printProgress:p,printDuration:Math.floor(p*2400),estimatedTime:Math.ceil((1-p)*2400),nozzleTemps:[240+Math.round(Math.sin(t)),28,29,25],nozzleTargetTemps:[240,0,0,0],platTemp:75,platTargetTemp:75,chamberTemp:31,lightStatus:'open',doorStatus:'close',printSpeedAdjust:100,coolingFanSpeed:45,slots:rolls.map((r,i)=>({slotId:i+1,hasFilament:true,materialName:r.type,materialColor:r.color}))};
+ const status={firmwareVersion:'2.0.2',status:'printing',printFileName:file,job:{model:name,material:'PETG',grams:32,layer:.2,nozzle:240,bed:75,support:false},printLayer:layer,targetPrintLayer:180,printProgress:p,printDuration:Math.floor(p*2400),estimatedTime:Math.ceil((1-p)*2400),nozzleTemps:[240+Math.round(Math.sin(t)),28,29,25],nozzleTargetTemps:[240,0,0,0],platTemp:75,platTargetTemp:75,chamberTemp:31,lightStatus:'open',doorStatus:'close',printSpeedAdjust:100,coolingFanSpeed:45,slots:rolls.map((r,i)=>({slotId:i+1,hasFilament:true,materialName:r.type,materialColor:r.color}))};
  const history=['Hinge','Desk stand','Cable clips','Low poly vase','Storage tray','Gear'].map((name,i)=>{
   const end=now-(i+1)*8*86400000,used=14+6*i,cost=used*.18,electricity=(i+1)*.19;
   return {id:end-1800000,name,start:end-1800000,end,used,cost,electricity,total:cost+electricity,energy:{last:{},kWh:.08+i*.01},outcome:'Klar',spool:'demo0'}
  });
  const demoEvent={title:'Kamera · Demo',body:'Simulerad avvikelse',time:now};
  const overview={rolls,history,heartbeat:now,events:fault?[demoEvent]:[],warnings:fault?[{frame:id+'/0',name,reason:demoEvent.body,at:now}]:[],vision:{id,at:now,score:fault?1.4:.24,limit:.82,streak:fault?3:0,reason:fault?'Demo':''},curves:[],mounts:{slots:rolls.map(r=>r.id),revision:0,log:[]},jobs:[],active:{id,name,file,start:id,layer,energy:{last:{},kWh:p*.12},electricity:p*.16,spool:'demo0'},meter:{at:now,watts:156+30*Math.sin(t/3),kWh:34+p*.12,price:1.28,source:'Demo'},stats:{completed:history.length,used:history.reduce((s,r)=>s+r.used,0)},points:Array.from({length:90},(_,i)=>[now-(90-i)*10000,240+Math.sin(i),28,29,25,75,31])};
+ overview.rehearsal=[rehearsal124(),rehearsal124(3),rehearsal124(5,true)]
  return {status,overview}
 }
 // Perspective bed, gantry and a fluted vessel, rendered to a synthetic JPEG.
@@ -82,7 +96,7 @@ async function mcp(){
   const reply={jsonrpc:'2.0',id:null};
   try{
    const r=JSON.parse(line);if(!('id'in r))continue;reply.id=r.id;
-   if(r.method==='initialize')reply.result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'creator5-demo',title:'AlberiQ 3D Pro Demo',version:'5.2.0'}};
+   if(r.method==='initialize')reply.result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'creator5-demo',title:'AlberiQ 3D Pro Demo',version:'12.4.0'}};
    else if(r.method==='ping')reply.result={};
    else if(r.method==='tools/list')reply.result={tools};
    else if(r.method==='tools/call'&&tools.some(t=>t.name===r.params.name)){

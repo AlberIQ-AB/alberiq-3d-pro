@@ -1,3 +1,11 @@
+# 12.4.0 · Community preview
+
+- **5.3–6.x** added reusable profiles, plate tools, calibration coupons, contact analysis, surface choices and interrupted-job estimates.
+- **7.x–9.x** added camera review and replay, service records, layout and fit analysis, cost and waste comparisons, offline firmware fixtures and history-based checks.
+- **10.x–11.x** added queue folders, finish, infill and weight comparisons, production planning, product revisions and toolpath inspection.
+- **12.0–12.4** added process comparisons, physical A/B records, guarded leveling trials, completed-job acknowledgment, explicit tool mapping, light readback and idle power summaries.
+- **Public packaging** adds a synthetic reprint exercise, [MCP setup](MCP.md), [feature notes](FEATURES.md) and an English [roadmap](ROADMAP.md). The license is unchanged. No private products, cloud credentials, live profiles or outlet controls are included.
+
 # 5.2.0 · Calibration assistant
 
 - Preview a three-stage M1 PETG temperature tower or a comparison plate for 2–4 consecutive PETG tools. Use the existing attended queue.

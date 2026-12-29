@@ -1,3 +1,13 @@
+# 12.4 · Before a hardware trial
+
+Read the [operator workflow](FEATURES.md) for stock firmware 2.0.2, tool mapping, previous failures and the full-leveling baseline. Earlier examples below describe individual workflows. Verify actual slot IDs, including noncontiguous slots. Use trusted local presets and supervise the first layer and tool change.
+
+# Saved profiles
+
+Use History → Save profile on a completed, archived PETG job. The app verifies the local toolpath and extracts supported settings. Calibration probes, missing files and unsupported values are excluded. This does not save model geometry, part assignments or start instructions.
+
+Manage stars in History → Saved profiles. The most recently starred matching profile is selected when you open the relevant workshop. For multicolor work choose the intended number of tools. The same spool IDs, material, color and diameter must be mounted. Settings follow a spool when slots are swapped. Choose manually to override. Review placement, supports and tower clearance on every new model. A selected profile never starts a job.
+
 # 5.2 · Calibration assistant
 
 Open Filament → Calibration assistant on a configured live panel. Previews never start the machine. Select only settings compatible with your filament. Check nozzle assignments and the plate in person before each print.

@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 const dir=fs.mkdtempSync(join(tmpdir(),'studio44-'));
-for(const f of ['c5-store.mjs','c5-cool.mjs','c5-studio.mjs'])fs.copyFileSync(new URL(f,import.meta.url),join(dir,f));
+for(const f of ['c5-store.mjs','c5-usage61.mjs','c5-level101.mjs','c5-cool.mjs','c5-studio.mjs'])fs.copyFileSync(new URL(f,import.meta.url),join(dir,f));
 const {db,put,stock,changeMount,queue}=await import(pathToFileURL(join(dir,'c5-store.mjs')));
 const {layer,repeat,launcher}=await import(pathToFileURL(join(dir,'c5-studio.mjs')));
 try{

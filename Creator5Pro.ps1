@@ -1,10 +1,11 @@
-param([ValidateSet('Pair','Status','LightOn','LightOff','Check','Upload','Start','Pause','Resume','Cancel','Speed','Cooling','Nozzle','Bed')][string]$Action='Status',
-      [string]$Job='', [string]$Confirmation='', [int]$Value=-1)
+param([ValidateSet('Pair','Status','LightOn','LightOff','Check','Upload','Start','Pause','Resume','Cancel','Speed','Cooling','Nozzle','Bed','ClearFinished')][string]$Action='Status',
+      [string]$Job='', [string]$Confirmation='', [int]$Value=-1, [switch]$LevelTrial)
 $ErrorActionPreference='Stop'
 if ($Action -notin 'Status','Check') {
     $policy=Get-Content -Raw -LiteralPath "$PSScriptRoot/private.json" | ConvertFrom-Json
     if ($policy.control -isnot [bool] -or !$policy.control) {throw 'Printer control disabled'}
 }
+if ($LevelTrial -and $Action -ne 'Start') {throw 'Level trial requires a reviewed panel start'}
 if ($Action -eq 'Pair') {throw 'Use private server configuration'}
 $c=Get-Content -Raw -LiteralPath "$PSScriptRoot/credential.json" | ConvertFrom-Json
 $pair=[pscredential]::new($c.user,(ConvertTo-SecureString $c.checkCode -AsPlainText -Force))
@@ -20,7 +21,7 @@ function Invoke-CreatorRequest([ValidateSet('checkCode','detail','control','gcod
         $reply=Invoke-RestMethod -Uri "http://${ip}:8898/$Endpoint" -Method Post -NoProxy -MaximumRedirection 0 -TimeoutSec 6 -ContentType 'application/json' -Body ($body | ConvertTo-Json -Depth 5 -Compress)
         if ($reply -is [string]) { $reply=ConvertFrom-Json $reply }
     } catch { throw 'Printer request failed. Check LAN mode and address.' }
-    if ($reply.code -eq -2) { throw 'Check that LAN mode is enabled on the printer.' }
+    if ($reply.code -eq -2) { throw 'Kontrollera att LAN-läget är aktivt på skrivaren.' }
     if ($null -eq $reply.code -or $reply.code -ne 0) { throw 'Printer rejected request. Check pairing or firmware.' }
     if ($Endpoint -eq 'gcodeList') {return $reply.gcodeList}
     return $reply.detail
@@ -29,10 +30,36 @@ $null=Invoke-CreatorRequest checkCode
 $info=Invoke-CreatorRequest detail
 if ($info.pid -notin @('29','0x29','41') -or $info.nozzleTemps.Count -ne 4) { throw 'Could not verify Creator 5 Pro' }
 
+if ($Action -eq 'ClearFinished') {
+    if ($Confirmation -cne "CLEAR $Job" -or $Job -cnotmatch '^(Plate-[a-f0-9]{16}\.3mf|Stand-[a-f0-9]{16}\.gcode)$' -or
+        $info.status -cne 'completed' -or $info.printFileName -cne $Job -or
+        $null -eq $info.errorCode -or $info.errorCode -notin '','0' -or
+        $info.targetPrintLayer -le 0 -or $info.printLayer -ne $info.targetPrintLayer -or
+        $null -eq $info.platTargetTemp -or $info.platTargetTemp -ne 0 -or
+        $info.nozzleTargetTemps.Count -ne 4 -or ($info.nozzleTargetTemps | Where-Object {$_ -ne 0} | Measure-Object).Count -ne 0) {
+        throw 'Finished job changed or incomplete'
+    }
+    $null=Invoke-CreatorRequest control @{cmd='stateCtrl_cmd';args=@{action='setClearPlatform'}}
+    foreach ($attempt in 1..4) {
+        Start-Sleep -Milliseconds 650
+        $after=Invoke-CreatorRequest detail
+        if ($after.status -cne 'completed' -or $after.printFileName -cne $Job) {break}
+    }
+    $ok=$after.status -cin 'ready','idle' -and $after.printFileName -ceq '' -and $null -ne $after.errorCode -and $after.errorCode -in '','0'
+    return @{action=$Action;confirmed=$ok;status=$after.status;firmware=$info.firmwareVersion}
+}
 if ($Action -in 'LightOn','LightOff') {
-    $value=if ($Action -eq 'LightOn') {'open'} else {'close'}
-    $null=Invoke-CreatorRequest control @{cmd='lightControl_cmd';args=@{status=$value}}
-    $info=Invoke-CreatorRequest detail
+    # $Value is the integer control parameter. PowerShell names ignore case.
+    $lightMode=if ($Action -eq 'LightOn') {'open'} else {'close'}
+    if ($info.lightStatus -cne $lightMode) {
+        $null=Invoke-CreatorRequest control @{cmd='lightControl_cmd';args=@{status=$lightMode}}
+        foreach ($attempt in 1..3) {
+            Start-Sleep -Milliseconds 350
+            $info=Invoke-CreatorRequest detail
+            if ($info.lightStatus -ceq $lightMode) {break}
+        }
+        if ($info.lightStatus -cne $lightMode) {throw 'Chamber light change unconfirmed'}
+    }
 }
 $slot=@($info.matlStationInfo.slotInfos | Where-Object slotId -eq 1)
 $blocks=@(
@@ -45,10 +72,10 @@ if ($Action -in 'Pause','Resume','Cancel','Speed','Cooling','Nozzle','Bed') {
     if ($Action -eq 'Pause' -and $info.status -ne 'printing') {throw 'Not printing'}
     if ($Action -eq 'Cancel' -and $Confirmation -cne "CANCEL $Job") {throw 'Confirmation required'}
     if ($Action -notin 'Pause','Cancel' -and ($blocks -contains 'printer_error' -or $info.doorStatus -ne 'close')) {throw 'Check door or error'}
-    if ($Action -eq 'Resume' -and ($info.status -notin 'paused','pause' -or $Confirmation -cne "RESUME $Job" -or $blocks -contains 'check_slot_1_PETG')) {throw 'Cannot resume'}
+    if ($Action -eq 'Resume' -and ($info.status -notin 'paused','pause' -or $Confirmation -cne "RESUME $Job" -or ($Job -cnotmatch '^Plate-[a-f0-9]{16}\.3mf$' -and $blocks -contains 'check_slot_1_PETG'))) {throw 'Cannot resume'}
     if ($Job -cmatch '^Plate-([a-f0-9]{16})\.3mf$' -and $Action -eq 'Resume') {
         $current=Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot "jobs/$($Matches[1]).json") | ConvertFrom-Json
-        if($current.tools.Count -notin @(2,3,4) -or $current.filename -cne $Job){throw 'Unknown plate'}
+        if($current.tools.Count -notin @(1,2,3,4) -or $current.filename -cne $Job){throw 'Unknown plate'}
         foreach($t in $current.tools){
             $loaded=@($info.matlStationInfo.slotInfos | Where-Object slotId -eq $t.slotId)
             if($loaded.Count -ne 1 -or $loaded[0].hasFilament -ne $true -or $loaded[0].materialName -ne 'PETG' -or $loaded[0].materialColor -ne $t.slotColor){throw 'Check all selected slots'}
@@ -98,24 +125,39 @@ if ($Action -in 'Pause','Resume','Cancel','Speed','Cooling','Nozzle','Bed') {
     return @{action=$Action;confirmed=[bool]$verified;status=$after.status;errorCode=$after.errorCode}
 }
 if ($Action -notin @('Check','Upload','Start')) {
-    $info | Select-Object firmwareVersion,status,nozzleTemps,nozzleTargetTemps,platTemp,platTargetTemp,chamberTemp,chamberTargetTemp,chamberFanSpeed,internalFanStatus,externalFanStatus,lightStatus,errorCode,doorStatus,printFileName,printProgress,estimatedTime,printLayer,targetPrintLayer,printDuration,printSpeedAdjust,currentPrintSpeed,coolingFanSpeed,@{n='currentSlot';e={$_.matlStationInfo.currentSlot}},@{n='slots';e={$_.matlStationInfo.slotInfos}},@{n='blocks';e={$blocks}}
+    $info | Select-Object firmwareVersion,autoShutdown,autoShutdownTime,status,nozzleTemps,nozzleTargetTemps,platTemp,platTargetTemp,chamberTemp,chamberTargetTemp,chamberFanSpeed,internalFanStatus,externalFanStatus,lightStatus,errorCode,doorStatus,printFileName,printProgress,estimatedTime,printLayer,targetPrintLayer,printDuration,printSpeedAdjust,currentPrintSpeed,coolingFanSpeed,@{n='currentSlot';e={$_.matlStationInfo.currentSlot}},@{n='slots';e={$_.matlStationInfo.slotInfos}},@{n='blocks';e={$blocks}}
     return
 }
 if ($Job -cnotmatch '^[0-9a-f]{16}$') {throw 'Invalid job'}
+if ($Action -eq 'Start' -and $info.autoShutdown -eq 'open') {throw 'Avbryt avstängningstimern före en ny utskrift.'}
 $base=Join-Path $PSScriptRoot "jobs/$Job"
 $meta=Get-Content -Raw -LiteralPath "$base.json" | ConvertFrom-Json
 $multi=$meta.filename -ceq "Plate-$Job.3mf"
 $ext=if($multi){'3mf'}else{'gcode'}
 $filename=if($multi){"Plate-$Job.3mf"}else{"Stand-$Job.gcode"}
 if ($multi) {
-    if($meta.tools.Count -notin @(2,3,4) -or $info.doorStatus -ne 'close'){throw '2-4 tools and closed door required'}
+    if($meta.tools.Count -notin @(1,2,3,4) -or $info.doorStatus -ne 'close'){throw '1-4 tools and closed door required'}
+    # Use the locally verified archive as the source of physical tool indices.
+    $archive=[IO.Compression.ZipFile]::OpenRead("$base.3mf")
+    try {
+        $reader=[IO.StreamReader]::new($archive.GetEntry('Metadata/plate_1.json').Open())
+        try {$plate=ConvertFrom-Json $reader.ReadToEnd()} finally {$reader.Dispose()}
+    } finally {$archive.Dispose()}
+    if($plate.filament_ids.Count -ne $meta.tools.Count -or $plate.filament_colors.Count -ne $meta.tools.Count){throw 'Wrong tool count'}
     $mapping=@(for($i=0;$i -lt $meta.tools.Count;$i++){
         $tool=$meta.tools[$i]
-        $physical=@($info.matlStationInfo.slotInfos | Where-Object slotId -eq ($i+1))
-        if ($tool.toolId -ne $i -or $tool.slotId -ne ($i+1) -or $tool.fileColor -notmatch '^#[a-f0-9]{6}$' -or $tool.slotColor -notmatch '^#[a-f0-9]{6}$'){throw 'Invalid tool data'}
-        if ($physical.Count -ne 1 -or $physical[0].hasFilament -ne $true -or $physical[0].materialName -ne 'PETG' -or $physical[0].materialColor -ne $tool.slotColor){throw "Check PETG and color M$($i+1)"}
-        @{toolId=$i;slotId=($i+1);materialName='PETG';toolMaterialColor=$tool.fileColor;slotMaterialColor=$physical[0].materialColor}
+        $selected=$tool.toolId
+        if ($selected -isnot [long] -and $selected -isnot [int]){throw 'Invalid tool index'}
+        if ($selected -notin @(0,1,2,3) -or ($i -gt 0 -and $selected -le $meta.tools[$i-1].toolId)){throw 'Invalid mapping order'}
+        if($plate.filament_ids[$i] -ne $selected -or $plate.filament_colors[$i] -ne $tool.fileColor){throw 'Archive mapping mismatch'}
+        $physical=@($info.matlStationInfo.slotInfos | Where-Object slotId -eq ($selected+1))
+        if ($tool.slotId -ne ($selected+1) -or $tool.fileColor -notmatch '^#[a-f0-9]{6}$' -or $tool.slotColor -notmatch '^#[a-f0-9]{6}$'){throw 'Invalid tool data'}
+        if ($physical.Count -ne 1 -or $physical[0].hasFilament -ne $true -or $physical[0].materialName -ne 'PETG' -or $physical[0].materialColor -ne $tool.slotColor){throw "Check PETG and color M$($selected+1)"}
+        @{toolId=$selected;slotId=($selected+1);materialName='PETG';toolMaterialColor=$tool.fileColor;slotMaterialColor=$physical[0].materialColor}
     })
+    if($meta.tools.slotId -notcontains 1){
+        $blocks=@($blocks | Where-Object {$_ -ne 'check_slot_1_PETG'})
+    }
     if (!(Test-Path -LiteralPath "$PSScriptRoot/c5-store.mjs")){throw 'Stock unavailable'}
 }
 $hash=(Get-FileHash -LiteralPath "$base.$ext").Hash.ToLowerInvariant()
@@ -123,7 +165,7 @@ if ($hash -cne $meta.sha256 -or $hash.Substring(0,16) -cne $Job -or $filename -c
 if ([IO.File]::Exists((Join-Path $PSScriptRoot 'c5-store.mjs'))) {
     Push-Location $PSScriptRoot
     try {
-        $stockInfo=& node --input-type=module -e "import {queue} from './c5-store.mjs';const j=queue().find(x=>x.job===process.argv[1]);console.log(JSON.stringify({enough:j?.enough,cost:j?.cost,placement:j?.placement}))" $Job
+        $stockInfo=& node --input-type=module -e "import {queue,get,root,mounts} from './c5-store.mjs';import {review} from './c5-lessons.mjs';import {levelState122} from './c5-level101.mjs';const jobs=queue(),j=jobs.find(x=>x.job===process.argv[1]);console.log(JSON.stringify({review:review(j,jobs,get,root),enough:j?.enough,cost:j?.cost,placement:j?.placement,level:j?.tools?levelState122(j,get,mounts,process.argv[2]):null}))" $Job $info.firmwareVersion
         if ($LASTEXITCODE -ne 0) {throw 'Stock unavailable'}
         $stockInfo=ConvertFrom-Json $stockInfo
         if ($stockInfo.placement -ne $true) {$blocks+='check_assigned_spool_1'}
@@ -131,7 +173,7 @@ if ([IO.File]::Exists((Join-Path $PSScriptRoot 'c5-store.mjs'))) {
     } finally {Pop-Location}
 }
 if ($Action -eq 'Check') {
-    return @{job=$meta;status=$info.status;blocks=$blocks;slot=$slot;door=$info.doorStatus;stock=$stockInfo;verifyManually='PEI plate flat and clear, correct spool, printer attended'}
+    return @{job=$meta;status=$info.status;firmwareVersion=$info.firmwareVersion;blocks=$blocks;slot=$slot;door=$info.doorStatus;stock=$stockInfo;verifyManually='Read stock.review, plate flat and clear, correct spools, clean stable heads, attend first layer'}
 }
 if ($multi -and (Test-Path -LiteralPath "$base.start-requested")){throw 'Already requested'}
 if ($blocks.Count) {throw 'Preflight blocked'}
@@ -155,8 +197,22 @@ if ($Action -eq 'Upload') {
 }
 if ($Confirmation -cne "START $Job" -or $files -cnotcontains $filename -or (Get-Content -LiteralPath "$base.uploaded") -cne $hash) {throw 'Start blocked'}
 if ($info.doorStatus -ne 'close') {throw 'Check door'}
+if ($LevelTrial) {
+    if (!$multi -or $info.firmwareVersion -cnotin '2.0.0','2.0.2') {throw 'Unsupported leveling trial'}
+    Push-Location $PSScriptRoot
+    try {
+        $allowed=& node --input-type=module -e "import {get,mounts,queue} from './c5-store.mjs';import {validTrial122} from './c5-level101.mjs'; const j=queue().find(x=>x.job===process.argv[1]);console.log(validTrial122(j,get,mounts,process.argv[2]))" $Job $info.firmwareVersion
+        if ($LASTEXITCODE -ne 0 -or $allowed -cne 'true') {throw 'Level trial expired or invalid'}
+    } finally {Pop-Location}
+} elseif ($multi) {
+    Push-Location $PSScriptRoot
+    try {
+        & node --input-type=module -e "import {get,put,atomic,mounts,queue} from './c5-store.mjs';import {direct123} from './c5-level101.mjs';atomic(()=>direct123(queue().find(x=>x.job===process.argv[1]),process.argv[2],get,put,mounts))" $Job $info.firmwareVersion
+        if ($LASTEXITCODE -ne 0) {throw 'Cannot record leveling request'}
+    } finally {Pop-Location}
+}
 [IO.File]::Move("$base.uploaded","$base.start-requested")
-$request=@{fileName=$filename;levelingBeforePrint=$true;flowCalibration=$false;timeLapseVideo=$false}
+$request=@{fileName=$filename;levelingBeforePrint=(-not $LevelTrial);flowCalibration=$false;timeLapseVideo=$false}
 if($multi){$request.materialMappings=$mapping}
 $null=Invoke-CreatorRequest printGcode $request
 return @{startAccepted=$filename;checkStatus=$true}

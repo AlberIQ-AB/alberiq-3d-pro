@@ -16,7 +16,7 @@ $tools+=@(
 foreach ($key in 'check','upload','start') {
     $schema=@{type='object';properties=@{job=$jobSchema};required=@('job');additionalProperties=$false}
     $desc=switch ($key) {
-        'check' {'Check local job hash, printer state and PETG slot. Inspect plate manually.'}
+        'check' {'Check local job hash, printer state, tool mapping and PETG. Review stock.review, prior failures and spool feed. Verify plate and heads in person before transfer or start.'}
         'upload' {'Store validated PETG job on idle printer without starting.'}
         'start' {
             $schema.properties.confirmation=@{type='string';pattern='^START [0-9a-f]{16}$'}
@@ -42,7 +42,7 @@ while ($null -ne ($line=[Console]::ReadLine())) {
             'initialize' {
                 $v=$req.params.protocolVersion
                 if ($v -notin @('2024-11-05','2025-03-26','2025-06-18','2025-11-25')) {$v='2025-06-18'}
-                $out.result=@{protocolVersion=$v;serverInfo=@{name='creator5pro';title='AlberiQ 3D Pro';version='5.2.0'};capabilities=@{tools=@{}}}
+                $out.result=@{protocolVersion=$v;serverInfo=@{name='creator5pro';title='AlberiQ 3D Pro';version='12.4.0'};capabilities=@{tools=@{}}}
             }
             'ping' {$out.result=@{}}
             'tools/list' {$out.result=@{tools=$tools}}

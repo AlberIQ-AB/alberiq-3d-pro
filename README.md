@@ -1,6 +1,6 @@
 # AlberiQ 3D Pro
 
-> **5.2 preview · Source available.** Start with the simulator. The clean-install hardware and iOS checks in [the roadmap](ROADMAP.md) are still pending. Supervise every physical print.
+> **12.4.0 community preview · Source available.** Start with the simulator. The clean-install hardware and iOS checks in [the roadmap](ROADMAP.md) are still pending. Supervise every physical print.
 
 **Free for individuals, schools and nonprofit associations.** Use the app privately, for school activities or for a nonprofit association’s own nonprofit work. Commercial use and unrelated business operations are excluded. See the [community license](LICENSE).
 
@@ -8,11 +8,15 @@ Monitor a Flashforge Creator 5 Pro from a phone, track filament across four tool
 
 ![Illustration of the simulator with a PETG lamp and four nozzle temperatures](demo.svg)
 
+**New to MCP?** [Try a read-only assistant](MCP.md) with a simulated printer. No printer pairing or cloud endpoint is required for the local example.
+
+[Explore 12.4](FEATURES.md) · [Development roadmap](ROADMAP.md) · [Beginner installation](INSTALL.md)
+
 ## Try a print without a printer
 
 From this directory, run `docker compose up --build demo`. Open [the local simulator](http://127.0.0.1:18716/creator5/). Choose **Simulate alert**, review the example and switch languages with **Svenska**. Stop with `docker compose stop demo`.
 
-Prefer Node.js 24? Run `npm ci --ignore-scripts`, then `npm run demo`. The same URL works. Use one method at a time. All demo frames, jobs and meter samples are synthetic. Changes are disabled.
+Prefer Node.js 24? Run `npm ci --ignore-scripts`, then `npm run demo`. The same URL works. Use one method at a time. All demo frames, jobs and meter samples are synthetic. Printer commands are disabled. In **Reprint check**, compare a first-layer score of 5/5, a score of 3/5 and a monitoring gap. Only the first example offers an optional trial.
 
 [Animated quick start](quickstart.svg) · [Install and configure](INSTALL.md) · [MCP and architecture](API.md) · [Backup and recovery](RECOVERY.md)
 
@@ -24,9 +28,12 @@ Prefer Node.js 24? Run `npm ci --ignore-scripts`, then `npm run demo`. The same 
 | Track rolls and cost | Filament, History | Slicer mass is an estimate. Meter and tariff data are optional |
 | Compare start times | Prints | Suggestions only |
 | Review models | Prints | Local slicer required for toolpaths. [2–4 tool PETG guide](PRINTING.md) · export is geometry only |
+| Organize jobs | Prints → queue | Save, remove and restore jobs. No automatic starts |
+| Compare quality | History and physical trials | Rate the first layer separately from the overall result |
+| Plan production | Product library | Create your own recipes. Sample customer files are excluded |
 | Ask an assistant | Local MCP over stdio | Printer control is off by default |
 
-English is the default with Swedish available. The setup wizard follows the language selector. Choose the dashboard language before enrolling a device for notifications. Measurements use metric units. A currency setting labels values without exchanging currencies.
+English is the default with Swedish available. Some advanced dialogs still use Swedish. The setup wizard follows the language selector. Choose the dashboard language before enrolling a device for notifications. Measurements use metric units. A currency setting labels values without exchanging currencies.
 
 ## Development
 

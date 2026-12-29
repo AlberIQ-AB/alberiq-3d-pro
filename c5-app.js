@@ -1,7 +1,7 @@
 (()=>{
 const el=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[<>&"']/g,t=>'&#'+t.charCodeAt(0)+';');
-const fmt=n=>Number(n).toLocaleString(C5.locale,{maximumFractionDigits:2}),kr=n=>n==null?'Pris saknas':fmt(n)+' kr',dt=t=>new Date(t).toLocaleString(C5.locale,{timeZone:C5.zone,month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const fmt=n=>Number(n).toLocaleString(C5.locale,{maximumFractionDigits:2}),kr=n=>n==null?'Pris saknas':fmt(n)+' kr',dt=t=>new Date(t).toLocaleString(C5.locale,{timeZone:globalThis.C5?.zone||'Europe/Stockholm',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const grid=document.querySelector('main>.grid');
 grid.insertAdjacentHTML('beforebegin','<nav id="tabs"></nav><div id="notices" hidden></div><div id="extra" hidden></div><div id="toast" role="status" hidden></div>');
 const tabs={home:'Översikt',queue:'Utskrifter',rolls:'Filament',history:'Historik',events:'Notiser'};
@@ -68,8 +68,56 @@ const slots=el('slots');
 const mounted=n=>data?.rolls.find(r=>r.id===data.mounts?.slots[n-1]);
 const position=id=>(data?.mounts?.slots.indexOf(id)??-1)+1;
 const dot43=r=>'<i class="swatch" style="background:'+r.color+'"></i>';
+function provider70(source,raw){
+ const moon=source==='moonraker';
+ if(!moon&&source!=='stock')throw Error('Okänd anslutning');
+ const s=moon?raw?.result?.status?.print_stats:raw;
+ return {source,enabled:!moon,status:(moon?s?.state:s?.status)||'unknown',file:(moon?s?.filename:s?.printFileName)||'',
+  slots:moon?[]:(s?.slots??[]),canSkip:false};
+}
+function match71(tools,slots){
+ let best=null,score=Infinity;
+ function visit(i,used,cost){
+  if(cost>=score)return;
+  if(i===tools.length){best=used;score=cost;return}
+  const t=tools[i];
+  slots.forEach((r,k)=>{
+   if(!r||used.includes(k)||r.type!=='PETG'||Number(String(r.diameter).replace(',','.'))!==1.75||
+      !Number.isFinite(r.remaining)||r.remaining<t.grams+reserve61(t.grams)||
+      !t.color||r.color?.toLowerCase()!==t.color.toLowerCase())return;
+   visit(i+1,used.concat(k),cost+(k===t.toolId?0:1)+(r.id===t.spool?0:5));
+  });
+ }
+ visit(0,[],0);return best;
+}
+function guidance71(j,spool){
+ const p=provider70('stock',state);
+ const tools=j.tools||[{...j,toolId:0,color:spool?.color}];
+ const slots=[1,2,3,4].map(n=>sensed(n)==='PETG'?mounted(n):null);
+ const match=match71(tools,slots);
+ return '<details><summary>7.1 · Kontrollera färger och saldo</summary><p>Flashforge · '+esc(p.status)+' · Moonraker av</p>'+
+ (match?tools.map((t,i)=>'<p>'+dot43(slots[match[i]])+' M'+(t.toolId+1)+' → M'+(match[i]+1)+' · '+esc(slots[match[i]].name)+' · '+fmt(t.grams)+' g</p>').join(''):'<p>Ingen fullständig matchning. Kontrollera givare, PETG, färg och saldo inklusive marginal.</p>')+
+ '<small>Färg från monterade rullar. Vid ändring krävs ny skivning. Filen är oförändrad.</small></details>';
+}
+function plate72(host,parts,choose){
+ if(!parts.length){host.textContent='Separata objekt saknas i filen. Använd lagervyn.';return}
+ host.innerHTML='<p>Välj en del på plattan eller i listan. Framkant nedåt.</p><svg viewBox="0 0 256 256" width="100%" style="max-height:340px;background:#0c1922;border:1px solid #557080">'+parts.map((p,i)=>{
+ const pts=p.poly.map(([x,y])=>[x,256-y]),x=pts.map(q=>q[0]),y=pts.map(q=>q[1]);
+ return '<g data-part="'+i+'"><polygon fill="'+esc(p.color||'#60dfbf')+'" fill-opacity=".55" stroke="white" points="'+pts.join(' ')+'"/><text fill="white" text-anchor="middle" x="'+((Math.min(...x)+Math.max(...x))/2)+'" y="'+((Math.min(...y)+Math.max(...y))/2+3)+'" font-size="8">'+(i+1)+'</text></g>'
+ }).join('')+'</svg><select aria-label="Del">'+parts.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.name)+'</option>').join('')+'</select><p></p>';
+ const list=host.querySelector('select');
+ function focus(i){
+  list.value=i;host.querySelectorAll('polygon').forEach((q,k)=>q.setAttribute('stroke-width',k===i?2:.4));
+  const p=parts[i],x=p.poly.map(q=>q[0]),y=p.poly.map(q=>q[1]);
+  host.lastElementChild.textContent=fmt(Math.max(...x)-Math.min(...x))+' × '+fmt(Math.max(...y)-Math.min(...y))+' mm · '+(p.info||'Objektgräns från skivaren');
+  if(choose)choose(i);
+ }
+ list.onchange=()=>focus(+list.value);
+ host.querySelector('svg').onclick=e=>{const g=e.target.closest('[data-part]');if(g)focus(+g.dataset.part)};
+ focus(0);
+}
 function sensed(n,s=state){
- const f=s?.slots?.find(t=>t.slotId===n);
+ const f=provider70('stock',s).slots.find(t=>t.slotId===n);
  if(!f||document.body.classList.contains('stale'))return null;
  return f.hasFilament?f.materialName||'Laddad':'Tom';
 }
@@ -90,7 +138,7 @@ const choose43=document.createElement('dialog');
 choose43.id='chooser43';choose43.setAttribute('aria-labelledby','title43');
 document.body.append(choose43);
 function stockInfo(r){
- return fmt(r.remaining)+' g kvar · '+(r.price==null?'Pris saknas':money(r.remaining*r.price/r.grams)+' kvar');
+ return (info54(r).low?'Lågt saldo · ':'')+fmt(r.remaining)+' g kvar · '+(r.price==null?'Pris saknas':money(r.remaining*r.price/r.grams)+' kvar');
 }
 function panel43(){
  return '<section id="heads43"><h2>'+svg('head')+'Munstycken</h2><p>Tryck för att välja eller flytta en rulle.</p>'+[1,2,3,4].map(n=>{
@@ -107,7 +155,7 @@ function sensors43(){
 }
 function trail43(){
  const b=data.backup;
- return '<section><h2>Rullbyten och spill</h2>'+(data.mounts?.log.slice(0,20).map(e=>item(e.waste?'Spill · '+fmt(e.waste)+' g · '+kr(e.cost):'M'+e.slot+' · '+(e.name||'Rulle borttagen'),dt(e.at)+(e.waste?' · '+e.name:(e.from?' · från M'+e.from:'')+(e.removed?' · tog bort '+e.removed:'')))).join('')||'<small>Inga byten registrerade.</small>')+'</section>'+
+ return '<section><h2>Rullbyten, vägningar och spill</h2>'+(data.mounts?.log.slice(0,20).map(e=>item(e.weighed?'Vägd · '+e.name+' · '+fmt(e.net)+' g':e.waste?'Spill · '+fmt(e.waste)+' g · '+kr(e.cost):'M'+e.slot+' · '+(e.name||'Rulle borttagen'),dt(e.at)+(e.weighed?' · '+fmt(e.gross)+' − '+fmt(e.tare)+' g · tidigare '+fmt(e.previous)+' g':e.waste?' · '+e.name:(e.from?' · från M'+e.from:'')+(e.removed?' · tog bort '+e.removed:'')))).join('')||'<small>Inga byten registrerade.</small>')+'</section>'+
  '<section><h2>Säkerhetskopia</h2><p>'+(b?'Provåterställd '+dt(b.at)+' · '+b.copies+' av 28 kopior på servern':'Ingen verifierad kopia ännu.')+'</p>'+(b&&Date.now()-b.at>7*3600000?'<strong class="warn43">Kontrollera säkerhetskopieringen.</strong>':'')+'</section>';
 }
 function chooser(title,content){
@@ -125,7 +173,7 @@ async function commit43(a,revision){
   choose43.close();await refresh();
   if(tab==='rolls')inventory(el('extra'));
   if(tab==='home')toolheads(state);
-  toast(a.action==='waste'?'Spill registrerat.':'Rullvalet är sparat i appen.');
+  toast(a.action==='weigh'?'Vikten har sparats.':a.action==='waste'?'Spill registrerat.':'Rullvalet är sparat i appen.');
  }catch(err){choose43.querySelector('[role=status]').textContent=err.message;await refresh()}
  finally{delete choose43.dataset.busy}
 }
@@ -147,13 +195,39 @@ function selectHead(n){
 }
 function rollActions(r){
  const n=position(r.id);
- return '<small>'+(n?'Munstycke '+n:'Ej kopplad')+' · '+stockInfo(r)+'</small><div class="actions"><button data-card43="'+r.id+'">QR och plats</button><button data-waste="'+r.id+'">Spill</button></div>';
+ return '<small>'+(n?'Munstycke '+n:'Ej kopplad')+' · '+stockInfo(r)+'</small><div class="actions"><button data-card43="'+r.id+'">QR och plats</button><button data-weigh="'+r.id+'">Väg rulle</button><button data-waste="'+r.id+'">Spill</button></div>';
 }
 function card43(r){
  if(!r)return toast('Rullen hittades inte.');
- chooser(r.name,'<div class="qr43"><img alt="QR-kod för rullen" src="/creator5/roll-qr/'+r.id+'"><p>'+esc(r.type)+' · '+stockInfo(r)+'</p><small>Skanna med mobilkameran för att öppna rullen via Tailscale.</small></div><p>Välj munstycke</p><div class="actions">'+[1,2,3,4].map(n=>'<button class="'+(position(r.id)===n?'prime':'')+'" data-to="'+n+'">M'+n+'</button>').join('')+'</div>');
+ chooser(r.name,'<div class="qr43"><img alt="QR-kod för rullen" src="/creator5/roll-qr/'+r.id+'"><p>'+esc(r.type)+' · '+stockInfo(r)+'</p><button id="printLabel54">Skriv ut QR-etikett</button><small>Skanna med mobilkameran för att öppna rullen via Tailscale.</small></div><p>Välj munstycke</p><div class="actions">'+[1,2,3,4].map(n=>'<button class="'+(position(r.id)===n?'prime':'')+'" data-to="'+n+'">M'+n+'</button>').join('')+'</div>');
+ const qr=choose43.querySelector('img');
+ el('printLabel54').onclick=()=>{
+  if(!qr.naturalWidth)return toast('Vänta tills QR-koden visas.');
+  document.getElementById('paper54')?.remove();
+  const label=document.createElement('div');label.id='paper54';
+  label.append(qr.cloneNode(),document.createTextNode(r.name+' · '+r.type+' · '+r.grams+' g'));
+  document.body.append(label);
+  window.addEventListener('afterprint',()=>label.remove(),{once:true});
+  window.print();
+ };
  choose43.querySelector('img').onerror=()=>{choose43.querySelector('[role=status]').textContent='QR-koden kunde inte skapas.'};
  choose43.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{selectHead(+b.dataset.to);choose43.querySelector('[data-pick="'+r.id+'"]')?.focus()});
+}
+const reserve61=g=>Math.max(2,Math.ceil(g*5)/100);
+function weigh61(r){
+ const revision=data.mounts.revision;
+ const last=data.mounts.log.find(e=>e.id===r.id&&e.weighed);
+ chooser('Väg rulle','<p>'+esc(r.name)+' · '+stockInfo(r)+'</p><p>Väg rullen utan hållare. Ange vikten av en likadan tom spole. Vägningen ersätter saldot och ändrar inga utskriftskostnader.</p><form>'+numeric('gross','Rulle med filament, g','',50000,.01)+numeric('tare','Tom spole, g',last?.tare??'',50000,.01)+'<p id="net61"></p><button class="prime" disabled>Spara nytt saldo</button></form>');
+ const f=choose43.querySelector('form');
+ function update(){
+  const gross=f.elements.gross.valueAsNumber,tare=f.elements.tare.valueAsNumber;
+  const net=Math.round((gross-tare)*100)/100,ok=net>=0&&net<=r.grams&&tare>0;
+  el('net61').textContent=ok?'Nytt saldo '+fmt(net)+' g · ändring '+fmt(net-r.remaining)+' g':'Ange båda vikterna. Nettot ska vara mellan 0 och '+fmt(r.grams)+' g.';
+  f.querySelector('button').disabled=!ok;
+  return ok?{action:'weigh',gross,tare,id:r.id,previous:r.remaining}:null;
+ }
+ f.oninput=update;update();
+ f.onsubmit=e=>{e.preventDefault();const a=update();if(a)commit43(a,revision)};
 }
 function waste43(r){
  const revision=data.mounts.revision;
@@ -166,11 +240,14 @@ function waste43(r){
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||!data)return;
  const {head,card43:id,waste}=b.dataset;
- if(head&&!C5.demo)selectHead(+head);
+ if(head)selectHead(+head);
  if(id)card43(data.rolls.find(r=>r.id===id));
+ if(b.dataset.weigh)weigh61(data.rolls.find(r=>r.id===b.dataset.weigh));
  if(waste)waste43(data.rolls.find(r=>r.id===waste));
 });
 function deep43(){
+ const target59=location.hash.match(/^#plate\/([a-z0-9-]{1,48})$/);
+ if(target59&&data?.center59){history.replaceState(null,'','#queue');setTab('queue');plates59(target59[1]);return}
  const match=location.hash.match(/^#rolls\/([a-z0-9-]{1,48})$/);
  if(!match||!data)return;
  setTab('rolls');history.replaceState(null,'','#rolls');
@@ -186,7 +263,7 @@ function prefer43(){
  picker.addEventListener('change',check);check();
 }
 function syncLayout(s){
- const on=!!s.printFileName||['printing','paused','pause','pausing','resuming'].includes(s.status);
+ const p=provider70('stock',s);const on=!!p.file||['printing','paused','pause','pausing','resuming'].includes(p.status);
  el('jobcard').classList.toggle('empty',!on);
  el('controls').querySelector('details').hidden=!on;
  el('controls').querySelector('h2').innerHTML=svg('sliders')+'Styrning';
@@ -245,9 +322,15 @@ function draw(){
   }
   if(d)html+='<path d="'+d+'" stroke="'+color+'" stroke-width="2.6"/>';
  }
- const stamp=v=>new Date(v).toLocaleTimeString(C5.locale,{timeZone:C5.zone,hour:'2-digit',minute:'2-digit',second:end-start<100000?'2-digit':undefined});
+ const stamp=v=>new Date(v).toLocaleTimeString(C5.locale,{hour:'2-digit',minute:'2-digit',second:end-start<100000?'2-digit':undefined});
  el('plot').innerHTML=html+'<text x="56" y="181">'+stamp(start)+'</text><text x="531" text-anchor="end" y="181">'+stamp(end)+'</text></svg>';
  if(!t)el('caption').insertAdjacentHTML('beforeend','<span>Sedan panelen öppnades</span>');
+}
+function finished123(s,h){
+ return s?.status==='completed'&&h?.outcome==='Klar'&&Number.isSafeInteger(h.id)&&
+  h.file===s.printFileName&&s.targetPrintLayer>0&&s.targetPrintLayer===s.printLayer&&
+  ['',0,'0'].includes(s.errorCode)&&s.platTargetTemp===0&&s.nozzleTargetTemps?.length===4&&
+  s.nozzleTargetTemps.every(v=>v===0)
 }
 function controls(s){
  state=s;sensors43();const job=/^(?:Stand-[a-f0-9]{16}\.gcode|Plate-[a-f0-9]{16}\.3mf)$/.test(s.printFileName);
@@ -266,12 +349,14 @@ function controls(s){
   const remaining=candidates.length?(' · ca '+[...new Set([candidates.at(-1),candidates[0]])].join('–')+' byten kvar'):'';
   if(j?.tools){
    live51.hidden=false;
-   live51.innerHTML=(tool?dot43(tool)+' M'+slot+' · '+esc(tool.name):'Aktivt munstycke okänt')+remaining;
+   live51.innerHTML=(tool?dot43(tool)+' Trolig position M'+slot+' · '+esc(tool.name):'Aktivt munstycke okänt')+remaining;
   }
  }
  const light=s.lightStatus==='open';
  const btn=(act,txt,cls='')=>'<button class="'+cls+'" data-act="'+act+'">'+txt+'</button>';
  el('commands').innerHTML=btn(light?'LightOff':'LightOn',light?'Släck lampan':'Tänd lampan')+(run?btn('Pause','Pausa utskrift','prime'):paused?btn('Resume','Återuppta','prime'):'')+(run||paused?btn('Cancel','Avbryt jobb','warn'):'');
+ if(job&&finished123(s,data?.history?.[0])&&!data.active)
+  el('commands').insertAdjacentHTML('beforeend',btn('ClearFinished','Kvittera utskrift','prime'))
  el('speed').textContent=s.printSpeedAdjust==null?'':'Fart '+s.printSpeedAdjust+' % · Fläkt '+s.coolingFanSpeed+' %';
  for(const k in R)el('controls').querySelector('[data-act="'+k+'"]').disabled=!(run&&s.printLayer>0&&!s.printFileName.startsWith('Plate-'));
 }
@@ -282,7 +367,7 @@ function summary(r){
  if(!e?.last)return 'El saknas · total ej beräknad';
  const amount=fixed(e.kWh)+' kWh';
  if(e.partial)return amount+' (delmätning) · total saknas';
- if(e.missingPrice)return amount+' · pris saknas för del av jobbet';
+ if(e.missingPrice)return amount+' · pris saknas för del av jobbet · omräkning efter avslut när kvartpriserna finns';
  const job=data.jobs.find(j=>j.filename===r.file);
  const material=r.outcome?r.cost:job?.cost;
  const combined=r.total??(material!=null&&r.electricity!=null?material+r.electricity:null);
@@ -303,7 +388,13 @@ function power(){
  const m=data.meter||{},r=data.active;
  const cell=(label,v)=>'<div class="cell"><small>'+label+'</small><span>'+v+'</span></div>';
  const incomplete=m.watts==null||m.kWh==null||m.price==null;
- el('electric').innerHTML='<div class="row"><h2>'+svg('bolt')+'El och kostnad</h2><small>'+(m.setup?'Shelly ej ansluten':incomplete?'Mätdata saknas':new Date(m.at).toLocaleTimeString(C5.locale,{timeZone:C5.zone}))+'</small></div><div class="stats">'+cell('Effekt nu',fixed(m.watts,1)+' W')+cell('Elpris · '+(m.source||'aktuell kvart'),fixed(m.price,4)+' kr/kWh')+cell('Shelly · mätarställning',fixed(m.kWh)+' kWh')+cell('Pågående utskrift',r?.energy?.last?fixed(r.energy.kWh)+' kWh':'–')+'</div>'+(r?'<p>'+esc(summary(r))+'</p>':'')+'<small>El från registrerad start till avslut. Angivet elpris används utan extra påslag. Totalen omfattar el och filament.</small>';
+ el('electric').innerHTML='<div class="row"><h2>'+svg('bolt')+'El och kostnad</h2><small>'+(m.setup?'Shelly ej ansluten':incomplete?(m.price==null&&m.watts!=null&&m.kWh!=null?'Väntar på elpris':'Mätdata saknas'):new Date(m.at).toLocaleTimeString(C5.locale))+'</small></div><div class="stats">'+cell('Effekt nu',fixed(m.watts,1)+' W')+cell('Elpris · '+esc(m.source||'aktuell kvart'),fixed(m.price,4)+' kr/kWh')+cell('Shelly · mätarställning',fixed(m.kWh)+' kWh')+cell('Pågående utskrift',r?.energy?.last?fixed(r.energy.kWh)+' kWh':'–')+'</div>'+(r?'<p>'+esc(summary(r))+'</p>':'')+'<small>El från registrerad start till avslut. Kvartspriset används utan extra påslag. Totalen omfattar el och filament.</small>';
+ const idle=data.idle124;
+ if(idle){
+  const line=document.createElement('p'),en=C5.locale==='en-GB';
+  line.textContent=(en?'Cold idle':'Kall vila')+' · '+fmt(idle.mean)+' W ('+fmt(idle.min)+'–'+fmt(idle.max)+' W) · n='+idle.count+' · '+(en?'Light ':'Lampa ')+(idle.light==='open'?(en?'on':'på'):(en?'off':'av'));
+  el('electric').append(line)
+ }
 }
 function costLine(){
  const j=data?.jobs.find(x=>x.filename===state?.printFileName);
@@ -315,6 +406,12 @@ window.addEventListener('printer',()=>queueMicrotask(costLine));
 el('controls').onclick=async e=>{
  const act=e.target.dataset.act;if(!act||busy||!state||document.body.classList.contains('stale'))return;
  const file=state.printFileName,a={action:act,file};
+ if(act==='ClearFinished'){
+  const h=data?.history?.[0]
+  if(!finished123(state,h)||data.active)return
+  if(!confirm('Kvittera '+(h.name||file)+'? Bekräfta att delarna är borttagna och byggplattan är tom. Ingen ny utskrift startas.'))return
+  Object.assign(a,{run:h.id,clear:true,confirmation:'CLEAR '+file})
+ }
  if(R[act]){
   const field=el('set'+act);
   if(!field.reportValidity()||field.value==='')return;
@@ -325,7 +422,7 @@ el('controls').onclick=async e=>{
  if(act==='Resume'){if(!confirm('Återuppta '+file+'? Kontrollera först att byggytan är fri från hinder och att det är säkert att fortsätta.'))return;a.confirmation='RESUME '+file}
  if(act==='Pause'&&!confirm('Pausa utskriften av '+file+'?'))return;
  busy=true;toast('Kontrollerar skrivaren…');
- try{const r=await api('control',a);toast(r.confirmed?'Ändringen är bekräftad.':'Skrivaren har ännu inte bekräftat ändringen. Kontrollera skärmen.');el('sync').click()}
+ try{const r=await api('control',a);toast(r.confirmed?(act==='ClearFinished'?'Kvitterat. Bedöm utskriften i Historik inför nästa start.':'Ändringen är bekräftad.'):'Skrivaren har ännu inte bekräftat ändringen. Kontrollera skärmen.');el('sync').click()}
  catch(err){toast(err.message)}finally{busy=false}
 };
 const item=(title,desc,media='',more='')=>'<div class="item">'+media+'<div><b>'+esc(title)+'</b><small>'+esc(desc)+'</small>'+more+'</div></div>';
@@ -348,7 +445,7 @@ viewer.querySelector('.photoArea').append(film);
 let movieRequest,objectURL;
 function stopFilm(){
  movieRequest?.abort();movieRequest=null;
- film.pause();film.removeAttribute('src');film.load();film.hidden=true;
+ film.onloadedmetadata=null;film.pause();film.removeAttribute('src');film.load();film.hidden=true;
  if(objectURL)URL.revokeObjectURL(objectURL);
  objectURL=null;
 }
@@ -372,7 +469,7 @@ async function playMovie(button){
   const blob=await res.blob();
   if(request!==movieRequest||!viewer.open)return;
   objectURL=URL.createObjectURL(blob);
-  photoError.hidden=true;film.hidden=false;film.src=objectURL;
+  photoError.hidden=true;film.hidden=false;film.onloadedmetadata=()=>{if(request===movieRequest&&button.dataset.offset!=null)film.currentTime=Number(button.dataset.offset)/6};film.src=objectURL;
   await film.play().catch(()=>{}); // Native controls if automatic playback is blocked.
  }catch{if(request===movieRequest)filmError()}
 }
@@ -397,38 +494,245 @@ function breakdown(material,power){
  return '<div class="splitCost"><div><small>Material</small>'+money(material)+'</div><div><small>El</small>'+money(power)+'</div></div>';
 }
 function monthlyReport(){
- return '<p>Avslutade jobb per slutmånad i vald tidszon, inklusive avbrutna jobb. Visar de upp till 300 senaste sparade jobben.</p>'+
+ return '<p>Avslutade jobb per slutmånad i svensk tid, inklusive avbrutna jobb. Visar de upp till 300 senaste sparade jobben.</p>'+
  monthGroups(data.history).map(([key,g])=>{
-  const label=new Date(key+'-15T12:00Z').toLocaleDateString(C5.locale,{month:'long',year:'numeric'});
+  const label=new Date(key+'-15T12:00Z').toLocaleDateString('sv-SE',{month:'long',year:'numeric'});
   const partial=g.noMaterial||g.noPower;
   const material=g.noMaterial===g.count?null:g.material,power=g.noPower===g.count?null:g.power;
   const missing=[g.noMaterial?'material för '+g.noMaterial:'',g.noPower?'el för '+g.noPower:''].filter(Boolean).join(' och ');
   return '<article class="bill"><div class="row"><b>'+label[0].toUpperCase()+label.slice(1)+'</b><strong>'+(partial?'Delsumma ':'Totalt ')+money(material==null&&power==null?null:g.material+g.power)+'</strong></div><small>'+g.count+' jobb · '+fmt(g.grams)+' g registrerat</small>'+breakdown(material,power)+(partial?'<small class="gapCost">Saknar '+missing+' jobb. Endast kända belopp ingår.</small>':'')+'</article>';
  }).join('');
 }
+function matching53(ids){
+ return (data.library53||[]).filter(p=>ids.length===p.ids.length&&new Set(ids).size===ids.length&&ids.every((id,i)=>{
+  const r=mounted(i+1);
+  return r&&id===r.id&&p.identities[p.ids.indexOf(id)]===JSON.stringify([id,r.type,r.color.toLowerCase(),Number(String(r.diameter??1.75).replace(',','.'))])
+ })).sort((a,b)=>Number(b.favorite)-Number(a.favorite))
+}
+function summary53(p){
+ const s=p.settings,a=s.process;
+ const basic=a?[s.mode,fmt(({quick:.24,standard:.2,premium:.1})[s.mode])+' mm',a.walls+' väggar',a.shell+' topp / '+s.extra.bottom_shell_layers+' botten',a.fill+' % '+s.extra.sparse_infill_pattern,s.extra.wall_generator,'Bädd '+a.bed+' °C','Rensningstorn '+s.extra.prime_tower_width+' mm','Yttervägg '+a.outer+' mm/s','Ovansida '+a.top+' mm/s']:[s.quality,s.strength,'Bädd '+s.bed+' °C'];
+ return '<p>'+esc(basic.join(' · '))+'</p>'+p.ids.map((id,i)=>{
+  const r=data.rolls.find(x=>x.id===id),v=s.rolls[i];
+  return '<small>'+(r?dot43(r)+esc(r.name):'—')+' · '+v.first+' → '+v.temp+' °C · '+fmt(v.flow)+' × · '+v.speed+' mm³/s · '+v.fan+' %</small>'
+ }).join('')
+}
+function options53(rows){
+ return '<option value="">Välj själv</option>'+rows.map(p=>'<option value="'+p.id+'">'+(p.favorite?'★ ':'')+esc(p.name)+'</option>').join('')
+}
+function manage53(){
+ const rows=[...(data.library53||[])].sort((a,b)=>Number(b.favorite)-Number(a.favorite));
+ chooser('Sparade profiler','<div class="lab47"><p>Den senast favoritmarkerade profilen för samma rullar väljs automatiskt. Du kan alltid välja själv före skivning.</p>'+
+ (rows.map(p=>'<article><b>'+esc(p.name)+'</b>'+summary53(p)+'<button data-star53="'+p.id+'">'+(p.favorite?'★ Ta bort favoritmarkering':'☆ Gör till favorit')+'</button></article>').join('')||'<p>Spara en profil från en klar utskrift i Historik.</p>')+'</div>');
+ choose43.querySelectorAll('[data-star53]').forEach(b=>b.onclick=async()=>{
+  b.disabled=true;
+  const p=rows.find(p=>p.id===b.dataset.star53);
+  try{
+   data.library53=await api('library53',{op:'favorite',id:p.id,favorite:!p.favorite});
+   if(b.isConnected)manage53()
+  }catch(err){b.disabled=false;labError(err)}
+ })
+}
+function save53(job){
+ const j=data.jobs.find(j=>j.job===job);if(!j)return;
+ chooser('Spara från historiken','<form class="lab47" id="save53"><label>Profilnamn<input name="title53" required maxlength="50" value="'+esc(j.model.slice(0,50))+'"></label><label><input type="checkbox" name="star" checked> Favorit · välj automatiskt vid rullträff</label><p>Inställningarna kopieras från den skivade filen. Modellens placering och stöd väljs på nytt.</p><button class="prime">Spara profil</button></form>');
+ const form=el('save53');
+ form.onsubmit=async e=>{
+  e.preventDefault();const button=form.querySelector('button');button.disabled=true;
+  try{
+   data.library53=await api('library53',{op:'save',job,name:form.elements.title53.value,favorite:form.elements.star.checked});
+   if(form.isConnected)manage53()
+  }catch(err){button.disabled=false;labError(err)}
+ }
+}
+el('extra').addEventListener('click',async e=>{
+ if(e.target.dataset.photo87){
+  const b=e.target;b.disabled=true;
+  try{const img=document.createElement('img');img.alt='Foto av utskriftsresultatet';img.style.width='100%';img.src=(await api('photo87',{id:+b.dataset.photo87})).url;b.replaceWith(img)}
+  catch(err){toast(err.message);b.disabled=false}
+ }
+ if(e.target.dataset.result64)grade121(Number(e.target.dataset.result64))
+ if(e.target.dataset.save53)save53(e.target.dataset.save53);
+ if(e.target.id==='manage53')manage53()
+ if(e.target.id==='lab89')await lab89()
+});
+const scores121={base:'Första lagret',edge:'Kanter och konturer',top:'Ovansida'}
+const dims121={width:'Bredd',depth:'Djup',height:'Höjd'}
+function measures121(old,j,open){
+ const m=old?.measure121||{}
+ const pick=(k,label,options)=>'<label>'+label+'<select name="'+k+'"><option value="">Ej bedömt</option>'+options.map(v=>'<option '+(m[k]===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
+ return '<details '+(open?'open':'')+'><summary>Provprotokoll · 12.1</summary><p>Valfritt. 1 = tydliga fel, 3 = acceptabelt, 5 = jämnt utan synliga fel. Bedöm i samma ljus.</p><div class="fields">'+
+ Object.entries(scores121).map(([k,label])=>pick(k,label,[1,2,3,4,5])).join('')+pick('fit','Passform',['Passar','För trång','För lös','Passar inte'])+
+ '</div><p>Mät samma del när den svalnat. Skriv vilken del i anteckningen.</p><div class="fields">'+Object.entries(dims121).map(([k,label])=>'<label>'+label+', mm<input name="'+k+'" type="number" step="0.01" min="0.01" max="300" value="'+esc(m[k]??'')+'"></label>').join('')+
+ '<label>Första fellager<input name="fault" type="number" min="1" max="'+esc(j.layers)+'" value="'+esc(m.fault??'')+'"></label></div></details>'
+}
+function readMeasure121(form){
+ const obj={}
+ for(const k of [...Object.keys(scores121),...Object.keys(dims121),'fit','fault']){
+  const v=form.elements.namedItem(k).value
+  if(v!=='')obj[k]=k==='fit'?v:Number(v)
+ }
+ return obj
+}
+
+function grade121(id,back){
+  const r=data.history.find(x=>x.id===id);
+  const j=data.jobs.find(x=>x.filename===r?.file),old=data.printResults?.[id];
+  if(!j||!r?.outcome)return;
+  chooser('Bedöm utskriften','<form class="lab47" id="result64"><b>'+esc(r.name)+'</b><label>Fysiskt resultat<select required name="grade"><option value="">Välj resultat</option>'+['Godkänd','Delvis lyckad','Misslyckad'].map(x=>'<option '+(old?.grade===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'+measures121(old,j,!!back)+'<label>Vad fungerade eller behöver ändras nästa gång?<textarea name="note" maxlength="240">'+esc(old?.note||'')+'</textarea></label><label>Missade kameran något fel?<select name="missed"><option value="">Ej granskat</option><option value="yes" '+(old?.missed===true?'selected':'')+'>Ja</option><option value="no" '+(old?.missed===false?'selected':'')+'>Nej</option></select></label><label>'+(old?.photo?'Byt resultatfoto (valfritt)':'Resultatfoto (valfritt)')+'<input type="file" accept="image/*" name="photo"></label><small>Fotot sparas i privat historik. Omdömet visas vid identiska utskriftsbanor.</small><button class="prime">Spara omdöme</button></form>');
+  const form=el('result64');
+  if(back){
+   const cancel=document.createElement('button')
+   cancel.type='button';cancel.textContent='Tillbaka till jämförelsen';cancel.onclick=back;form.append(cancel)
+  }
+  form.onsubmit=async ev=>{
+   ev.preventDefault();
+   try{
+    const m=form.elements.missed.value;
+    form.querySelector('button').disabled=true;
+    await api('print-result',{id,job:j.job,measure121:readMeasure121(form),grade:form.elements.grade.value,note:form.elements.note.value,missed:m?m==='yes':null,photo:await photo45(form.elements.photo.files[0])});
+    await refresh()
+    if(form.isConnected&&choose43.open){if(back)back();else choose43.close()}
+   }catch(err){form.querySelector('button').disabled=false;labError(err)}
+  }
+
+}
+function view89(r){
+ const names={printing:'Utskrift pågår',paused:'Pausad',unknown:'Okänt läge'};
+ return '<article><b>Simulerat · '+esc(names[r.status]||r.status)+'</b>'+
+ r.issues.map(t=>'<p class="warn43">'+esc(t)+'</p>').join('')+
+ (r.doors.length?'<p>Frontlucka · '+esc(r.doors[0])+'<br>Topplucka · '+esc(r.doors[1])+'</p>':'')+
+ r.tools.map(t=>'<p>T'+t.id+' → M'+t.slot+' · '+(t.temp==null?'Okänd temperatur':fmt(t.temp)+' °C')+(t.active?' · <b>Aktiv</b>':'')+'</p>').join('')+
+ (r.objects.length?'<b>Objekt i testfilen</b>'+r.objects.map(o=>'<p>'+esc(o.name)+' · '+(o.excluded?'Överhoppat i testdata':o.current?'Aktivt':'Väntar')+'</p>').join(''):'')+
+ '<small>Styrning och överhoppning är avstängda i samtliga testfall.</small></article>'
+}
+// Offline comparison only. Field names from opencreator-fs 4630d5c, not device verification.
+function compare96(input){
+ if(!Array.isArray(input)||!input.length||input.length>100)throw Error('Välj en serie med 1–100 prov.')
+ const states=['standby','printing','paused','complete','cancelled','error']
+ const doors=['gcode_button frontDoor','gcode_button topDoor']
+ const tools=['extruder','extruder1','extruder2','extruder3']
+ let last=null,job=null,clock=-1
+ return input.map((row,i)=>{
+  if(!row||!Number.isSafeInteger(row.ms)||row.ms<0||row.ms<clock)throw Error('Kontrollera provens lokala tidsordning.')
+  clock=row.ms
+  const out={sample:i+1,state:'unknown',tool:null,front:null,top:null,change:null,missing:[],canControl:false,canSkip:false}
+  const msg=row.result,s=msg?.status,e=msg?.eventtime
+  if(row.disconnect===true){last=job=null;out.issue='Frånkopplad'}
+  else if(!Number.isSafeInteger(row.received)||row.received<0||clock<row.received||clock-row.received>5000)out.issue='Ingen färsk avläsning'
+  else if(!Number.isFinite(e)||e<0||last!=null&&e<=last)out.issue='Fryst eller försenat svar'
+  else{
+   last=e
+   if(s?.webhooks?.state!=='ready'||!states.includes(s?.print_stats?.state))out.issue='Status saknas eller Klipper ej redo'
+   else{
+    out.state=s.print_stats.state
+    const a=tools.indexOf(s.toolhead?.extruder)
+    out.tool=a<0?null:a
+    out.missing=tools.flatMap((k,j)=>Number.isFinite(s[k]?.temperature)?[]:[j])
+    ;[out.front,out.top]=doors.map(k=>s[k]?.state==='PRESSED'?'closed':s[k]?.state==='RELEASED'?'open':null)
+    const name=s.print_stats.filename
+    if(typeof name==='string'&&name.trim()){
+     out.change=job==null?null:job!==name
+     job=name
+    }else job=null
+   }
+  }
+  const truth=row.expected
+  const keys=['state','front','top','tool','change','missing']
+  out.diff=keys.filter(k=>truth&&Object.hasOwn(truth,k)&&JSON.stringify(truth[k])!==JSON.stringify(out[k]))
+  out.full=!!truth&&keys.every(k=>Object.hasOwn(truth,k))
+  return out
+ })
+}
+function demo96(){
+ const test=(ms,eventtime,tool,job,state='printing',front='PRESSED',top='PRESSED')=>{
+  const names=['extruder','extruder1','extruder2','extruder3']
+  return {ms,received:ms,result:{eventtime,status:{webhooks:{state:'ready'},print_stats:{state,filename:job},toolhead:{extruder:names[tool]},...Object.fromEntries(names.map(k=>[k,{temperature:25}])),['gcode_button frontDoor']:{state:front},['gcode_button topDoor']:{state:top}}}}
+ }
+ const rows=[test(0,1,0,'A'),test(100,2,1,'A','paused','RELEASED'),test(200,3,2,'A','error','PRESSED','RELEASED'),test(300,4,3,'B'),test(400,5,0,'B'),test(500,5,0,'B'),{ms:600,disconnect:true},test(700,1,3,'C'),{ms:6800,received:700}]
+ delete rows[4].result.status.extruder2
+ delete rows[4].result.status['gcode_button frontDoor']
+ return rows
+}
+function lab96(){
+ chooser('9.6 · Kompatibilitetsprov','<div class="lab47"><b>OpenCreator · fristående test</b><p>Simulerade prov med fältnamn från opencreator-fs 4630d5c. Kompatibilitet med verklig hårdvara är inte verifierad.</p><label>Välj avidentifierad JSON lokalt<input type="file" id="input96" accept=".json,application/json"></label><small>Filen stannar i webbläsaren. Verktyg och luckor styrs inte.</small><button id="demo96">Visa simulering</button><button id="example96">Visa exempel på filformat</button><pre hidden id="format96" style="white-space:pre-wrap"></pre><div id="rows96" role="status"></div></div>')
+ const host=el('rows96'),file=el('input96')
+ function draw(rows,local){
+  const values=compare96(rows)
+  const door=x=>x==='closed'?'stängd':x==='open'?'öppen':'okänd'
+  host.innerHTML='<h3>'+(local?'Lokal fil · ursprung ej verifierat':'Simulering')+'</h3>'+values.map(r=>'<p><b>#'+r.sample+' · '+esc(r.issue||r.state)+'</b>'+(r.issue?'':' · '+(r.tool==null?'okänt verktyg':'T'+r.tool+' → M'+(r.tool+1))+'<br>Front '+door(r.front)+' · topp '+door(r.top)+(r.change?' · bytt jobb':'')+(r.missing.length?'<br>Temperatur saknas · '+r.missing.map(i=>'T'+i).join(', '):''))+(local?'<br>'+esc(r.diff.length?'Avviker · '+r.diff.join(', '):r.full?'Matchar angivet facit':'Ofullständigt facit'):'')+'</p>').join('')
+ }
+ file.onchange=async()=>{
+  const f=file.files[0];if(!f)return
+  try{if(f.size>1000000)throw Error();const v=JSON.parse(await f.text());if(file.files[0]===f)draw(v,true)}
+  catch{host.textContent='Kontrollera JSON-formatet, högst 1 MB och 100 prov.'}
+ }
+ el('example96').onclick=()=>{const p=el('format96');p.hidden=!p.hidden;p.textContent=JSON.stringify([{...demo96()[0],expected:{state:'printing',tool:0,front:'closed',top:'closed',change:null,missing:[]}}],null,2)}
+ el('demo96').onclick=()=>{file.value='';draw(demo96(),false)}
+ draw(demo96(),false)
+}
+async function lab89(){
+ try{
+  const rows=await api('lab89');
+  chooser('8.9 · OpenCreator och Moonraker','<div class="lab47"><b>Endast simulerade data</b><p>Välj ett testfall. Skrivaren påverkas inte.</p><label>Testfall<select id="pick89">'+rows.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+'</option>').join('')+'</select></label><div id="output89" aria-live="polite"></div><small>Testgränsen är fem sekunder. Luckgivarnas namn och signaler är exempel. De behöver verifieras på riktig hårdvara.</small></div>');
+  const pick=el('pick89');pick.onchange=()=>el('output89').innerHTML=view89(rows[+pick.value]);pick.onchange()
+ }catch(err){toast(err.message)}
+}
+function single53(){
+ const sel=el('single53'),rows=matching53([el('spool').value]);
+ function choose(){
+  preset45();
+  const p=rows.find(p=>p.id===sel.value);
+  if(!p)return;
+  const s=p.settings;
+  el('quality').value=s.quality;el('strength').value=s.strength;
+  el('noz').value=s.rolls[0].temp;el('plate').value=s.bed;
+  el('noz').readOnly=el('plate').readOnly=true;
+  el('use45').textContent=p.name+' · '+s.rolls[0].flow+' × · '+s.rolls[0].speed+' mm³/s';
+ }
+ sel.innerHTML=options53(rows);sel.value=rows.find(p=>p.favorite)?.id||'';
+ sel.parentElement.hidden=!rows.length;sel.oninput=choose;choose()
+}
+
+
 function jobCard(r){
  const active=!r.outcome;
- const image=r.hasImages?pic('/creator5/frames/'+r.id+'/'+(r.frames-1)):'';
+ const image=r.archived55?pic('/creator5/final55/'+r.id):r.hasImages?pic('/creator5/frames/'+r.id+'/'+(r.frames-1)):'';
  const title=item(r.name,dt(r.start)+' · '+(r.outcome||'Pågår'),image);
- const material=r.manual?.name??r.tools?.map(t=>'M'+t.slotId+' '+t.name+' '+fmt(t.grams)+' g'+(t.cost!=null?' · '+money(t.cost):t.approxCost!=null?' · ≈ '+money(t.approxCost):'')).join(' · ')??data.rolls.find(s=>s.id===r.spool)?.name;
- const used=r.used==null?'Vikt saknas':fmt(r.used)+' g';
- const power=r.energy?.last?fixed(r.energy.kWh)+' kWh'+(r.energy.partial?' (delmätning)':r.energy.missingPrice?' (pris saknas)':''):'Elmätning saknas';
+ const material=r.manual?.name??r.tools?.map(t=>'M'+t.slotId+' '+t.name+' '+fmt(t.used??t.grams)+' g'+(t.cost!=null?' · '+money(t.cost):t.approxCost!=null?' · ≈ '+money(t.approxCost):'')).join(' · ')??data.rolls.find(s=>s.id===r.spool)?.name;
+ const used=r.used==null?(r.review61?'Vikt saknas · kontrollväg rullen':'Vikt saknas'):(r.debit61&&!r.manual?'Beräknat t.o.m. lager '+r.debit61.layer+' · ':'')+fmt(r.used)+' g';
+ const power=r.energy?.last?fixed(r.energy.kWh)+' kWh'+(r.energy.partial?' (delmätning)':r.energy.missingPrice?' (pris saknas)':r.energy.method62?' (elkostnad beräknad från effektkurvan)':''):'Elmätning saknas';
  const info=active?'<p>'+esc(summary(r))+'</p>':
  '<div class="row"><small>'+esc(used+' · '+power)+'</small><strong>'+(r.total==null?'Total saknas':'Totalt '+money(r.total))+'</strong></div>'+breakdown(r.cost,r.electricity)+
  '<small>'+esc(material??'Filament ej angivet')+(r.manual?' · Manuellt':'')+'</small>';
  const archived=data.jobs.find(j=>j.filename===r.file);
+ const assessed=data.printResults?.[r.id];
+ const verdict=active?'':'<p>'+esc(assessed?[assessed.grade,assessed.note].filter(Boolean).join(' · '):'Resultat ej bedömt')+'</p>'+(archived?'<button data-result64="'+r.id+'">Bedöm utskriften</button>':'');
  const reuse=archived&&!active?'<button data-review="'+archived.job+'">Granska och skriv ut igen</button>':'';
- const video=r.hasImages?'<button class="prime" data-movie="'+r.id+'">▶ Timelapse</button>':'';
- return '<article class="bill">'+title+info+(r.tower!=null?'<p>Rensningstorn ≈ '+fmt(r.tower)+' g · '+r.changes+' planerade byten</p>':'')+'<div class="actions">'+video+reuse+(active?'':'<button data-material="'+r.id+'">'+(r.cost==null?'Ange filament':'Ändra material')+'</button>')+'</div>'+
+ const video=(r.film55??r.hasImages)?'<button class="prime" data-movie="'+r.id+'">▶ Timelapse</button>':'';
+ return '<article class="bill">'+title+info+(r.start101?'<p>'+levelLabel122(r.start101)+' · '+(r.start101.firstMs?'Start till rapporterat lager 1 ≈ '+Math.round(r.start101.firstMs/1000)+' s':'Starttid saknas')+'</p>':'')+verdict+(active?'':quality87(r.id))+(r.tower!=null?'<p>Planerat rensningstorn ≈ '+fmt(r.tower)+' g · '+r.changes+' planerade byten</p>':'')+'<div class="actions">'+video+(!active&&r.frames?'<button data-trace94="'+r.id+'">Händelser</button>':'')+reuse+(archived&&r.outcome==='Klar'&&assessed?.grade==='Godkänd'&&!archived.probe&&!archived.tower52?'<button data-save53="'+archived.job+'">Spara profil</button>':'')+(active?'':'<button data-material="'+r.id+'">'+(r.cost==null?'Ange filament':'Ändra material')+'</button>')+'</div>'+
  (video?'<small>'+r.frames+' bilder'+(r.partial?' · del av jobbet':'')+'</small>':'')+'</article>';
 }
+function summary87(rows){
+ const count=fn=>rows.filter(fn).length,sum=k=>rows.reduce((n,r)=>n+r[k],0);
+ const assessed=count(r=>['Godkänd','Delvis lyckad','Misslyckad'].includes(r.grade));
+ return '<details><summary>8.7 · Kvalitet · '+assessed+' av '+rows.length+' bedömda</summary><p>'+count(r=>r.grade==='Godkänd')+' godkända · '+count(r=>r.grade==='Delvis lyckad')+' delvis lyckade · '+count(r=>r.grade==='Misslyckad')+' misslyckade</p><p>Varningsbilder · '+sum('errors')+' fel · '+sum('normal')+' normala · '+sum('pending')+' obedömda · '+sum('objects')+' med objektbedömning</p><p>Missade fel rapporterade i '+count(r=>r.missed===true)+' av '+count(r=>typeof r.missed==='boolean')+' kameragranskade jobb.</p><small>Bedöm resultatet efter utskrift. Märk enskilda varningsbilder under Notiser. Flera bilder kan gälla samma händelse.</small></details>'
+}
+function quality87(id){
+ const all=data.quality87||[],r=all.find(x=>x.id===id);
+ if(!r)return '';
+ const same=r.hash?all.filter(x=>x.hash===r.hash&&x.id!==id):[];
+ const profile=r.settings?all.filter(x=>x.settings===r.settings&&x.id!==id):[];
+ const compare=(title,rows)=>rows.length?'<p>'+title+' · '+rows.length+' andra körningar</p>'+summary87(rows):'';
+ return '<details><summary>8.7 · Kvalitet och kamera'+(r.photo?' · foto':'')+'</summary><small>'+esc(r.profile||'Saknar säker jobbkoppling')+(r.hash?' · banor '+esc(r.hash.slice(0,10)):'')+(r.settings?' · recept '+esc(r.settings.slice(0,10)):' · fullständigt recept saknas')+'</small><p>Varningsbilder · '+r.errors+' fel · '+r.normal+' normala · '+r.pending+' obedömda. '+(r.missed===true?'Missat fel rapporterat.':r.missed===false?'Inget missat fel rapporterat.':'Missade fel ej granskade.')+'</p>'+(r.photo?'<button data-photo87="'+id+'">Visa resultatfoto</button>':'')+compare('Identiska banor',same)+compare('Samma sparade recept',profile)+'</details>'
+}
 function historyView(x){
- const key=JSON.stringify([monthly,data.history,data.active,data.rolls]);
+ const key=JSON.stringify([monthly,data.quality87,data.printResults,data.history,data.active,data.rolls]);
  if(el('costEdit')||el('report')&&key===reportKey)return;
  reportKey=key;
  const rows=data.active?[data.active,...data.history]:data.history;
- x.innerHTML='<section id="report"><h2>Utskriftskostnader</h2><button id="stats46">Statistik och mätkurvor</button><div class="segments"><button data-report="jobs" aria-pressed="'+!monthly+'">Per utskrift</button><button data-report="month" aria-pressed="'+monthly+'">Per månad</button></div>'+
- (monthly?monthlyReport():'<p>'+data.stats.completed+' klara jobb · '+fmt(data.stats.used)+' g registrerat</p>'+rows.map(jobCard).join(''))+
+ x.innerHTML='<section id="report"><h2>Utskriftskostnader</h2>'+summary87(data.quality87||[])+'<button id="manage53">★ Sparade profiler</button><button id="stats46">Statistik och mätkurvor</button><div class="segments"><button data-report="jobs" aria-pressed="'+!monthly+'">Per utskrift</button><button data-report="month" aria-pressed="'+monthly+'">Per månad</button></div>'+
+ (monthly?monthlyReport():'<p>'+data.stats.completed+' maskinklara jobb · '+fmt(data.stats.used)+' g registrerat</p>'+rows.map(jobCard).join(''))+
  (!(monthly?data.history:rows).length?'<p>Inga jobb att visa ännu.</p>':'')+
  '<p>Material beräknas från vikt och rullpris om du inte anger det själv. Totalen avrundas efter summering.</p></section>';
 }
@@ -457,6 +761,7 @@ function editCost(button){
 }
 el('extra').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.trace94)timeline94(+b.dataset.trace94);
  if(b.dataset.movie)playMovie(b);
  if(b.dataset.material)editCost(b);
  if(b.dataset.report){
@@ -497,16 +802,63 @@ function setTab(t){
 }
 const qualities={fast:'Snabb · 0,24 mm',standard:'Standard · 0,20 mm',fine:'Fin · 0,16 mm',premium:'Premium · 0,10 mm'};
 const qualityOptions=Object.entries(qualities).map(([id,label])=>'<option value="'+id+'" '+(id==='standard'?'selected':'')+'>'+label+'</option>').join('');
-const qualityLabel=j=>qualities[j.quality]|| (j.layer_mm===0.2?qualities.standard:fmt(j.layer_mm)+' mm');
-function jobList(){return data.jobs.map(j=>{
+function contact58(j){
+ const c=j.contact58;
+ if(!c)return '';
+ const tip=c.risk?(c.brim?'Fästkant finns på plattan. Kontrollera respektive yta under 9.7.':'Liten eller smal kontaktyta. Överväg 5 mm fästkant och kontrollera första lagret.'):'Granska första lagret.';
+ return '<p class="'+(c.risk&&!c.brim?'warn43':'ok57')+'"><b>Grov plattkontakt ≈ '+fmt(c.area)+' mm²</b> · '+c.patches+(c.patches===1?' kontaktområde':' kontaktområden')+(c.partial?' · delvis beräknat':'')+'<br>'+tip+'</p>';
+}
+function objects57(j){return contact58(j)+skip57(j)}
+function skip57(j){
+ if(Number.isInteger(j.objects57)&&j.objects57>1)return '<p class="ok57"><b>'+j.objects57+' separata objekt</b><br>Objektmärkning kontrollerad. Vid fel, använd Exclude Objects på skrivaren om valet visas. Kontrollera vilken del som markeras.</p>';
+ return j.tools?'<p>Ingen verifierad möjlighet att hoppa över enskilda delar i den här filen.</p>':'';
+}
+const surfaces60={texture:'Texturerad framsida',fine:'Fin ovansida utan strykning',iron:'Struken ovansida'};
+function surface60(id){
+ return `<label>Ytfinish<select id="surface${id}"><option value="">Följ profilen</option>${Object.entries(surfaces60).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')}</select></label>
+ <small id="hint60${id}"></small><div id="iron60${id}" hidden><label>Strykning · gemensamt testvärde<select id="pair60${id}">${[10,20,30].flatMap(s=>[5,10,15,20].map(f=>'<option value="'+s+','+f+'" '+(s===20&&f===10?'selected':'')+'>'+s+' mm/s · '+f+' %</option>')).join('')}</select></label></div>`;
+}
+function read60(id){
+ const surface=el('surface'+id).value;
+ return {surface,iron:surface==='iron'?el('pair60'+id).value.split(',').map(Number):undefined}
+}
+function hint60(id){
+ const {surface}=read60(id);
+ el('iron60'+id).hidden=surface!=='iron';
+ el('hint60'+id).textContent=({texture:'Vänder hela modellen 180° runt Y. Välj bara för plan framsida uppåt. Kontrollera första lagret.',fine:'Högst 20 mm/s och 800 mm/s² på ovansidan. Ingen strykning.',iron:'Stryker plana ovansidor. Standardavstånd 0,15 mm. Prova på en liten yta först.'})[surface]||'';
+}
+const qualityLabel=j=>j.finish59?(surfaces60[j.finish59.surface]?surfaces60[j.finish59.surface]+' · ':'')+({quick:'Snabb · 0,24 mm',standard:j.recipe?.options103?.zone&&j.recipe.options103.zone!=='off'?'Variabel · 0,20 → 0,10 mm':'Standard · 0,20 mm',premium:'Premium · 0,10 mm',plus:'Premium Plus · 0,10 mm'})[j.finish59.mode]:qualities[j.quality]|| (j.layer_mm===0.2?qualities.standard:fmt(j.layer_mm)+' mm');
+let folder100='queue';
+function jobList(){
+ const names={queue:'Kö',later:'Sparade',removed:'Borttagna',history:'Historik'};
+ const group=j=>j.folder100||'queue';
+ const tabs='<div class="actions">'+Object.entries(names).map(([k,name])=>'<button data-folder100="'+k+'" aria-pressed="'+(k===folder100)+'" class="'+(k===folder100?'prime':'')+'">'+name+' ('+data.jobs.filter(j=>group(j)===k).length+')</button>').join('')+'</div>';
+ const help={queue:'Granska lager och pris före start. Inget startas automatiskt.',later:'Sparade jobb kan läggas tillbaka när du vill skriva ut.',removed:'Återställ till kön eller spara till senare. Filer och historik finns kvar.',history:'Tidigare utskrifter kan granskas och kopieras.'};
+ return tabs+'<p>'+help[folder100]+'</p>'+(data.jobs.filter(j=>group(j)===folder100).map(j=>{
  const ready=['Förberedd','Överförd'].includes(j.stage);
  const dimensions=j.size?'<small>'+j.size.map(fmt).join(' × ')+' mm</small>':'';
+ const move=(to,label)=>'<button data-move100="'+to+'" data-id="'+j.job+'" data-rev="'+j.rev100+'">'+label+'</button>';
+ const controls=ready||['Sparad','Borttagen'].includes(j.stage)?'<div class="actions">'+(ready?'':move('queue','Tillbaka till kön'))+(j.stage==='Sparad'?'':move('later','Spara till senare'))+(j.stage==='Borttagen'?'':move('removed','Ta bort'))+'</div>':'';
  const tools=ready?'<div class="actions"><button data-first="'+j.job+'">Flytta först</button><button data-copy="'+j.job+'">Kopiera ID</button></div>':'';
- return item(j.model,j.stage+' · '+qualityLabel(j)+' · '+j.time+' · '+fmt(j.grams)+' g · '+kr(j.cost),pic('/creator5/preview/'+j.job),'<small>'+esc(j.material)+(j.tuning?' · V'+j.tuning.version:'')+' · '+j.nozzle_C+' / '+j.bed_C+' °C · '+(j.support?'Med stöd':'Utan stöd')+'</small>'+dimensions+'<small>'+esc(j.job)+'</small>'+(ready&&j.placement===false?'<strong>Kontrollera rullplacering och diameter</strong>':'')+(ready&&!j.enough?'<strong>För lite filament på vald rulle</strong>':'')+tools+'<button data-review="'+j.job+'">Granska jobb</button>')
- }).join('')||'<p>Inga förberedda jobb.</p>'}
+ return item(j.model,j.stage+(j.pauseLayer?' · Paus vid '+fmt(j.pauseZ)+' mm':'')+' · '+qualityLabel(j)+' · '+j.time+' · '+fmt(j.grams)+' g · '+kr(j.cost),pic('/creator5/preview/'+j.job),'<small>'+esc(j.material)+(j.tuning?' · V'+j.tuning.version:'')+' · '+j.nozzle_C+' / '+j.bed_C+' °C · '+(j.support?'Med stöd':'Utan stöd')+'</small>'+objects57(j)+dimensions+'<small>'+esc(j.job)+'</small>'+(ready&&j.placement===false?'<strong>Kontrollera rullplacering och diameter</strong>':'')+(ready&&!j.enough?'<strong>För lite filament på vald rulle</strong>':'')+controls+tools+'<button data-review="'+j.job+'">Granska jobb</button>')
+ }).join('')||'<p>Här finns inga jobb.</p>')}
 el('extra').addEventListener('click',async e=>{
  const {first,copy}=e.target.dataset;
  try{
+ const b=e.target,{move100:to,folder100:folder,id,rev}=b.dataset;
+ if(b.id==='jump100'){el('jobs').scrollIntoView({block:'start'});return}
+ if(folder){folder100=folder;el('jobs').innerHTML=jobList();return}
+ if(to){
+  const j=data.jobs.find(x=>x.job===id);
+  if(!j||j.rev100!==Number(rev)){await refresh();el('jobs').innerHTML=jobList();return toast('Kön ändrades. Välj igen.')}
+  if(to==='removed'&&!confirm('Ta bort ”'+j.model+'” från listan? Du kan återställa jobbet under Borttagna. En fil som redan överförts finns kvar på skrivaren.'))return;
+  b.disabled=true;
+  try{
+   await api('queue100',{job:id,from:j.stage,to,rev:j.rev100});
+   toast(to==='later'?'Sparad till senare.':to==='queue'?'Tillbaka i kön.':'Flyttad till Borttagna.')
+   }finally{await refresh();if(el('jobs')){el('jobs').innerHTML=jobList();const head=document.querySelector('.center59');if(head)head.outerHTML=home59()}b.disabled=false}
+  return
+ }
  if(first){await api('priority',{job:first});await refresh();if(el('jobs'))el('jobs').innerHTML=jobList()}
  if(copy){await navigator.clipboard.writeText(copy);toast('Jobb-ID kopierat.')}
  }catch(err){toast(err.message)}
@@ -514,23 +866,904 @@ el('extra').addEventListener('click',async e=>{
 function show(){
  if(!data||viewer.open)return;
  const x=el('extra'),h=data.stats;
- const warning=!data.heartbeat||Date.now()-data.heartbeat>75000;
+ const warning=(!data.heartbeat||Date.now()-data.heartbeat>75000);
  const active=data.active;
  const low=data.rolls.find(r=>r.remaining<100);
  el('notices').hidden=!(warning||low);
  el('notices').textContent=warning?'Övervakningen svarar inte. Kontrollera servern.':low?'Lite kvar av '+low.name+' · '+fmt(low.remaining)+' g':'';
  if(tab==='home'){if(state)toolheads(state);power();draw();costLine();return}
  if(tab==='events'){
- x.innerHTML=vision47()+'<section><h2>Notiser till telefonen</h2><p>Efter en klar eller avbruten utskrift får du en separat notis när skrivaren har svalnat. Ingen automatisk avstängning sker.</p><p>På iPhone behöver du lägga till den här HTTPS-sidan på hemskärmen i Safari. Öppna sedan appen därifrån och tillåt notiser. Tailscale behövs för att visa bilder.</p><div class="actions"><button id="join" class="prime">Aktivera och testa</button><button id="leave">Stäng av här</button></div><p id="pushstatus"></p></section><section><h2>Händelser</h2><p>Den grundläggande bildkontrollen varnar också vid stora förändringar. Den är experimentell och stoppar aldrig skrivaren.</p>'+data.events.map(e=>item(e.title,dt(e.time)+' · '+e.body,e.frame?pic('/creator5/frames/'+e.frame):'')).join('')+'</section>';
- el('join').onclick=()=>toggle(true);el('leave').onclick=()=>toggle(false);if(!C5.demo)pushStatus()
+ x.innerHTML=vision47()+'<section><h2>Notiser till telefonen</h2><p>Efter en klar eller avbruten utskrift får du en separat notis när skrivaren har svalnat. Ingen automatisk avstängning sker.</p><p>På iPhone behöver du lägga till den här HTTPS-sidan på hemskärmen i Safari. Öppna sedan appen därifrån och tillåt notiser. Tailscale behövs för att visa bilder.</p><div class="actions"><button id="join" class="prime">Aktivera och testa</button><button id="leave">Stäng av här</button></div><p id="pushstatus"></p></section><section><h2>Händelser</h2><p>Kameran letar efter tecken på trassel, förskjutning och plast vid munstycket. En notis betyder att du behöver titta närmare.</p>'+data.events.map(e=>item(e.title,dt(e.time)+' · '+e.body,e.frame?pic('/creator5/frames/'+e.frame):'')).join('')+'</section>';
+ el('join').onclick=()=>toggle(true);el('leave').onclick=()=>toggle(false);pushStatus()
  }
  if(tab==='history')historyView(x);
  if(tab==='rolls')inventory(x);
  if(tab==='queue')studio44(x);
- if(C5.demo)C5.preview(x);
 }
 // Orthographic view of the exact positioned binary STL returned by the importer.
+function info54(r){
+ const row=data.care54?.[r.id]||{};
+ const limit=row.limit??Math.min(50,Math.floor(r.grams*.15));
+ return {...row,limit,low:r.remaining<=limit,rev:row.rev||0};
+}
+function careDialog54(r){
+ const c=info54(r),rows=data.prices54?.[r.id]||[];
+ const prices=rows.length?rows:r.price==null?[]:[r];
+ chooser(r.name,`<form id="care54" class="lab47"><p>${dot43(r)} ${stockInfo(r)}</p>
+ <div class="fields"><label>Öppnad<input type="date" name="opened" value="${c.opened||''}"></label>
+ <label>Senast torkad<input type="date" name="dried" value="${c.dried||''}"></label>
+ <label>Varna vid, g<input name="limit" type="number" min="0" max="${r.grams}" value="${c.limit}" required></label></div>
+ <label><input name="buy" type="checkbox" ${c.buy?'checked':''}> På inköpslistan</label>
+ <button class="prime">Spara</button><h3>Prishistorik</h3>${prices.slice().reverse().map(p=>'<p>'+(p.at?dt(p.at):'Ingående pris')+' · '+money(p.price)+' / '+fmt(p.grams)+' g · '+money(p.price*1000/p.grams)+'/kg</p>').join('')||'Pris saknas'}
+ <h3>Kalibrering</h3><p>${r.profile?fmt(r.profile.temp)+' °C · bädd '+fmt(r.profile.bed)+' °C · flöde '+fmt(r.profile.flow):'Ingen godkänd profil. Använd kalibreringsassistenten för att spara ett prov.'}</p>
+ <button type="button" id="qr54">Visa QR-etikett</button></form>`);
+ el('qr54').onclick=()=>card43(r);
+ const form=el('care54');
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const a=Object.fromEntries(new FormData(form));
+  try{
+   const row=await api('care54',{...a,id:r.id,rev:c.rev,buy:!!a.buy,limit:+a.limit});
+   (data.care54??={})[r.id]=row;
+   if(form.isConnected){choose43.close();inventory(el('extra'));toast('Rullkortet är sparat.')}
+  }catch(err){if(form.isConnected)choose43.querySelector('[role=status]').textContent=err.message}
+ };
+}
+function stock54(){
+ const buy=data.rolls.filter(r=>info54(r).buy),low=data.rolls.filter(r=>info54(r).low&&!info54(r).buy);
+ const rows=a=>a.map(r=>'<button class="pickRow43" data-care54="'+r.id+'">'+dot43(r)+'<span>'+esc(r.name)+'<small>'+fmt(r.remaining)+' g kvar · '+kr(r.price)+'</small></span></button>').join('');
+ return '<section><h2>Inköpslista · '+buy.length+'</h2>'+(rows(buy)||'<small>Lägg till rullar via Rullkort.</small>')+
+ (low.length?'<h3 class="warn43">Lågt saldo · '+low.length+'</h3>'+rows(low):'')+'</section>';
+}
+function same80(p,x,slots){
+ return p.time===x.time&&JSON.stringify(p.recipe)===JSON.stringify(x.recipe)&&JSON.stringify(p.ids)===JSON.stringify(x.ids)&&p.info.rolls.every((r,i)=>{
+  const live=mounted(r.id+1),old=slots[r.id];
+  return live&&old&&live.id===old.id&&live.color===old.color&&live.price===old.price&&live.remaining===old.remaining&&live.type==='PETG'&&sensed(r.id+1)==='PETG'&&r.grams===x.grams?.[i]&&live.remaining>=r.grams+reserve61(r.grams)
+ })
+}
+function title81(mode){
+ if(/^face[0-5]$/.test(mode))return ['−Z · original','+Z','−Y','+Y','−X','+X'][+mode[4]]+' mot plattan'
+ return {original:'Original utan stöd',support:'Original med automatiska stöd',auto:'Optimerat läge och stöd',pack:'Kompakt placering utan stöd'}[mode]||''
+}
+function fitView82(r,i){
+ const f=r.fit82;if(!f)return '';
+ const lead='<p><b>Del '+(i+1)+' · Lager och passning</b></p>';
+ const load=f.force?'Drag längs '+esc(f.force)+' · '+(f.across?'tvärs genom lagren, granska risken för skiktbrott':'i lagerplanet'):'Ingen dragriktning angiven';
+ const text=f.holes.map(h=>{
+ const plane={X:'YZ',Y:'XZ',Z:'XY'}[h.axis];
+ return '<p>'+(h.shape==='hex'?'Sexkant mellan flatsidor ':'Hål Ø ')+fmt(h.size)+' mm · '+esc(h.axis)+' · '+(h.vertical?'stående':'liggande, kontrollera stöd')+
+ '<br><small>Centrum '+plane+' · '+h.center.map(fmt).join(' / ')+' mm</small>'+
+ (h.gap!=null?'<br>Diameterspel '+esc(h.gap.toFixed(3).replace('.',','))+' mm · '+(h.within?'inom valt intervall':'utanför valt intervall'):'')+'</p>'
+ }).join('');
+ return lead+
+ '<p>'+load+'</p>'+(f.target!=null?'<small>Motdel Ø '+esc(f.target)+' mm · valt spel '+esc(f.low)+'–'+esc(f.high)+' mm</small>':'')+
+ (text||'<small>Inga säkert identifierade hål längs modellaxlarna.</small>')+
+ (f.target!=null&&!f.holes.some(h=>h.shape==='round')?'<p>Spelet kunde inte bedömas.</p>':'')+
+ (f.limited?'<p>Ofullständig hålanalys.</p>':'')
+}
+function inputs82(m){
+ return '<details><summary>8.2 · Dragriktning och passning</summary><label>Huvudsaklig dragriktning i originalfilen<select data-fit82="force">'+['','X','Y','Z'].map(v=>'<option value="'+v+'" '+(m.force===v?'selected':'')+'>'+(v||'Okänd')+'</option>').join('')+'</select></label>'+
+ '<small>Valfritt för Optimera byggplattan. Ange alla tre mått för att jämföra med runda hål. Spel avser skillnad i diameter, inte per sida.</small>'+
+ [['diameter','Motdel Ø'],['low','Minsta spel'],['high','Största spel']].map(([k,label])=>'<label>'+label+' i mm<input type="number" step="any" min="0" data-fit82="'+k+'" value="'+(m[k]??'')+'"></label>').join('')+'</details>'
+}
+function detail97(f){
+ if(!f)return ''
+ return '<details><summary>9.7 · Modell ≈ '+fmt(f.area)+' mm² · stöd '+fmt(f.support)+' mm² · fästkant '+fmt(f.brim)+' mm²</summary><p>Första lagret i 0,25 mm rutnät. Närhet till fästkant visar inte om plasten sitter fast. Sammanhängande ytor kan omfatta flera delar.</p>'+
+ (f.partial?'<p>Ofullständig analys. Kontrollera lagervyn.</p>':'')+f.patches.map((p,i)=>'<p>Yta '+(i+1)+' · X '+fmt(p.x)+' Y '+fmt(p.y)+' · '+fmt(p.area)+' mm²<br>'+fmt(p.width)+' × '+fmt(p.depth)+' mm · '+(p.brim?'kant intill':'ingen kant intill')+'</p>').join('')+'</details>'
+}
+function compare98(r){
+ if(!r.comparison98?.length)return ''
+ return '<details><summary>9.8 · '+r.comparison98.length+' orienteringar · '+(r.locked98?'låst läge':'jämför')+'</summary><small>Geometrisk prognos. Endast vald riktning skivas i detta förslag. Marginal är avståndet från tyngdpunktens projektion till fotens stödpolygon vid jämn densitet. Negativt innebär utanför. Stöd kan lämna märken på undersidan.</small>'+
+ r.comparison98.map(o=>'<p><b>'+esc(o.face)+(o.face===r.face?' · vald':'')+'</b> · '+fmt(o.height)+' mm hög<br>Fot '+fmt(o.foot)+' mm² · bredd '+fmt(o.width)+' mm · marginal '+fmt(o.margin)+' mm<br>Överhäng '+fmt(o.over)+' mm² · plana uppåtvända ytor '+fmt(o.top)+' mm²<br>'+o.sideholes+' liggande runda hål'+(o.across?' · last tvärs lagren':'')+'</p>').join('')+'</details>'
+}
+function summary81(x){
+ const p=x.plan81;if(!p)return '';
+ return '<h3>'+title81(p.mode)+'</h3><p>'+(p.generated?'Stöd finns i utskriftsbanorna':p.requested?'Skivaren skapade inga stöd':'Utan stöd')+'</p>'+
+ p.parts.map((r,i)=>'<small>Del '+(i+1)+' · '+(r.face==='−Z'?'originalsida':esc(r.face)+' mot plattan')+(r.turn?' · vriden 90°':'')+' · '+fmt(r.height)+' mm hög · fot '+fmt(r.foot)+' mm² · överhäng '+fmt(r.over)+' mm²'+(r.stable?'':' · kontrollera balansen')+'</small>').join('')+
+ (p.support100?.hits.length?'<p class="warn43">Stödbanor överlappar hål i projektionen · '+p.support100.hits.map(h=>(h.shape==='hex'?'sexkant ':'runt hål ')+fmt(h.size)+' mm').join(', ')+'. Kontrollera djup och åtkomst i lagervyn.</p>':'')+
+ (p.generated?'<small>Spår och klämspalter kräver manuell kontroll. En projektion kan även träffa stöd utanför hålet.</small>':'')+
+ p.parts.map(fitView82).join('')+p.parts.map(compare98).join('')+
+ (p.parts.some(r=>r.fit82)?'<small>Spel utgår från minsta bredd i modellens hålprofil. Samma profil kan förekomma flera gånger. Verifiera med provbit. Analysen beräknar inte bärförmåga.</small>':'')+
+ '<small>Beräknade ytor. Överhäng är en projektion av branta undersidor, inklusive möjliga broar.</small>'
+}
+function criteria100(z){
+ const a=z.info,p=z.plan81,f=a.foot97,parts=p.parts;
+ const fail=(a.similar||[]).some(h=>h.match==='Identiska banor'&&['Misslyckad','Delvis lyckad'].includes(h.grade));
+ const ok=(a.similar||[]).some(h=>h.match==='Identiska banor'&&h.grade==='Godkänd');
+ return [
+ ['tillåten riktning',Number(!!p.study100)],
+ ['fullständigare underlag',Number(!f||!!f.partial)+Number(!a.contact||!!a.contact.partial||!!p.support100?.partial||a.level==='Ofullständig')],
+ ['färre tidigare haverier med samma banor',Number(fail)],
+ ['bättre balans',parts.filter(r=>!r.stable).length],
+ ['mindre överhäng utan stöd',Number(!p.generated&&parts.some(r=>r.over>=.5))],
+ ['färre möjliga stöd i passytor',p.support100?.hits.length||0],
+ ['färre dragkrafter tvärs lagren',parts.filter(r=>r.fit82?.across).length],
+ ['färre liggande hål',parts.reduce((s,r)=>s+(r.sideholes||0),0)],
+ ['lägre risk',({'Hög':2,'Förhöjd':1,'Ofullständig':3}[a.level]||0)],
+ ['tidigare godkända banor',Number(!ok)],
+ ['större stabilitetsmarginal i förhållande till höjden',-Math.min(...parts.map(r=>Math.min(.25,(r.margin??Math.sqrt(r.foot)/4)/Math.max(.1,r.height))))],
+ ['mindre stöd mot plattan',Math.round(f?.support||0)],
+ ['kortare tid',seconds48(z.time)],['lägre materialåtgång',(a.rolls||[]).reduce((n,r)=>n+r.grams,0)]]
+}
+function reason100(top,next){
+ const a=criteria100(top),b=next&&criteria100(next),d=b&&a.findIndex((v,i)=>Math.abs(v[1]-b[i][1])>.0001);
+ return (a.slice(0,6).some(v=>v[1])||['Hög','Ofullständig'].includes(top.info.level)?'Granska före val':'Förslag')+' · '+title81(top.plan81.mode)+(next?(d<0?' · likvärdigt med nästa alternativ':' · '+a[d][0]+' jämfört med '+title81(next.plan81.mode)):' · enda verifierade läget')+'.'
+}
+function order81(x,y){
+ const a=criteria100(x).map(r=>r[1]),b=criteria100(y).map(r=>r[1]);
+ for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>.0001)return a[i]-b[i];
+ return 0
+}
+function rank80(a,goal){
+ const q=a.info,mode=a.mode;
+ const quality={quick:2,standard:1,premium:0,plus:0}[mode];
+ const risk={'Ofullständig':3,'Hög':2,'Förhöjd':1,'Inga särskilda risktecken':0}[q.level]??3;
+ const fit=q.similar.some(x=>x.grade==='Godkänd'&&x.match==='Identiska banor')?0:1;
+ const time=seconds48(a.time),mass=q.rolls.reduce((n,r)=>n+r.grams,0);
+ const criteria=goal==='fast'?[time,q.changes,mass]:goal==='fine'?[quality,q.changes,time]:[Math.abs(quality-1),q.changes,time,mass];
+ return [risk,q.serviceChecks.length,fit,...criteria,-q.profileCount,-Math.min(...q.rolls.map(r=>r.remaining))]
+}
+function order80(a,b,goal){
+ const x=rank80(a,goal),y=rank80(b,goal);
+ for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];
+ return 0
+}
+function modes80(mode,goal){
+ if(mode==='plus')return [mode];
+ const want={fine:'premium',fast:'quick',normal:'standard'}[goal];
+ return [...new Set([want,mode===want?(want==='standard'?'premium':'standard'):mode])]
+}
+function why80(best,other,goal){
+ const a=rank80(best,goal),b=rank80(other,goal),diff=a.findIndex((v,i)=>v!==b[i]);
+ const reasons=['lägre risk','färre servicepunkter','tidigare godkända banor',...(goal==='fast'?['kortare tid','färre verktygsbyten','mindre material']:['bättre matchning mot önskad lagerhöjd','färre verktygsbyten','kortare tid',...(goal==='normal'?['mindre material']:[])]),'fler exakta kalibreringar','större kvarvarande marginal'];
+ return '<p>'+(diff===-1?'De två första alternativen är likvärdiga.':'Första valet går före nästa på grund av '+reasons[diff]+'.')+'</p>'
+}
+function scenario88(s){
+ const a=s?.tower88;
+ if(!a)return '';
+ const g=n=>Number(n).toLocaleString(C5.locale,{maximumFractionDigits:3});
+ const sec=n=>fmt(n)+' s';
+ const title='8.8 · NoTower och avstrykare';
+ const guide='<small>Endast jämförelse. Originalfirmware och skivning behålls. OpenCreator kräver uppsamlare och rekommenderar avstrykare. Extra avtorkning kräver en kompatibel dyna bredvid uppsamlaren. OpenCreator utgår från X265-fästet. Kontrollera dynans höjd, fästet och frigången mot bakvägg och dockade huvuden på just din maskin. Montering är inte verifierad.</small><p>Jämför samma modell, rullar och profil. Kontrollera trådar, färgspill och första linjen efter byten. Spara foto och omdöme i Historik.</p>';
+ let body='';
+ if(!a.comparable)body='<p>'+(!s.changes&&!a.toolMoves?'Inga verktygsbyten under utskriften. NoTower ger ingen jämförelse här.':!a.grams?'Ingen separat tornmängd hittades.':'Osäkra materialvärden eller olika antal byten. Jämförelsen utgår.')+'</p>';
+ else {
+  const net=a.net===0?'Samma beräknade mängd':g(Math.abs(a.net))+' g '+(a.net>0?'mindre':'mer')+' med NoTower';
+  body='<p><b>'+net+'</b></p><p>Torn '+g(a.grams)+' g · uppsamlare '+g(a.bucket)+' g vid '+a.toolMoves+' byten × 0,05 g. Lika mycket material vid cirka '+g(a.threshold)+' g per byte.</p>';
+  if(a.seconds!=null){
+   const fan=a.toolMoves*2;
+   body+='<small>Extra avtorkning med standardinställning innebär även '+sec(fan)+' fläkttid för dessa byten.</small>';
+   const budget=(a.seconds-a.purgeSeconds)/a.toolMoves;
+   body+='<p>Tornets materialbanor ≈ '+sec(a.seconds)+' · enbart utmatning i uppsamlare ≈ '+sec(a.purgeSeconds)+' vid 10 mm³/s.</p><p>'+(budget>0?'Tidsutrymme för extra moment ≈ '+sec(budget)+' per byte.':'Enbart utmatningen tar minst lika lång tid i beräkningen.')+'</p>'
+  }
+  body+='<small>Oförändrat antal byten antas. Faktisk tid beror även på acceleration, temperatur, resor och avtorkning. Stöd och fästkant är oförändrade i kalkylen.</small>'
+ }
+ return '<details><summary>'+title+'</summary>'+body+guide+'</details>'
+}
+function spill83(s){
+ if(!s)return '';
+ const [model,tower,support,edge,unknown]=s.mass;
+ return '<p><b>8.3 · Planerat spill ≈ '+fmt(s.loss)+' g'+(s.total?' · '+fmt(100*s.loss/s.total)+' %':'')+'</b><br>Modell '+fmt(model)+' g · torn/rensning '+fmt(tower)+' g · stöd '+fmt(support)+' g · fästkant/kjol '+fmt(edge)+' g'+(unknown?' · övrigt '+fmt(unknown)+' g':'')+'</p><small>Procent av beräknade utskriftsbanor. Matning utanför banorna ingår inte.</small>'+s.warnings.map(w=>'<p class="warn43">'+esc(w)+'</p>').join('')+scenario88(s)
+}
+function choices84(current,available){
+ if(!available.length)return [];
+ if(available.length**current.length<=16)return current.reduce(a=>a.flatMap(v=>available.map(k=>[...v,k])),[[]]);
+ const same=available.map(k=>current.map(()=>k));
+ if(current.every(k=>available.includes(k))&&new Set(current).size>1)same.unshift(current);
+ return same
+}
+function map84(flex,k){return flex.map((i,j)=>'Del '+(i+1)+' → M'+(k[j]+1)).join(' · ')}
+function order84(a,b){
+ const score=x=>[...rank80(x,'normal').slice(0,2),x.info.changes,x.info.sim85?.loss??1e9,seconds48(x.time),x.info.rolls.reduce((n,r)=>n+r.grams,0)];
+ const x=score(a),y=score(b);
+ for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];
+ return 0
+}
+function card80(x,n){
+ const a=x.info,p=x.recipe.process,c=a.contact;
+ const heading=(x.values?esc(x.assignment)+' · ':'')+(x.plan81?title81(x.plan81.mode)+' · ':'')+{standard:'Standard · 0,20 mm',premium:'Premium · 0,10 mm',quick:'Snabb · 0,24 mm',plus:'Premium Plus · 0,10 mm'}[x.mode];
+ const estimated=a.cost==null?'Materialpris saknas':money(a.cost)+' material';
+ const body=describe120(x.recipe)+summary103(x)+(x.assignment?'<b>'+esc(x.assignment)+'</b>':'')+spill83(a.sim85)+detail97(a.foot97)+summary81(x)+'<p>'+esc(x.time)+' · '+fmt(a.rolls.reduce((s,r)=>s+r.grams,0))+' g · '+esc(estimated)+'</p><p>'+a.changes+' byten</p>'+
+ a.rolls.map((r,i)=>{const f=x.recipe.rolls[i];return '<p>M'+(r.id+1)+' · '+esc(r.name)+' · '+fmt(r.grams)+' g<br><small>'+fmt(r.remaining)+' g kvar · '+f.first+' → '+f.temp+' °C · flöde '+fmt(f.flow)+'</small></p>'}).join('')+
+ '<small>Bädd '+p.bed+' °C · yttervägg/topp '+p.outer+'/'+p.top+' mm/s · '+p.wallAccel+'/'+p.topAccel+' mm/s² · '+p.walls+' väggar · '+p.fill+' % · '+a.profileCount+' exakta provprofiler</small>'+
+ '<p>'+esc(x.size.map(fmt).join(' × '))+' mm · '+(c?c.patches+' kontaktytor · cirka '+c.area+' mm²':'Kontakt ej bedömd')+'</p>'+
+ '<b>'+esc(a.level)+'</b>'+[...a.issues,...a.serviceChecks].map(s=>'<p class="warn43">'+esc(s)+'</p>').join('')+
+ '<small>'+esc(a.travel||'')+'</small><p>'+ (a.similar.length?a.similar.map(h=>esc(h.match+' · '+h.name+' · '+h.grade+' · '+h.note)).join('<br>'):'Inga bedömda jobb med tydlig koppling.')+'</p>'+
+ (x.plan81?.study100?'<p class="warn43">Endast simulering · avviker från modellens anvisning.</p>':'<button data-pick80="'+n+'">Använd och skiva på nytt</button>');
+ return '<article>'+(n?'<details><summary>'+heading+' · '+esc(x.time)+' · '+a.rolls.map(r=>'M'+(r.id+1)).join('/')+' · '+esc(a.level)+'</summary>'+body+'</details>':'<b>'+heading+'</b>'+body)+'</article>'
+}
+const choices103={
+ top:['Ovansidans mönster',{monotonicline:'Monotona linjer',monotonic:'Monoton',concentric:'Koncentrisk',rectilinear:'Rätlinjig'}],
+ seam:['Söm',{aligned:'Samlad',back:'Baksida',nearest:'Närmaste',random:'Slumpmässig',scarf:'Avfasad yttersöm'}],
+ zone:['Lagerhöjd',{off:'Följ profilen',cap:'Övre fjärdedelen 0,10 mm',half:'Övre halvan 0,10 mm'}],
+ spacing:['Linjeavstånd vid manuell strykning',{'0.15':'0,15 mm','0.1':'0,10 mm','0.2':'0,20 mm'}],
+ pattern:['Fyllning',{gyroid:'Gyroid',cubic:'Kubisk',adaptivecubic:'Adaptiv kubisk',rectilinear:'Rätlinjig',grid:'Rutnät',honeycomb:'Bikaka',lightning:'Blixt',concentric:'Koncentrisk'}]
+}
+const nums103={walls:['Väggar',2,8],fill:['Fyllning %',0,100],shell:['Topplager',3,14],bottom:['Bottenlager',3,14]}
+function controls103(){
+ const select=k=>'<label>'+choices103[k][0]+'<select id="'+k+'103">'+Object.entries(choices103[k][1]).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select></label>'
+ return '<details id="controls103"><summary>Finishcenter och styrka · 10.3</summary><label><input type="checkbox" id="custom103"> Använd egna val</label><small>Ändringar aktiverar egna val. Avmarkera för att följa originalprofilen.</small><h3>Finishcenter</h3>'+['top','seam','zone','spacing'].map(select).join('')+
+ '<small>Variabel höjd kräver Standard och en enda solid minst 3 mm hög. Börjar på 0,20 mm. Välj Strykning under Ytfinish för eget linjeavstånd. Premium Plus behåller 0,15 mm.</small><h3>Styrka och vikt</h3><label>Utgångspunkt<select id="preset103"><option value="">Egna värden</option><option value="light">Lätt dekor</option><option value="daily">Vardag</option><option value="strong">Förstärkt</option><option value="heavy">Extra vikt</option></select></label>'+select('pattern')+
+ Object.entries(nums103).map(([k,[n,min,max]])=>'<label>'+n+'<input id="'+k+'103" type="number" step="1" min="'+min+'" max="'+max+'" placeholder="Följ profilen"></label>').join('')+
+ '<small>Fler väggar förstärker skalet. Tätare fyllning ökar normalt vikt och tid. Vid 100 % välj rätlinjig. Kontrollera tak över hålrum vid låg fyllning. Provbelasta funktionsdelar.</small></details>'
+}
+function bind103(reset){
+ const preset=el('preset103')
+ el('controls103').oninput=e=>{
+  if(e.target!==el('custom103'))el('custom103').checked=true
+  if(e.target===preset){
+   const values=({light:[2,10,4,4,'adaptivecubic'],daily:[3,20,5,5,'gyroid'],strong:[6,50,6,6,'gyroid'],heavy:[5,80,6,6,'cubic']})[preset.value]
+   if(values)[...Object.keys(nums103),'pattern'].forEach((k,i)=>el(k+'103').value=values[i])
+  }else if([...Object.keys(nums103),'pattern'].some(k=>e.target===el(k+'103')))preset.value=''
+  reset()
+ }
+}
+function read103(){
+ if(!el('custom103').checked)return
+ const o={}
+ for(const k of Object.keys(choices103))o[k]=el(k+'103').value
+ o.spacing=Number(o.spacing)
+ for(const k of Object.keys(nums103)){
+  const field=el(k+'103')
+  o[k]=field.validity.badInput||field.validity.rangeUnderflow?-1:field.value===''?(k==='fill'?null:0):field.value==='0'&&k!=='fill'?-1:Number(field.value)
+ }
+ return o
+}
+function summary103(j){
+ const o=j.recipe?.options103,p=j.recipe?.process
+ if(!o||!p)return ''
+ return '<p>'+esc([p.walls+' väggar',p.fill+' % '+choices103.pattern[1][o.pattern],p.shell+' topp / '+o.bottom+' botten',...['top','seam','zone'].map(k=>choices103[k][1][o[k]]),o.spacing?'Strykning '+fmt(o.spacing)+' mm':''].filter(Boolean).join(' · '))+'</p>'
+}
+function profiles104(){
+ const profile=(walls,fill,shell,pattern='gyroid',mode='standard',surface='')=>({mode,surface,options:{walls,fill,shell,bottom:shell,pattern,zone:'off',top:'monotonicline',seam:'back',spacing:.15}})
+ return {
+ yarn:{name:'Garnförvaring',material:'PETG för kroppen och separat halkskydd i silikon eller TPU.',build:'Ge botten bred anläggning. Lägg en fixerad stålbricka i ett förslutet bottenfack efter utskrift för låg tyngdpunkt. Räkna vikt och kostnad för insatsen separat.',finish:'Runda garnutloppet och håll söm och stöd borta från garnet. Välj en färg för kroppen.',check:'Prova ett nästan tomt nystan på slätt bord. Dra åt sidan och uppåt. Kontrollera glidning, tippning och att garnet löper fritt.',p:profile(4,25,5)},
+ marker:{name:'Stickmarkör',material:'PETG för en lätt, styv ring. För mjuk känsla kan du prova TPU separat. Jämför hur lätt garnet glider.',build:'Runda innerkanten. Lägg ringen plant och undvik stöd i hålet. Smala delar kan bli massiva oavsett fyllning.',finish:'Fin ovansida utan strykning. Välj kontrast mot garnet och gruppera samma färg per platta.',check:'Trä på rätt stickstorlek och dra tunt garn över sömmen från båda håll. Kontrollera att inget hakar fast.',p:profile(3,20,5,'gyroid','premium','fine')},
+ badge:{name:'Skylt eller nyckelring',material:'PETG för bruk och slitage. PLA är ett alternativ för detaljerad inomhusdekor.',build:'Lägg en plan sida mot plattan och förstärk öglan. Begränsa färgbyten till dekorlagren.',finish:'Fin ovansida med texten uppåt. För plattans struktur kan du manuellt välja texturerad framsida. Kontrollera vändningen och läsbarheten först.',check:'Granska att bokstäver och ögla finns i lagervyn. Prova öglan före användning.',p:profile(4,20,6,'gyroid','premium','fine')},
+ bracket:{name:'Fäste eller hållare',material:'PETG för en tålig funktionsdel.',build:'Rikta huvudlasten längs lagren när det går. Kontrollera första kontaktytan och stöd under utsprång. Använd en färg.',finish:'Håll söm och stöd borta från passytor. Lämna strykning avstängd.',check:'Prova passning och avsedd last. Fler väggar kan inte kompensera för ett fäste som lossnar från plattan.',p:profile(6,50,6)},
+ weight:{name:'Tung fot eller bordsställ',material:'PETG för en fristående bas. Använd denna profil på själva foten.',build:'Tät fyllning tillför vikt i hela delen. Jämför gram och tid med en lättare kropp och en separat låg insats.',finish:'Lägg den breda basen plant. Gör halkskyddet separat så att det kan bytas.',check:'Väg foten och testa stabiliteten med lasten monterad i yttersta läget.',p:profile(5,80,6,'cubic')},
+ draft:{name:'Passprov eller prototyp',material:'PETG om slutdelen ska göras i PETG. PLA kan passa för en enkel formstudie.',build:'Skriv bara ut området som ska passa. Behåll skala och orientering. Använd en färg.',finish:'Kontrollera hål och kanter i lagervyn. Undvik stöd på mätytor.',check:'Mät och provmontera. Gör ett nytt hållfasthetsprov med slutprofilen.',p:profile(2,10,4,'adaptivecubic')},
+ grip:{name:'Mjukt grepp eller halkfot',material:'TPU för en följsam del. Jämför med färdiga silikonfötter.',build:'Gör greppet som separat del med mekanisk infästning. Prova flera tjocklekar för önskad fjädring.',finish:'Lägg kontaktytan plant och undvik stöd där det är svårt att ta bort.',check:'Prova grepp på rätt underlag. Kontrollera materialets hårdhet och skrivarens matning. TPU kräver en egen verifierad profil.'}
+ }
+}
+function panel104(inline){
+ return '<label>Vad ska du göra?<select id="purpose104"><option value="">Välj användning</option>'+Object.entries(profiles104()).map(([k,v])=>'<option value="'+k+'">'+v.name+'</option>').join('')+'</select></label><div id="advice104" aria-live="polite"></div>'+
+ (inline?'<button type="button" id="apply104" hidden>Använd PETG-förslaget på hela plattan</button><small id="status104" role="status"></small>':'')
+}
+function bind104(reset,slots){
+ const list=profiles104(),pick=el('purpose104'),out=el('advice104'),apply=reset&&el('apply104')
+ function show(){
+  const item=list[pick.value],p=item?.p,o=p?.options
+  if(apply){apply.hidden=!p;el('status104').textContent=''}
+  if(!item){out.innerHTML='';return}
+  const stock=slots.map((r,i)=>r&&r.remaining>0?'M'+(i+1)+' · '+esc(r.name)+' · '+fmt(r.remaining)+' g'+(sensed(i+1)==='PETG'?'':' · kontrollera material'):'').filter(Boolean)
+  out.innerHTML='<article><h3>'+item.name+'</h3><p>'+item.material+'</p><p><b>Konstruktion</b> · '+item.build+'</p><p><b>Yta och färg</b> · '+item.finish+'</p><p><b>Prova</b> · '+item.check+'</p>'+
+   (p?'<b>Förslag för PETG</b><p>'+(p.mode==='premium'?'Premium 0,10 mm · Fin ovansida':'Standard 0,20 mm')+' · '+o.walls+' väggar · '+o.fill+' % '+choices103.pattern[1][o.pattern]+' · '+o.shell+' lager uppe och nere · monotona linjer · söm bak</p><small>Kopplad PETG vid öppning<br>'+(stock.join('<br>')||'Ingen rulle med positivt saldo')+'</small><p>'+(apply?'Ersätter kvalitet, ytfinish och styrka. Färg, munstycke och orienteringsval styr du själv. Tidigare texturvändning försvinner.':'Öppna Ny byggplatta och välj samma användning i Materialrådgivaren för att använda förslaget.')+'</p>':'<b>Endast materialråd. Byggplattan stöder PETG.</b>')+'</article>'
+ }
+ pick.onchange=show
+ if(apply)apply.onclick=()=>{
+  const p=list[pick.value]?.p
+  if(!p)return
+  el('quality59').value=p.mode
+  el('surface54').value=p.surface
+  hint60(54)
+  el('custom103').checked=true
+  el('preset103').value=''
+  for(const [k,v] of Object.entries(p.options))el(k+'103').value=String(v)
+  reset()
+  el('controls103').open=true
+  el('status104').textContent='Förslaget är inlagt. Granska orientering och provskiva för att kontrollera gram, tid och rullsaldo.'
+ }
+ show()
+}
+function open104(){
+ chooser('Materialrådgivaren · 10.4','<div class="lab47">'+panel104(false)+'</div>')
+ bind104(null,data.mounts.slots.map(id=>data.rolls.find(r=>r.id===id&&r.type==='PETG'&&Number(r.diameter?.replace(',','.'))===1.75)))
+}
+function inputs106(){
+ return {
+  count:['Antal produkter',1],min:['Minimivikt, g',0],rate:['Maskin, kr/h',10],
+  weight:['En metallvikt, g',77.91],price:['Metall, kr/st',21.25],
+  ten:['Från 10 st, kr/st',''],fifty:['Från 50 st, kr/st',''],
+  lid:['Viktlock, g',0],lidCost:['Lockfilament, kr',0],lidTime:['Lock, min',0],
+  glue:['Lim per produkt, kr',0],freight:['Metallfrakt per serie, kr',0],minutes:['Montage, min/st',0],labor:['Arbete, kr/h',0],common:['Gemensamt, kr/st',0]
+ }
+}
+function parse106(raw){
+ const c={}
+ for(const [k,v] of Object.entries(raw)){
+  const s=String(v).trim()
+  if(!s&&['ten','fifty'].includes(k))continue
+  if(!/^\d{1,6}([.,]\d{1,3})?$/.test(s))throw Error('Ange positiva tal eller noll i kostnadsfälten.')
+  c[k]=Number(s.replace(',','.'))
+ }
+ if(!(c.count>=1&&c.count<=10000&&Number.isInteger(c.count)&&c.weight>0))throw Error('Välj 1–10 000 hela produkter och en metallvikt större än noll.')
+ return c
+}
+function compare106(parts,c){
+ const lines=[]
+ for(const p of parts)for(const n of [0,1,2]){
+  const quantity=c.count*n
+  const unit=quantity>=50&&c.fifty!=null?c.fifty:quantity>=10&&c.ten!=null?c.ten:c.price
+  const grams=p.g+n*c.weight+(n?c.lid:0)
+  const sec=p.sec+(n?c.lidTime*60:0)
+  const machine=sec*c.rate/3600,metal=unit*n,extras=c.common+(n?c.glue+c.freight/c.count+c.minutes*c.labor/60:0)
+  const plastic=Number.isFinite(p.cost)?p.cost+(n?c.lidCost:0):null
+  const cost=plastic==null?null:plastic+machine+metal+extras
+  lines.push({...p,n,grams,sec,machine,metal,extras,plastic,cost,batch:cost==null?null:cost*c.count,ok:grams+1e-8>=c.min})
+ }
+ return lines.sort((a,b)=>Number(b.ok)-Number(a.ok)||(a.cost??Infinity)-(b.cost??Infinity)||a.grams-b.grams)
+}
+function costPanel106(){
+ const fields=Object.entries(inputs106()).map(([k,[name,v]])=>'<label>'+name+'<input type="text" inputmode="decimal" id="c106'+k+'" value="'+v+'"></label>').join('')
+ return '<details id="cost106"><summary>Seriekalkyl · filament eller metall</summary><p>'+
+ 'En hel platta räknas som en produkt. Ange priset för eventuella insatser separat. Kontrollera att ytterligare vikter får plats.'+
+ '</p><small>Jämför 0, 1 och 2 extra vikter. Med metall räknas ett lock och ett montage per produkt. Exempelpriser för M20, 21 × 60 × 4 mm. Kontrollera offerter och använd samma momsgrund. Tomma mängdpriser ger föregående pris. Antalet vikter i hela serien avgör prissteget.</small><div class="fields">'+fields+'</div><small>Fyll i egna kostnader för el, arbete, fötter och övrigt. Inga påslag för svinn. Endast en kalkyl, inga ändringar i modellen eller kön.</small><div id="sum106" aria-live="polite"></div></details>'
+}
+function bind106(rows,target){
+ const box=el('cost106')
+ if(!box)return
+ const out=el('sum106')
+ el('c106min').value=String(target)
+ function calculate(){
+  try{
+   const c=parse106(Object.fromEntries(Object.keys(inputs106()).map(k=>[k,el('c106'+k).value])))
+   const parts=rows.map(r=>({label:r.fill+' % · '+r.x.info.level,g:r.total,cost:r.x.info.cost,sec:seconds48(r.x.time)}))
+   const lines=compare106(parts,c)
+   const a=lines.find(r=>r.ok&&r.n===0&&r.cost!=null),b=lines.find(r=>r.ok&&r.n&&r.cost!=null)
+   const diff=a&&b?a.cost-b.cost:null
+   const headline=diff==null?'Ingen prisjämförelse mellan två lösningar över viktgränsen.':(Math.abs(diff)<.005?'Likvärdig styckkostnad':(diff>0?'Metall':'Enbart filament')+' kostar '+kr(Math.abs(diff))+' mindre per produkt · '+kr(Math.abs(diff)*c.count)+' per serie')
+   const winners=[0,1,2].map(n=>lines.find(r=>r.n===n&&r.ok&&r.cost!=null)).filter(Boolean)
+   out.innerHTML='<h3>'+headline+'</h3><small>Lägsta kända kostnad per alternativ som når minimivikten. Kontrollera utskriftsrisk och tyngdpunkt före val. Vikt av lim och fötter ingår bara om angiven som insats.</small>'+
+    winners.map(r=>'<article><b>'+r.n+(r.n===1?' vikt · ':' vikter · ')+esc(r.label)+' · '+fmt(r.grams)+' g</b><p>'+kr(r.cost)+'/st · '+kr(r.batch)+' för '+c.count+' st</p><small>Filament '+kr(r.plastic)+' · metall '+kr(r.metal)+' · maskin '+kr(r.machine)+' · övrigt '+kr(r.extras)+'<br>Serien kräver '+fmt(c.count*r.sec/3600)+' maskintimmar och '+c.count*r.n+' metallvikter.</small></article>').join('')+
+    '<details><summary>Alla alternativ · '+lines.length+'</summary><div style="overflow:auto"><table style="white-space:nowrap"><thead><tr><th>Fyllning</th><th>Vikter</th><th>Gram</th><th>Kr/st</th><th>Serie</th></tr></thead><tbody>'+lines.map(r=>'<tr><td>'+esc(r.label)+'</td><td>'+r.n+'</td><td>'+fmt(r.grams)+(r.ok?'':' · under mål')+'</td><td>'+kr(r.cost)+'</td><td>'+kr(r.batch)+'</td></tr>').join('')+'</tbody></table></div></details>'
+  }catch(e){out.textContent=e.message}
+ }
+ box.oninput=e=>{e.stopPropagation();calculate()}
+ calculate()
+}
+async function library110(ref={}){
+ chooser('Produktbibliotek · 11.1','<div id="library110" class="lab47">Hämtar produkter…</div>')
+ const box=el('library110')
+ try{
+  const {list,p}=await api('products110',{action:'view',...ref})
+  if(!box.isConnected)return
+  const job=l=>data.jobs.find(j=>j.job===l.job)
+  const latest=!list.some(v=>v.id===p.id&&v.rev>p.rev)
+  box.innerHTML='<label>Sök produkt<input id="search111" type="search" placeholder="Sök…"></label><label>Produkt och version<select id="choose110">'+list.map((v,i)=>'<option value="'+i+'" '+(v.id===p.id&&v.rev===p.rev?'selected':'')+'>'+esc(v.name)+' · v'+v.rev+'</option>').join('')+'</select></label><div class="actions"><button id="new110">Ny produkt</button>'+(latest?'<button id="edit110">Ny version</button>':'')+'</div><div id="detail110"></div>'
+  const options111=Array.from(el('choose110').options)
+  el('search111').oninput=e=>{
+   const words=e.target.value.toLowerCase().trim().replace('.',',').split(/\s+/)
+   const select=el('choose110')
+   const matches=options111.filter(opt=>words.every(w=>opt.text.toLowerCase().includes(w)))
+   const hint=new Option(matches.length?'Välj bland '+matches.length+' träffar':'Inga träffar','')
+   hint.disabled=true
+   select.replaceChildren(hint,...matches)
+   select.selectedIndex=0
+  }
+  el('choose110').onchange=e=>{const v=list[+e.target.value];library110({id:v.id,rev:v.rev})}
+  const detail=el('detail110')
+  function edit(base){
+   const keys={name:'Namn',note:'Profil och versionsnotering',supplies:'Material och tillbehör',assembly:'Montering',checks:'Kvalitetskontroller'}
+   detail.innerHTML=Object.entries(keys).map(([k,label])=>'<label>'+label+'<textarea id="v110'+k+'" rows="'+(k==='name'?1:4)+'" style="width:100%;font:inherit" maxlength="'+(k==='name'?50:1500)+'">'+esc(base?.[k])+'</textarea></label>').join('')+'<p>Välj skivade jobb. Första plattans förhandsbild visas på produktkortet.</p><div id="parts110"></div><button id="more110">Lägg till platta</button><button class="prime" id="store110">Spara som v'+((base?.rev||0)+1)+'</button><button id="back110">Avbryt</button><p id="err110"></p>'
+   const add=l=>{
+    const row=document.createElement('article')
+    row.innerHTML='<label>'+esc(l?.label||'Platta')+'<select><option value="">Välj jobb</option>'+data.jobs.filter(j=>j.folder100!=='removed').map(j=>'<option value="'+esc(j.job)+'" '+(l?.job===j.job?'selected':'')+'>'+esc(j.model)+' · '+esc(j.job.slice(-5))+'</option>').join('')+'</select></label><label>Satser per platta<input type="number" min="1" max="1000" value="'+(l?.units||1)+'"></label>'+('<button>Ta bort rad</button>')
+    if(row.querySelector('button'))row.querySelector('button').onclick=()=>row.remove()
+    el('parts110').append(row)
+   }
+   if(base?.lines.length)base.lines.forEach(add);else add()
+   el('more110').onclick=()=>add()
+   el('back110').onclick=()=>library110(ref)
+   el('store110').onclick=async()=>{
+    const a={action:'save',id:base?.id,rev:base?.rev,lines:[...el('parts110').children].map(r=>({job:r.querySelector('select').value,units:r.querySelector('input').valueAsNumber}))}
+    for(const k of Object.keys(keys))a[k]=el('v110'+k).value
+    box.inert=true
+    try{const saved=await api('products110',a);if(box.isConnected&&choose43.open)library110(saved)}
+    catch(e){if(box.isConnected)el('err110').textContent=e.message}
+    finally{box.inert=false}
+   }
+  }
+  el('new110').onclick=()=>edit()
+  if(!list.length){el('edit110').hidden=true;edit();return}
+  if(latest)el('edit110').onclick=()=>edit(p)
+  detail.innerHTML='<h3>'+esc(p.name)+' · v'+p.rev+'</h3><p>'+esc(p.note)+'</p>'+
+   '<details><summary>Material, montering och kvalitetskontroll</summary>'+[p.supplies,p.assembly,p.checks].map((s,i)=>'<b>'+['Tillbehör','Montering','Kontroll'][i]+'</b><p style="white-space:pre-line">'+esc(s)+'</p>').join('')+'</details>'+
+   (p.marker?'':'<div class="fields"><label>Antal produkter<input id="count110" type="number" min="1" max="10000" value="10"></label><label>Maskin kr/h<input id="rate110" type="number" value="10"></label><label>El kr/h<input id="power110" type="number" value="0"></label><label>Extra min/platta<input id="change110" type="number" value="10"></label><label>Övrigt kr/st inkl. tillbehör<input id="other110" type="number" value="0"></label></div><small>Ange kostnaden för metall, fötter, lim och arbete under övrigt. Inga priser hämtas från seriekalkylen.</small><div id="status110"></div><button class="prime" id="try110">Beräkna produktionsplan</button><div id="preview110"></div><div id="batch111"></div><div id="plates110"></div>')
+  const weights=()=>0
+  function draw(){
+   const lines=p.lines
+   el('status110').textContent=lines.length+' plattor i receptet · '+lines.filter(l=>l.approved).length+' med godkänd utskrift i historiken. Kontrollera monterad produkt separat.'
+   el('try110').disabled=lines.some(l=>l.missing||!job(l))
+   el('plates110').innerHTML=lines.map(l=>{
+    const j=job(l)
+    if(!j||l.missing)return '<p>Jobb saknas eller är borttaget. Återställ eller skapa ny version.</p>'
+    return '<article><b>'+esc(l.label||j.model)+'</b><img style="display:block;width:100%;max-height:145px;object-fit:contain" loading="lazy" src="/creator5/preview/'+j.job+'" alt="Skivad platta"><small>'+esc(j.model)+' · '+esc(j.job.slice(-5))+' · '+l.units+' satser</small><p>'+esc(j.time)+' · '+fmt(j.grams)+' g · '+esc(j.material)+'<br>'+fmt(j.layer_mm)+' mm · '+esc(j.nozzle_C)+' °C · bädd '+esc(j.bed_C)+' °C</p>'+summary103(j)+'<p>'+esc(l.grade)+' · '+esc(l.comment)+'</p><button data-plate110="'+j.job+'">Granska jobb</button></article>'
+   }).join('')
+   for(const b of detail.querySelectorAll('[data-plate110]'))b.onclick=()=>review44(b.dataset.plate110)
+  }
+  draw()
+  detail.oninput=()=>{if(el('preview110'))el('preview110').innerHTML=''}
+  el('try110').onclick=async()=>{
+   const a={action:'preview',product110:p.id,version110:p.rev,weights:weights(),start:Date.now()}
+   for(const k of ['count','change','rate','other','power'])a[k]=el(k+'110').valueAsNumber
+   const dest=el('preview110')
+   box.inert=true
+   try{
+    const x=await api('production109',a)
+    if(!box.isConnected)return
+    dest.innerHTML=result109(x)+'<button class="prime" id="save110">Spara serie utan utskriftsstart</button>'
+    el('save110').onclick=async e=>{
+     e.target.disabled=true
+     try{const y=await api('production109',{...a,action:'create'});if(box.isConnected&&choose43.open)production109(y.p.id)}
+     catch(err){dest.textContent=err.message}
+    }
+   }catch(err){dest.textContent=err.message}
+   finally{box.inert=false}
+  }
+ }catch(e){box.textContent=e.message}
+}
+function result109({report:r,p,active}){
+ const hours=s=>s==null?'Tid saknas':fmt(s/3600)+' h'
+ const mass=g=>g==null?'Vikt saknas':fmt(g)+' g'
+ const end=r.finish?new Date(r.finish).toLocaleString(C5.locale,{dateStyle:'medium',timeStyle:'short'}):'Alla satser klara'
+ const risk=r.runs.some(x=>x.partial)
+ const quote=r.materials.every(v=>Number.isFinite(v.price))?r.materials.reduce((n,v)=>n+v.price,0):null
+ return '<article><h3>'+esc(p.name)+' · '+r.done+' av '+p.count+' klara</h3><b>'+r.left+' av '+r.plates+' plattor återstår</b><p>Beräknat klart · '+esc(end)+'</p><small>Sammanhängande körning från tidigast nu, med '+fmt(p.change)+' min extra per platta. Andra jobb, nattuppehåll och framtida omtryck ingår inte.</small>'+
+ (active?'<p class="warn43">En utskrift pågår. Tid och saldo kan ändras när den är bokförd.</p>':'')+
+ '<p>Skivartid '+hours(r.planned)+' · kvar '+hours(r.remaining)+'<br>Planerat filament '+kr(r.filament)+' · maskin '+kr(r.planned*p.rate/3600)+' · el '+kr(r.planned*p.power/3600)+' · övrigt '+kr(p.other*p.count)+'</p><b>Plan '+kr(r.expected)+' · '+kr(r.expected==null?null:r.expected/p.count)+'/st</b>'+
+ r.lines.map(l=>'<p>'+esc(l.name)+' · '+l.units+' satser/platta<br>'+l.plates+' planerade · '+l.left+' kvar · '+l.good+' godkända satser · '+l.rejected+' kasserade eller uteblivna</p>').join('')+'</article>'+
+ '<article><h3>Material och inköp</h3><small>Hela serien / återstående åtgång. Saldo per kopplad rulle, utan avdrag för andra planer. Största plattan räknas först, med startmarginal per rulle. Kontrollera andra rullar i lager före köp.</small>'+
+ r.materials.map(v=>'<p><b>'+esc(v.name)+'</b> · '+mass(v.grams)+' / '+mass(v.left)+'<br>Saldo '+mass(v.stock)+' · marginal '+mass(v.reserve)+'<br>'+(v.stock==null?'Okänt saldo':!v.fit?'Plattan kräver större rulle':v.buy?'Köp uppskattningsvis '+v.buy+' rullar · '+kr(v.price)+' · underskott minst '+mass(v.gap):'Saldot räcker')+'</p>').join('')+
+ '<b>Inköpsbudget '+kr(quote)+'</b><small> Kostnaden för hela rullar läggs inte ovanpå filamentförbrukningen.</small></article>'+
+ '<article><h3>Efterkalkyl · '+r.runs.length+' försök</h3><p>Registrerad tid '+hours(r.secondsUsed)+' · '+mass(r.used)+'<br>Filament '+kr(r.cost)+' · el '+kr(r.power)+' · maskin '+kr(r.secondsUsed==null?null:r.secondsUsed*p.rate/3600)+'<br>Övrigt enligt schablon '+kr(p.other*r.done)+'</p>'+
+ '<b>Hittills '+kr(r.actual)+'</b><p>'+(r.done===p.count?'Per produkt '+kr(r.actual==null?null:r.actual/p.count):'Styckkostnad visas när serien är klar.')+'</p>'+
+ '<small>Avvikelse mot skivarkalkylen för samma försök '+kr(r.variance)+'. Kassation ingår i utfallet. Övrigt räknas på kompletta produkter. Tid enligt skrivaren. Saknade mätvärden lämnas öppna.</small>'+
+ (risk?'<p class="warn43">Delvis eller uppskattat underlag i historiken.</p>':'')+'</article>'
+}
+async function production109(selected=''){
+ chooser('Produktion · 10.7–10.9','<div id="prod109" class="lab47"><p>Hämtar serier…</p></div>')
+ const box=el('prod109')
+ const open=()=>box.isConnected&&choose43.open
+ const date=new Date()
+ const field=(k,title,v,type='text')=>'<label>'+title+'<input id="p109'+k+'" type="'+type+'" '+(type==='text'&&k!=='name'?'inputmode="decimal"':'')+' value="'+esc(v)+'"></label>'
+ const items=data.jobs.filter(j=>j.folder100!=='removed')
+ const setup=()=>'<h3>Ny serie</h3>'+field('name','Produktnamn','Min serie')+'<div class="fields">'+field('count','Antal produkter',1)+field('start','Tidigaste start',new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16),'datetime-local')+field('change','Extra min/platta',10)+field('rate','Maskin kr/h utan el',10)+field('power','Planerad el kr/h',0)+field('other','Övrigt kr/produkt',0)+'</div><small>Övrigt kan omfatta metall, lim och arbete. Använd samma momsgrund. Varje vald platta ska bidra till varje produkt. Ange hur många produkter en platta ger delar till.</small>'+
+ '<div id="parts109"></div><button id="add109">Lägg till platta</button><button id="try109">Beräkna utan att spara</button><button class="prime" id="save109">Spara serie</button>'
+ function add(){
+  const row=document.createElement('article')
+  row.innerHTML='<label>Skivat jobb<select><option value="">Välj jobb</option>'+items.map((j,i)=>'<option value="'+i+'">'+esc(j.model)+' · '+esc(j.time)+' · '+esc(j.stage)+' · '+esc(j.job.slice(-5))+'</option>').join('')+'</select></label><label>Satser per platta<input type="number" min="1" max="1000" value="1"></label><button>Ta bort rad</button>'
+  row.querySelector('button').onclick=()=>{row.remove();el('output109').innerHTML=''}
+  el('parts109').append(row)
+ }
+ function read(action){
+  const value=k=>el('p109'+k).value.trim()
+  const num=k=>value(k)?Number(value(k).replace(',','.')):null
+  return {action,name:value('name'),start:Date.parse(value('start')),count:num('count'),change:num('change'),rate:num('rate'),power:num('power'),other:num('other'),lines:[...el('parts109').children].map(r=>({job:items[r.querySelector('select').value]?.job,units:r.querySelector('input').valueAsNumber}))}
+ }
+ async function load(a){
+  if(box.inert)return
+  box.inert=true
+  try{
+   const x=await api('production109',a)
+   if(!open())return
+   if(a.action==='preview'){
+    el('error109').textContent=''
+    el('output109').innerHTML=result109(x)
+    el('output109').scrollIntoView({block:'start'});return
+   }
+   const {p,report:r,available}=x
+   box.innerHTML='<label>Gemensamma serier<select id="choose109"><option value="">Ny serie</option>'+x.list.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===p?.id?'selected':'')+'>'+esc(l.name)+' · '+l.count+' st</option>').join('')+'</select></label><small>Planeringen påverkar inte utskriftskön, rullsaldot eller skrivaren.</small><div id="form109">'+(p?'':setup())+'</div><p role="status" id="error109"></p><div id="output109">'+(p?result109(x):'')+'</div><div id="runs109"></div>'
+   el('choose109').onchange=e=>load({action:'view',id:e.target.value})
+   if(!p){
+    add()
+    el('form109').oninput=()=>{el('output109').innerHTML=''}
+    el('add109').onclick=()=>{add();el('output109').innerHTML=''}
+    el('try109').onclick=()=>load(read('preview'))
+    el('save109').onclick=()=>load(read('create'))
+   }else{
+    const reload={action:'view',id:p.id}
+    el('runs109').innerHTML='<button id="reload109">Uppdatera saldo och historik</button><h3>Koppla utskriftsförsök</h3><small>Välj rätt tillfälle och ange antal användbara satser. Ange 0 vid helt misslyckad körning. Varje försök räknas bara en gång.</small>'+
+     (available.length?'<label>Matchande historik<select id="match109"><option value="">Välj utskrift</option>'+available.map((v,i)=>'<option value="'+i+'">'+esc(dt(v.start))+' · '+esc(v.name)+' · '+esc(v.outcome)+' → '+esc(v.label)+' (max '+v.units+')</option>').join('')+'</select></label>'+field('good','Godkända satser','')+'<button id="link109">Bokför i serien</button>':'<p>Inga fler matchande utskrifter i historiken.</p>')+
+     r.runs.map((v,i)=>'<article>'+esc(dt(v.start))+' · '+esc(v.name)+' · '+esc(v.outcome)+'<br>'+v.good+' godkända · filament '+kr(v.cost)+' · el '+kr(v.electricity)+'<button data-undo109="'+i+'">Ångra koppling</button></article>').join('')
+    el('reload109').onclick=()=>load(reload)
+    if(available.length)el('link109').onclick=()=>{
+     const v=available[el('match109').value],n=el('p109good').value.trim()
+     if(!v||!/^\d+$/.test(n)||Number(n)>v.units)return toast('Välj utskrift och ange 0 till antalet satser på plattan.')
+     load({action:'assign',id:p.id,rev:p.rev,run:v.id,job:v.job,good:Number(n)})
+    }
+    for(const b of box.querySelectorAll('[data-undo109]'))b.onclick=()=>load({action:'undo',id:p.id,rev:p.rev,run:r.runs[+b.dataset.undo109].id})
+   }
+  }catch(e){if(open()){const status=el('error109')||box;status.textContent=e.message;status.scrollIntoView({block:'center'})}}
+  finally{box.inert=false}
+ }
+ await load({action:'view',id:selected})
+}
+function panel105(){
+ return '<details><summary>Viktoptimering · 10.5</summary><p>Ange önskad totalvikt för alla delar på plattan tillsammans. Jämför upp till sju fyllningsgrader med samma väggar, mönster och ytval.</p><div class="fields"><label>Målvikt, g<input type="text" inputmode="decimal" id="target105" placeholder="350"></label><label>Insatser, g<input type="text" inputmode="decimal" id="fixed105" placeholder="0"></label></div><small>Insatser är vikten av redan planerade delar som skruvar eller bottenvikt. Extra ballast ingår inte. Jämför efter val av orientering. Granska stöd, styrka och passning separat.</small><button type="button" id="compare105">Provskiva för målvikt</button></details>'
+}
+function goals105(target,fixed){
+ const parse=s=>/^\d{1,5}([.,]\d{1,2})?$/.test(s.trim())?Number(s.trim().replace(',','.')):NaN
+ const goal=parse(target),extra=parse(fixed.trim()||'0')
+ if(!(goal>extra&&extra>=0))throw Error('Ange ett positivt mål större än insatserna, med högst två decimaler.')
+ return {goal,extra}
+}
+function score105(x,g){
+ const s=x?.info?.sim85,model=s?.mass?.[0]
+ if(!Number.isFinite(model)||model<=0||s.mass[4]>.01||s.warnings.length||!seconds48(x.time))return null
+ const grams=x.info.rolls.reduce((sum,r)=>sum+r.grams,0)
+ if(!Number.isFinite(grams)||Math.abs(grams-s.total)>Math.max(.15,.03*grams))return null
+ const total=model+g.extra,delta=Math.round((total-g.goal)*1000)/1000
+ return {x,model,total,grams,delta,fill:x.recipe.process.fill}
+}
+function refine105(rows,seen){
+ const sorted=[...rows].sort((a,b)=>a.fill-b.fill)
+ for(let i=1;i<sorted.length;i++){
+  const a=sorted[i-1],b=sorted[i]
+  if(a.delta*b.delta>=0)continue
+  const p=Math.round(a.fill-a.delta*(b.fill-a.fill)/(b.delta-a.delta))
+  for(const n of [p,Math.round((a.fill+b.fill)/2)])if(!seen.has(n)&&n>a.fill&&n<b.fill)return n
+ }
+}
+function order105(a,b){
+ const ra=rank80(a.x,'normal'),rb=rank80(b.x,'normal')
+ return ra[0]-rb[0]||ra[1]-rb[1]||Math.abs(a.delta)-Math.abs(b.delta)||seconds48(a.x.time)-seconds48(b.x.time)
+}
+function result105(r,i){
+ const {x,total,model,delta,grams,fill}=r,a=x.info
+ return '<article><h3>'+fill+' % · ≈ '+fmt(total)+' g</h3><b>'+(delta<0?'Saknas ≈ '+fmt(-delta)+' g · möjlig extra ballast':delta>0?'Över målet ≈ '+fmt(delta)+' g':'Beräknat på målet')+'</b><p>Modell '+fmt(model)+' g · insatser '+fmt(total-model)+' g<br>Filament '+fmt(grams)+' g · '+kr(a.cost)+' · '+esc(x.time)+'</p>'+summary103(x)+'<p>Risk · '+esc(a.level)+'</p>'+[...a.serviceChecks,...a.issues].map(v=>'<p class="warn43">'+esc(v)+'</p>').join('')+'<button type="button" data-weight105="'+i+'">Skiva med '+fill+' %</button></article>'
+}
+const inputs120={
+ 'Första lager':{initial_layer_speed:'Kontur mm/s',initial_layer_infill_speed:'Fyllning mm/s',initial_layer_acceleration:'Acceleration mm/s²'},
+ 'Ytfinish · övre gränser':{outer:'Yttervägg mm/s',top:'Topp mm/s',small:'Små konturer mm/s',wallAccel:'Yttervägg mm/s²',topAccel:'Topp mm/s²'},
+ 'Rörelse och broar':{travel_speed:'Förflyttning mm/s',travel_acceleration:'Förflyttning mm/s²',inner_wall_speed:'Innervägg mm/s',inner_wall_acceleration:'Innervägg mm/s²',bridge_speed:'Bro mm/s'},
+ 'Retraktion · gemensamt för alla huvuden':{retraction_length:'Längd mm',retraction_speed:'Hastighet mm/s',z_hop:'Z-lyft mm'},
+ 'Stöd · vid stödjämförelse':{support_object_xy_distance:'XY-gap mm',support_top_z_distance:'Övre Z-gap mm',support_interface_top_layers:'Lager i stödtak',support_interface_spacing:'Avstånd i stödtak mm'}
+}
+function fields120(){
+ return '<details id="tune120"><summary>Utskriftsteknik · 12.0</summary><p>Tomma fält följer profilen. Ytgränser kan bara sänka värden. Alla förslag kräver fysisk kontroll.</p>'+
+ '<label>Förslag<select id="preset120"><option value="">Följ vald profil</option><option value="soft">Mjukare ytacceleration</option><option value="travel">Lugnare förflyttningar</option><option value="fine">Fina synliga ytor</option><option value="texture">Text på PEI · för redan vänd modell</option></select></label>'+
+ Object.entries(inputs120).map(([group,fields])=>'<details><summary>'+group+'</summary><div class="fields">'+Object.entries(fields).map(([k,label])=>'<label>'+label+'<input type="number" step="any" data-tech120="'+k+'" placeholder="Profil"></label>').join('')+'</div></details>').join('')+
+ '<label>Vid vald strykning<select data-tech120="ironHighest"><option value="">Alla ovansidor</option><option value="1">Bara högsta ovansidan</option></select></label><label>Torn vid flera färger<select data-tech120="prime_tower_width"><option value="">Följ profilen</option><option value="36">36 mm</option><option value="55">55 mm</option></select></label>'+
+ '<small>Stödvärden används vid jämförelse med stöd. Välj ytbehandling, söm, fyllning och variabel höjd i Finishcenter. Temperatur, kylning och flöde hämtas från valda rullprofiler. Torn och startkontroller behålls.</small><p id="chosen120"></p>'+
+ '<button id="ab120">A/B · profil mot teknikval</button><button id="support120">A/B · med och utan stöd</button><button id="tower120">A/B · rensningstorn 36 och 55 mm</button></details>'
+}
+function describe120(r){
+ if(!r)return ''
+ const p=r.process
+ return '<details><summary>Teknikval · '+p.outer+' / '+p.top+' mm/s · '+p.wallAccel+' / '+p.topAccel+' mm/s²</summary><small>Yttervägg / ovansida. Bädd '+p.bed+' °C. Skivningsvärden.</small>'+
+ r.rolls.map((t,i)=>'<p>Rulle '+(i+1)+' · '+t.first+' → '+t.temp+' °C · flöde '+t.flow+' · högst '+t.speed+' mm³/s · fläkt '+t.fan+' %'+(t.bridgeFan!=null?' · överhäng '+t.bridgeFan+' %':'')+(t.fanOff!=null?' · start utan fläkt '+t.fanOff+' lager':'')+'</p>').join('')+
+ Object.entries({...r.extra,...r.motion120}).map(([k,v])=>'<small>'+esc(k)+' · '+esc(String(v))+'</small><br>').join('')+(r.ironHighest?'Endast högsta yta · ':'')+(r.tower120?'Torn '+r.tower120+' mm':'')+'</details>'
+}
+function bench54(initial=[],batch=null){
+ const revision59=data.center59.rev;
+ const rev=data.mounts.revision,slots=data.mounts.slots.map(id=>data.rolls.find(r=>r.id===id&&r.type==='PETG'&&Number(r.diameter?.replace(',','.'))===1.75));
+ const first=batch?slots.findIndex(r=>r&&r.id===batch.j.spool):slots.findIndex(Boolean);
+ if(batch&&first<0)return toast('Koppla rätt rulle först · '+batch.j.material);
+ if(first<0)return toast('Koppla PETG 1,75 mm till ett munstycke under Filament.');
+ chooser('Byggplatta · 12.0',`<div id="bench54" class="lab47">
+ <label>Jobbnamn<input id="name54" maxlength="64" value="Min byggplatta"></label>
+ <label class="file44">Lägg till STL eller 3MF<input id="files54" type="file" multiple accept=".stl,.3mf"></label>
+ <small>En färg per fil. För färdiga flerfärgsprojekt, välj Flerfärg. Standard 0,20 mm · 4 väggar · 30 % · utan stöd.</small>
+ <div id="items54"></div><button id="compare71">Provskiva valfri färg på laddade PETG-rullar</button><small>8.4 · Markera en eller flera delar. Övriga behåller sina färger. Granska förslaget före ny skivning.</small><button id="auto54">Placera automatiskt</button>
+ <small>Minst 6 mm mellan delar. X och Y i mm från gruppens nedre vänstra hörn. Gruppen centreras vid skivning. Max 136 × 244 mm med rensningstorn eller 244 × 244 mm med en färg.</small>
+ <details><summary>Materialrådgivaren · 10.4</summary>${panel104(true)}</details>
+ <label>Kvalitet<select id="quality59"><option value="quick">Snabb · 0,24 mm</option><option value="standard" selected>Standard · 0,20 mm</option><option value="premium">Premium · 0,10 mm</option><option value="plus">Premium Plus · 0,10 mm med strykning</option></select></label>
+ ${surface60(54)}${fields120()}${controls103()}${panel105()}
+ <label><input type="checkbox" id="use59"> Använd sparade flöden för första lager och ovansida</label>
+ <small>Individuella flöden gäller en färg. Premium Plus använder dem automatiskt och kräver sparad ovansida och strykning.</small>
+ <label><input type="checkbox" id="auto76" checked> 7.6 · Prioritera senaste godkända prov för exakt rulle, plats och platta</label><label><input type="checkbox" id="cal54" checked> Använd godkända rullprofiler där de finns</label>
+ <article><h3>Utskriftsassistent · 12.0</h3><label>Prioritera<select id="goal80"><option value="normal">Balanserad</option><option value="fine">Fin yta</option><option value="fast">Kort tid</option></select></label>
+ <label><input id="all120" type="checkbox" checked> Jämför Snabb, Standard och Premium</label><small>Avmarkera för två profiler. Premium Plus och variabel höjd behåller vald profil. Med flera valfria delar behålls vald profil. Upp till 16 kombinationer provas. Vid fler kombinationer jämförs ursprungsvalet och samma färg på alla markerade delar. Inget läggs i kön.</small>
+ <button class="prime" id="assist80">Jämför profiler och färger</button></article>
+ <article><h3>10.0 · Orientering, stöd och passning</h3>
+ <small>Ange dragriktning och mått under varje del. Utan angiven riktning görs ingen bedömning av drag. Jämför med vald kvalitet och färg. Upp till sex sidor per enskild solid. Ange X/Y eller egen rotation för att behålla läget. Delar med flera kroppar behåller undersidan. Kontrollera hållfasthet, passytor och att stöden går att ta bort.</small>
+ <label><input id="lock81" type="checkbox"> Behåll undersidor och undvik stöd, exempelvis för rörliga leder</label>
+ <button class="prime" id="assist81">Optimera byggplattan</button><small>En fri solid provskivas på upp till sex sidor med automatiskt stöd vid behov. Jämförelsen kan ta några minuter. Låsta anvisningar gäller även efter optimering.</small></article>
+ <div class="actions"><button id="view54">Visa i 3D</button><button class="prime" id="slice54">Skiva och beräkna</button></div>
+ <p role="status" id="msg54"></p><div id="render54" hidden><div id="objects72"></div><canvas width="640" height="640"></canvas>
+ <div class="actions"><button data-view="bed">Platta</button><button data-view="top">Ovanifrån</button><button data-view="fit">Detalj</button></div></div><div id="out54"></div></div>`);
+ const box=el('bench54'),items=[],out=el('out54'),msg=el('msg54'),render=el('render54');
+ let tick=0,scene,active81=null;
+ function reset(){tick++;active81=null;out.innerHTML='';msg.textContent='';render.hidden=true}
+ bind103(reset)
+ bind104(reset,slots)
+ const fields120a=[...box.querySelectorAll('[data-tech120]')]
+ const read120=()=>Object.fromEntries(fields120a.filter(e=>e.value!==''||e.validity.badInput).map(e=>[e.dataset.tech120,e.validity.badInput?null:Number(e.value)]))
+ const display120=()=>{
+  reset()
+  const labels=Object.assign({},...Object.values(inputs120),{prime_tower_width:'Torn mm',ironHighest:'Endast högsta yta'})
+  el('chosen120').textContent=Object.entries(read120()).map(([k,v])=>labels[k]+' '+v).join(' · ')
+ }
+ const fill120=values=>{
+  for(const f of fields120a)f.value=values[f.dataset.tech120]??''
+  display120()
+ }
+ for(const f of fields120a)f.oninput=()=>{el('preset120').selectedIndex=-1;display120()}
+ el('preset120').onchange=e=>fill120(({soft:{wallAccel:1500,topAccel:800},travel:{travel_acceleration:5000,travel_speed:250},fine:{wallAccel:1500,topAccel:800,outer:30,small:15,top:20},texture:{wallAccel:1000,topAccel:1000,outer:30,top:30,initial_layer_speed:15,initial_layer_infill_speed:15}})[e.target.value]||{})
+ el('ab120').onclick=()=>experiment120(false)
+ el('support120').onclick=()=>experiment120(true)
+ el('tower120').onclick=()=>experiment120(false,true)
+ async function experiment120(support,tower=false){
+  const settings=read120(),selected=el('preset120').selectedIndex
+  if(!items.length||data.active)return msg.textContent='Välj delar och vänta tills skrivaren är ledig.'
+  if(tower&&new Set(items.map(m=>m.tool)).size<2)return msg.textContent='Välj minst två färger för tornjämförelsen.'
+  if(!tower&&!support&&!Object.keys(settings).length)return msg.textContent='Välj minst ett teknikvärde att jämföra.'
+  if(!support&&Object.keys(settings).some(k=>k.startsWith('support_')))return msg.textContent='Använd stödjämförelsen för stödvärden.'
+  if(support&&(el('lock81').checked||el('surface54').value==='texture'))return msg.textContent='Stöd kan inte jämföras med låst undersida eller texturyta.'
+  const ok=()=>!data.active&&box.isConnected&&choose43.open&&data.mounts.revision===rev&&data.center59.rev===revision59&&items.every(m=>sensed(m.tool+1)==='PETG'&&mounted(m.tool+1)?.id===slots[m.tool]?.id)
+  const results=[]
+  box.inert=true
+  try{
+   for(let i=0;i<2;i++){
+    if(!ok())throw Error('Kontrollera laddade rullar, platta och skrivarstatus.')
+    const label=tower?(i?'B · 55 mm':'A · 36 mm'):support?(i?'B · automatiska stöd':'A · utan stöd'):(i?'B · teknikval':'A · ursprungsprofil')
+    const values=tower?{...settings,prime_tower_width:i?55:36}:support||i?settings:{}
+    const x=await run(false,true,'Provskivar '+label,null,support?(i?'support':'original'):null,null,values)
+    if(!x?.info||!ok())throw Error(label+' · '+(x?.block||(typeof x==='string'?x:'Kontrollera material och geometri.')))
+    results.push({...x,mode:el('quality59').value,assignment:label,values})
+   }
+   reset()
+   const [a,b]=results,grams=x=>x.info.rolls.reduce((s,r)=>s+r.grams,0)
+   msg.textContent=(tower?'Torn '+fmt(a.tower)+' → '+fmt(b.tower)+' g. ':'')+'B jämfört med A · '+fmt((seconds48(b.time)-seconds48(a.time))/60)+' min · '+fmt(grams(b)-grams(a))+' g · '+(b.info.changes-a.info.changes)+' byten. Kontrollera riskerna för båda.'
+   out.innerHTML=(support&&!b.plan81?.generated?'<p>Skivaren skapade inget stöd på B.</p>':'')+results.map(card80).join('')
+   for(const btn of out.querySelectorAll('[data-pick80]'))btn.onclick=()=>{
+    if(!ok())return reset()
+    const result=results[+btn.dataset.pick80]
+    el('preset120').selectedIndex=tower?-1:support||result===b?selected:0
+    fill120(result.values)
+    run(false,false,null,result)
+   }
+  }catch(e){msg.textContent=e.message}finally{box.inert=false}
+ }
+
+ function draw(){
+  reset();
+  el('items54').innerHTML=items.map((m,i)=>`<article data-index="${i}"><strong>${i+1}. ${esc(m.src.name)}</strong>
+   ${inputs82(m)}
+   <label><input type="checkbox" name="flex71" ${m.flex?"checked":""}> Valfri färg för jämförelse</label><label>Färg och munstycke<select data-prop="tool">${slots.map((r,j)=>r?'<option value="'+j+'" '+(m.tool===j?'selected':'')+'>M'+(j+1)+' · '+esc(r.name)+' · '+fmt(r.remaining)+' g</option>':'').join('')}</select></label>
+   <div class="fields">${['x','y','angle'].map(k=>'<label>'+({x:'X',y:'Y',angle:'Rotation °'})[k]+'<input type="number" min="0" max="'+(k==='angle'?359:255)+'" step="'+(k==='angle'?1:.0001)+'" data-prop="'+k+'" placeholder="Auto" value="'+(m[k]??'')+'"></label>').join('')}</div>
+   <div class="actions"><button data-act="turn">↻ 90°</button><button data-act="copy">Duplicera</button><button data-act="remove">Ta bort</button></div></article>`).join('');
+ }
+ el('files54').onchange=e=>{
+  const files=[...e.target.files];e.target.value='';
+  if(files.some(f=>!/[.](stl|3mf)$/i.test(f.name))||items.length+files.length>24)return msg.textContent='Välj högst 24 delar i STL eller 3MF.';
+  for(const src of files)items.push({src,tool:first,x:null,y:null,angle:0});
+  draw();
+ };
+ box.oninput=e=>{
+  if(e.target.type==='file')return;
+  reset();
+  if(e.target.name==='flex71')items[+e.target.closest('article').dataset.index].flex=e.target.checked??true;
+  const fit=e.target.dataset.fit82;
+  if(fit)items[e.target.closest('article').dataset.index][fit]=fit==='force'?e.target.value:e.target.value===''?null:e.target.valueAsNumber;
+  const k=e.target.dataset.prop;
+  if(k)items[e.target.closest('article').dataset.index][k]=e.target.value===''?null:+e.target.value;
+ };
+ box.onclick=e=>{
+  const act=e.target.dataset.act;
+  if(e.target.dataset.view)scene?.view(e.target.dataset.view);
+  if(!act)return;
+  const i=+e.target.closest('article').dataset.index,m=items[i];
+  if(act==='remove')items.splice(i,1);
+  if(act==='turn')m.angle=(m.angle+90)%360;
+  if(act==='copy'&&items.length<24)items.splice(i+1,0,{...m,flex:false,x:null,y:null});
+  draw();
+ };
+ el('surface54').onchange=el('pair6054').onchange=()=>{if(el('surface54').value&&el('quality59').value==='plus')el('quality59').value='premium';hint60(54);reset()};
+ el('quality59').onchange=()=>{if(el('quality59').value==='plus'){el('surface54').value='';hint60(54)}reset()};
+ el('auto76').onchange=el('use59').onchange=el('cal54').onchange=reset;
+ el('auto54').onclick=()=>{items.forEach(m=>{m.x=m.y=null});draw();run(true)};
+ el('view54').onclick=()=>active81?run(false,false,null,active81):run(true);
+ el('slice54').onclick=()=>run(false,false,null,active81);
+ el('compare71').onclick=async()=>{
+  if(items.filter(m=>m.flex).length>1)return compare80(false);
+  const idx=items.findIndex(m=>m.flex);
+  if(idx<0)return msg.textContent='Välj en del med valfri färg först.';
+  if(data.active)return msg.textContent='Vänta tills pågående jobb är klart.';
+  const saved=items[idx].tool,results=[],miss=[];
+  const set=k=>{items[idx].tool=k;box.querySelector('[data-index="'+idx+'"] [data-prop="tool"]').value=k};
+  box.inert=true;
+  try{
+   for(let k=0;k<4;k++){
+    if(!box.isConnected||!choose43.open||data.active)return;
+    if(!slots[k]||sensed(k+1)!=='PETG')continue;
+    set(k);
+    const x=await run(false,true);
+    if(!x?.key||!Number.isInteger(x.changes)||!seconds48(x.time)||!x.ids.every((id,i)=>slots[id].remaining>=x.grams[i]+reserve61(x.grams[i])))miss.push('M'+(k+1));
+    else results.push({k,time:x.time,changes:x.changes,grams:x.grams.reduce((a,b)=>a+b,0)});
+   }
+  }finally{set(saved);box.inert=false;reset()}
+  results.sort((a,b)=>a.changes-b.changes||seconds48(a.time)-seconds48(b.time)||a.grams-b.grams);
+  msg.textContent=(results.length?'Förslag för del '+(idx+1)+' · minst antal byten, sedan kortast tid.':'Inga verifierade alternativ med tillräckligt saldo.')+(miss.length?' Kontrollera skivning eller saldo för '+miss.join(', '):'');
+  results.forEach(r=>{
+   const b=document.createElement('button');
+   b.textContent='Skiva med M'+(r.k+1)+' · '+r.changes+' byten · '+r.time+' · '+fmt(r.grams)+' g';
+   b.onclick=()=>{set(r.k);run(false)};out.append(b)
+  });
+ };
+ el('target105').oninput=el('fixed105').oninput=e=>{e.stopPropagation();const saved=active81;reset();active81=saved}
+ el('compare105').onclick=async()=>{
+  let goal
+  try{goal=goals105(el('target105').value,el('fixed105').value)}catch(e){msg.textContent=e.message;msg.scrollIntoView({block:'center'});return}
+  const current=read103()||{top:'monotonicline',seam:'aligned',zone:'off',pattern:'gyroid',spacing:.15,walls:0,fill:null,shell:0,bottom:0}
+  const saved=active81,plan=saved?.plan81?.mode||null
+  const ready=()=>!data.active&&rev===data.mounts.revision&&revision59===data.center59.rev&&items.every(({tool:k})=>{
+   const live=mounted(k+1),r=slots[k]
+   return r&&live&&live.id===r.id&&live.remaining===r.remaining&&live.price===r.price&&live.color===r.color&&sensed(k+1)==='PETG'
+  })
+  const show=s=>{msg.textContent=s;msg.scrollIntoView({block:'center'})}
+  if(!items.length)return show('Lägg till STL eller 3MF först.')
+  if(!ready())return show('Vänta på ledig skrivare och kontrollera PETG, rullar och platta.')
+  const fills=[...new Set([current.fill??30,10,35,60,current.pattern==='rectilinear'?100:90])]
+  const rows=[],failed=[],seen=new Set(),cancel=document.createElement('button')
+  let stop=false
+  cancel.textContent='Avbryt viktjämförelsen'
+  cancel.onclick=()=>{stop=true;cancel.disabled=true;cancel.textContent='Avslutar pågående prov…'}
+  const open=()=>box.isConnected&&choose43.open
+  box.inert=true;box.after(cancel);cancel.scrollIntoView({block:'center'})
+  try{
+   while(seen.size<7&&open()&&ready()&&!stop){
+    const fill=fills.length?fills.shift():refine105(rows,seen)
+    if(fill==null)break
+    seen.add(fill)
+    const x=await run(false,true,'Viktprov '+seen.size+' · '+fill+' %',null,plan,{...current,fill})
+    if(!open()||stop||!ready())break
+    const row=score105(x,goal)
+    if(row&&row.fill===fill&&(!plan||JSON.stringify(x.plan81)===JSON.stringify(saved.plan81)))rows.push(row)
+    else failed.push(fill+' % · '+(typeof x==='string'?x:x?.block||x?.info?.sim85?.warnings?.join(' ')||'Vikt eller profil kunde inte verifieras.'))
+   }
+   }finally{cancel.remove();box.inert=false}
+  if(!open())return
+  reset();active81=saved
+  if(stop||!ready())return show('Jämförelsen avbröts. Kontrollera platta och rullar innan nytt försök.')
+  rows.sort(order105)
+  const best=rows[0]
+  show(best?'Mål '+fmt(goal.goal)+' g · '+rows.length+' prov. Lägre risk och färre servicepunkter först, sedan närmast målet och kortast tid.':'Inget verifierat viktförslag.')
+  out.innerHTML=(best?'<p>Beräknad vikt utan stöd, torn och fästkant. Kostnad för hela filamentåtgången. Öppna seriekalkylen för att jämföra kostnaden med metallvikter. Väg den färdiga delen och kontrollera att eventuell ballast ryms och kan fästas.</p>':'')+rows.map(result105).join('')+failed.map(v=>'<p>'+esc(v)+'</p>').join('')
+  if(best){
+   out.innerHTML=costPanel106()+out.innerHTML
+   if(el('c106min')?.tagName==='INPUT')bind106(rows,goal.goal)
+  }
+  out.querySelectorAll('[data-weight105]').forEach(b=>b.onclick=()=>{
+   if(!ready()){reset();return show('Rullar eller status ändrades. Jämför igen.')}
+   const r=rows[Number(b.dataset.weight105)]
+   for(const [k,v] of Object.entries({...current,fill:r.fill}))el(k+'103').value=v===null||v===0&&k!=='fill'?'':String(v)
+   el('custom103').checked=true;el('preset103').value=''
+   run(false,false,null,r.x)
+  })
+ }
+ el('assist80').onclick=()=>compare80(false);
+ el('assist81').onclick=()=>compare80(true);
+ async function compare80(geometry){
+  if(geometry&&items.some(m=>{
+   const a=[m.diameter,m.low,m.high];return a.some(n=>n!=null)&&(!a.every(Number.isFinite)||m.diameter<=0||m.diameter>150||m.low<0||m.high<m.low||m.high>20)
+  }))return msg.textContent='Ange motdelens diameter (högst 150 mm) och båda spelgränserna (0–20 mm) eller lämna alla tre tomma.';
+  if(geometry&&el('surface54').value==='texture')return msg.textContent='Vald framsida är låst mot plattan. Använd profiljämförelsen eller ändra ytval.';
+  if(!items.length)return msg.textContent='Lägg till STL eller 3MF först.';
+  if(data.active)return msg.textContent='Vänta tills pågående jobb är klart.';
+  const idx=geometry?-1:items.findIndex(m=>m.flex),goal=el('goal80').value,original=el('quality59').value,selected=items.map(m=>m.tool);
+  const flex=geometry?[]:items.flatMap((m,i)=>m.flex?[i]:[]),multi=flex.length>1;
+  const available=slots.flatMap((r,k)=>r&&sensed(k+1)==='PETG'?[k]:[]);
+  const keys=idx<0?[-1]:multi?choices84(flex.map(i=>selected[i]),available):available;
+  if(!keys.length)return msg.textContent='Ingen laddad PETG bekräftad. Kontrollera anslutning och rullar.';
+  const modes=multi?[original]:geometry?(el('lock81').checked?['original','pack']:(items.length===1&&items[0].x===null&&!items[0].angle?['face0','face1','face2','face3','face4','face5','original']:['original','auto','support'])):read103()?.zone&&read103().zone!=='off'?[original]:original==='plus'?[original]:el('all120').checked?[...new Set([...modes80(original,goal),'standard','quick','premium'])]:modes80(original,goal),results=[],failed=[];
+  const set=(mode,k)=>{
+   el('quality59').value=mode;
+   flex.forEach((i,j)=>{items[i].tool=multi?k[j]:k;box.querySelector('[data-index="'+i+'"] [data-prop="tool"]').value=items[i].tool})
+  };
+  const same=()=>!data.active&&data.mounts.revision===rev&&data.center59.rev===revision59&&slots.every((r,i)=>!r||r.id===mounted(i+1)?.id&&r.remaining===mounted(i+1)?.remaining&&r.color===mounted(i+1)?.color);
+  let stop=false,count=0;
+  reset();box.inert=true;
+  const cancel=document.createElement('button');cancel.textContent='Avbryt jämförelse';box.after(cancel);
+  cancel.onclick=()=>{stop=true;cancel.disabled=true;cancel.textContent='Avslutar efter aktuell skivning…'};
+  const open=()=>box.isConnected&&choose43.open;
+  const restore=()=>{if(box.isConnected)set(original,multi?flex.map(i=>selected[i]):selected[idx])};
+  try{
+   for(const mode of modes)for(const k of keys){
+    if(!open()||stop||!same()){stop=true;break}
+    set(geometry?original:mode,k);
+    const label=(geometry?title81(mode):mode)+(multi?' · '+map84(flex,k):k>=0?' · M'+(k+1):'');
+    const mountsOK=()=>items.every(m=>slots[m.tool]&&sensed(m.tool+1)==='PETG');
+    if(!mountsOK()){failed.push(label+' · kontrollera laddad PETG');continue}
+    const x=await run(false,true,'Provskivar '+(++count)+' av '+(modes.length*keys.length)+' · '+label,null,geometry?mode:null);
+    if(!open()||stop||!same()){stop=true;break}
+    if(mode==='face0'&&typeof x==='string'&&x.includes('flera kroppar'))modes.splice(1,6,'original','auto','support');
+    if(mode==='original'&&results.some(y=>y.plan81?.mode==='face0'&&!y.plan81.requested))continue;
+    if(!x?.info||geometry&&!x.plan81||!seconds48(x.time)||!mountsOK())failed.push(label+' · '+(x?.block||(typeof x==='string'?x:'kunde inte verifieras, kontrollera montering och saldo')));
+    else results.push({...x,mode:geometry?original:mode,k,assignment:multi?map84(flex,k):null})
+   }
+  }finally{restore();cancel.remove();box.inert=false}
+  if(!open())return;
+  reset();
+  if(stop||!same())return msg.textContent='Avbrutet eller ändrad skrivarstatus. Öppna plattan igen vid ändrade värden.';
+  results.sort(geometry?order81:multi?order84:(a,b)=>order80(a,b,goal));
+  const top=results[0];
+  const rule=goal==='fast'?'kortast tid':goal==='fine'?'finast lager och sedan färre byten':'standardlager och sedan färre byten';
+  msg.textContent=top?(['Hög','Ofullständig'].includes(top.info.level)?'Granska riskerna innan du väljer. ':'Förslag · ')+results.length+' verifierade alternativ. Risk, servicebehov och identiska godkända banor väger först, sedan '+rule+'.':'Inget verifierat förslag.';
+  if(multi&&top)msg.textContent=results.length+' av '+keys.length+' provade färgval godkända för jämförelse. '+(available.length**flex.length>16?'Urval av kombinationer. ':'')+'Risk och service först, sedan färre byten, mindre spill och kortare tid. Kontrollera färgerna före skivning.';
+  if(geometry&&top)msg.textContent=results.length+' skivade alternativ. '+reason100(top,results[1])+' Kontrollera fot, stöd och passning.';
+  const table100=geometry&&top?'<div style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>Läge</th><th>Tid</th><th>Gram</th><th>Stödfot mm²</th></tr></thead><tbody>'+results.map(x=>'<tr><td>'+esc(title81(x.plan81.mode))+(x.plan81.study100?' · låst':'')+'</td><td>'+esc(x.time)+'</td><td>'+fmt(x.info.rolls.reduce((n,r)=>n+r.grams,0))+'</td><td>'+(x.info.foot97?fmt(x.info.foot97.support):'–')+'</td></tr>').join('')+'</tbody></table></div>':'';
+  out.innerHTML=geometry?table100+results.map(card80).join('')+failed.map(s=>'<p>'+esc(s)+'</p>').join(''):(top?'<small>Endast markerade delar får ändra färg. Orientering och ytval behålls. Utan stöd. Kontrollera själv överhäng och passform.</small>':'')+(top&&!multi&&results.length>1?why80(top,results[1],goal):'')+results.map(card80).join('')+failed.map(s=>'<p>'+esc(s)+'</p>').join('');
+  msg.scrollIntoView({block:'center'});
+  out.querySelectorAll('[data-pick80]').forEach(b=>b.onclick=()=>{
+   const r=results[Number(b.dataset.pick80)];
+   if(!same()||r.ids.some(k=>sensed(k+1)!=='PETG')){reset();msg.textContent='Kontrollera rullarna och öppna plattan igen.';return}
+   set(r.mode,r.k);run(false,false,null,r)
+  })
+ };
+ async function run(preview,trial=false,assist=null,proposal=null,plan81=null,weight105=null,overrides120=null){
+  reset();
+  const id=tick,files=[...new Set(items.map(m=>m.src))],blob=new Blob(files);
+  if(!items.length||files.length>16||blob.size>33554432)return msg.textContent='Välj 1–16 filer, totalt högst 32 MB.';
+  if(items.some(m=>(m.x===null)!==(m.y===null)))return msg.textContent='Ange både X och Y eller lämna båda tomma.';
+  const params={rev,preview,finish59:{...read60(54),rev:revision59,mode:el('quality59').value,use:el('use59').checked},name:el('name54').value,auto76:el('auto76').checked,calibrated:el('cal54').checked,items:items.map(({src,flex,...m})=>({...m,file:files.indexOf(src)})),files:files.map(f=>({size:f.size,ext:f.name.split('.').pop().toLowerCase()}))};
+  params.options103=weight105||read103();
+  if(plan81||proposal?.plan81)params.plan81=plan81||proposal.plan81.mode;
+  const tech=overrides120??read120()
+  if(Object.keys(tech).some(k=>k.startsWith('support_'))&&!params.plan81&&!preview)return msg.textContent='Använd stödjämförelsen eller återställ stödvärdena.'
+  if(!preview&&Object.keys(tech).length)params.tech120=tech
+  if(assist){params.assist80=true;params.files.forEach((f,i)=>f.name=files[i].name.slice(0,40))}
+  msg.textContent=assist||(preview?'Bygger vyn…':'Skivar och kontrollerar färger…');
+  try{
+   const x=await api('bench54',params,blob);
+   if(id!==tick||!box.isConnected||!choose43.open)return;
+   if(trial)return x;
+   if(proposal){
+    const same=same80(proposal,x,slots)&&JSON.stringify(proposal.plan81)===JSON.stringify(x.plan81);
+    if(!same||data.active||data.mounts.revision!==rev||data.center59.rev!==revision59){msg.textContent='Underlaget har ändrats. Kontrollera rullar och platta och jämför igen.';return}
+   }
+   if(proposal?.plan81)active81=proposal;
+   render.hidden=false;
+   scene??=scene44(render.querySelector('canvas'));
+   scene.multi(x.meshes,x.ids.map(i=>slots[i].color),x.size);
+   x.positions.forEach((p,i)=>{
+    const row=box.querySelector('[data-index="'+i+'"]');
+    for(const k of ['x','y'])row.querySelector('[data-prop="'+k+'"]').placeholder=String(k==='x'?p.left:p.front);
+   });
+   const host=document.createElement('div');
+   plate72(host,x.positions.map(({left:a,front:b,w,h},i)=>({name:items[i].src.name,color:slots[items[i].tool].color,info:'M'+(items[i].tool+1)+' · yttermått före centrering',poly:[[a,b],[a+w,b],[a+w,b+h],[a,b+h]]})),i=>box.querySelectorAll('[data-index]').forEach((q,k)=>q.style.outline=k===i?'2px solid var(--accent)':''));
+   el('objects72').replaceChildren(host);
+   msg.textContent=x.size.map(fmt).join(' × ')+' mm · dra för att rotera'+(active81?' · '+title81(active81.plan81.mode)+'. Ändringar återställer ursprungsläget. Stöd syns i lagervyn efter köläggning.':'');
+   render.scrollIntoView({block:'nearest'});
+   if(preview)return;
+   if(!x.grams)return out.textContent=x.block;
+   const rolls=x.ids.map(i=>slots[i]);
+   const cost=rolls.some(r=>r.price==null)?null:rolls.reduce((sum,r,i)=>sum+r.price*x.grams[i]/r.grams,0);
+   out.innerHTML=describe120(x.recipe)+summary81(x)+(proposal?'<p>10.0 · '+esc(proposal.info.level)+' · '+proposal.info.changes+' byten. Granska lagren innan du startar.</p>'+proposal.info.issues.map(s=>'<p class="warn43">'+esc(s)+'</p>').join(''):'')+summary76(x)+(x.key?objects57(x):'')+'<h3>'+esc(x.time)+' · '+fmt(x.grams.reduce((a,b)=>a+b,0))+' g</h3><p>'+esc(forecast44({time:x.time,cost}))+'</p>'+
+    rolls.map((r,i)=>'<p>'+dot43(r)+' M'+(x.ids[i]+1)+' · '+esc(r.name)+' · '+fmt(x.grams[i])+' g · '+x.recipe.rolls[i].temp+' °C<br>'+ (r.remaining+1e-8<x.grams[i]+reserve61(x.grams[i])?'För lite filament':fmt(r.remaining-x.grams[i])+' g kvar efteråt')+'</p>').join('')+
+    '<details><summary>Skivad platta med rensningstorn där det behövs</summary><img alt="Skivad platta" src="data:image/png;base64,'+x.png+'"></details><details><summary>Jämför elpriser</summary><div id="schedule54"></div></details>'+
+    (x.key?'<button class="prime" id="queue54">Lägg i kön och granska</button>':'<p class="warn43">'+esc(x.block||'Kontrollera rullarna.')+'</p>');
+   el('schedule54').parentNode.ontoggle=e=>{if(e.target.open)timing48(el('schedule54'),seconds48(x.time))};
+   if(x.key)el('queue54').onclick=async e=>{
+    e.target.disabled=true;
+    try{
+     const saved=await api('queue-plate',{key:x.key});
+     folder100='queue';
+     await refresh();
+     if(el('jobs'))el('jobs').innerHTML=jobList();
+     if(box.isConnected&&choose43.open)review44(saved.job);
+     toast('Sparad i kön. Ingen utskrift startad.');
+    }catch(err){msg.textContent=err.message}
+   };
+  }catch(err){if(trial)return err.message;if(id===tick)msg.textContent=err.message}
+ }
+ if(initial.length){
+  initial.forEach((src,i)=>{
+   const c=batch?.cells[i]
+   items.push({src,tool:first,x:c?.x??null,y:c?.y??null,angle:c?.angle||0})
+  })
+  if(batch){
+   el('custom103').checked=true
+   for(const [k,v] of Object.entries({walls:2,fill:15,shell:5,pattern:'grid'}))el(k+'103').value=v
+  }
+  el('name54').value=batch?(initial.length+' x '+batch.j.model).slice(0,64):initial.map(f=>f.name.slice(0,-4)).join(' + ').slice(0,64);
+  draw();
+ }
+}
+
 function scene44(canvas){
+ let groups=[];
  let az=-.53,alt=.71,zoom=1,center=[128,128,0],focus=center,fit=1,vertices=new Float32Array(0),color=[.23,.8,.69];
  const grid=[];
  for(let i=0;i<=256;i+=16)grid.push(i,0,-.08,i,256,-.08,0,i,-.08,256,i,-.08);
@@ -559,7 +1792,7 @@ function scene44(canvas){
    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    if(uploaded!==vertices){gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);uploaded=vertices}
    uniform('tint',color);gl.enableVertexAttribArray(n);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);
-   gl.drawArrays(gl.TRIANGLES,0,vertices.length/6);
+   if(groups.length){for(const g of groups){uniform('tint',g.color);gl.drawArrays(gl.TRIANGLES,g.start/6,g.length/6)}}else gl.drawArrays(gl.TRIANGLES,0,vertices.length/6);
   };
  }else{
   const c=canvas.getContext('2d');
@@ -572,7 +1805,7 @@ function scene44(canvas){
    for(let i=0;i<vertices.length;i+=step)faces.push([dot(eye,vertices,i)+dot(eye,vertices,i+6)+dot(eye,vertices,i+12),i]);
    for(const [,i] of faces.sort((a,b)=>a[0]-b[0])){
     c.beginPath();c.moveTo(...pt(vertices,i));c.lineTo(...pt(vertices,i+6));c.lineTo(...pt(vertices,i+12));c.closePath();
-    const l=.62+.35*vertices[i+5]-.22*vertices[i+3];c.fillStyle='rgb('+color.map(x=>Math.round(x*l*240+18)).join(',')+')';c.fill();
+    const l=.62+.35*vertices[i+5]-.22*vertices[i+3];c.fillStyle='rgb('+(groups.find(g=>i>=g.start&&i<g.start+g.length)?.color||color).map(x=>Math.round(x*l*240+18)).join(',')+')';c.fill();
    }
   };
  }
@@ -601,7 +1834,19 @@ function scene44(canvas){
  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
  canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(150,Math.max(.5,zoom*Math.exp(-.001*e.deltaY)));draw()};
  draw();
- return {view,shade(hex){color=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255);draw()},load(bytes,meta,o){
+ return {view,multi(meshes,colors,size){
+  const merged=new Float32Array(meshes.reduce((sum,b)=>sum+(atob(b).length-84)/50*18,0));
+  let start=0;
+  groups=meshes.map((b,k)=>{
+   const bytes=Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer;
+   this.load(bytes,{size},{x:0,y:0},true);
+   merged.set(vertices,start);
+   const g={start,length:vertices.length,color:colors[k].slice(1).match(/../g).map(x=>parseInt(x,16)/255)};
+   start+=g.length;
+   return g;
+  });
+  vertices=merged;view('fit');
+ },shade(hex){color=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255);draw()},load(bytes,meta,o,quiet=false){
   const src=new DataView(bytes),count=src.getUint32(80,true);
   if(count>500000||bytes.byteLength!==84+count*50)throw Error('Ogiltig 3D-vy.');
   vertices=new Float32Array(count*18);
@@ -610,7 +1855,7 @@ function scene44(canvas){
    vertices[j]=src.getFloat32(b+12+v*12+d*4,true);vertices[j+3]=src.getFloat32(b+d*4,true);
   }
   focus=[128+o.x,128+o.y,meta.size[2]/2];fit=Math.min(150,305/Math.hypot(...meta.size));
-  view('fit');
+  if(!quiet)view('fit');
   return !gl&&count>60000;
  }};
 }
@@ -624,12 +1869,133 @@ function forecast44(j){
  const elCost=price*kwh;
  return 'Material '+kr(j.cost)+' · el ca '+money(elCost)+(j.cost==null?'':' · totalt ca '+money(j.cost+elCost))+' (snitteffekt från '+rows.length+' jobb, aktuellt kvartpris)';
 }
-function studio44(x){
+function library55(section='files'){
+ const x=el('extra'),catalog=data.catalog55;
+ if(!catalog)return toast('Ladda om panelen för att öppna biblioteket.');
+ const files=catalog.files.map(f=>({...f,key:'sp-'+f.id,group:f.folder.split('/')[0]||'Att printa'}));
+ const jobs=data.jobs.filter(j=>j.folder100!=='removed').map(j=>({...j,key:'job-'+j.job,name:j.model,group:'Utskriftsjobb'}));
+ const selected=new Set();
+ const meta=r=>catalog.marks[r.key]||{};
+ const category=r=>meta(r).category||r.group;
+ const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
+ const state=catalog.state||{};
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 12.4</small><button id="back55">Till verkstaden</button></div>
+ <h2>Utskriftsbibliotek</h2>
+ <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
+ <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
+ <select aria-label="Kategori" id="cat55"></select>
+ <small id="count55"></small>
+ <div id="basket55" hidden><button class="prime" id="use55"></button><button id="clear55">Rensa</button></div>
+ <p role="status" id="error55"></p><div id="tiles55"></div>
+ <small>Modeller · ${files.length} modeller${state.at?' · inlästa '+dt(state.at):''} · ${state.error?'Senaste synkningen misslyckades':state.auto?'Automatisk synk':'Manuell synk'}</small></section>`;
+ const box=el('lib55'),tiles=el('tiles55'),cat=el('cat55'),search=el('search55');
+ function basket(){
+  el('basket55').hidden=!selected.size;
+  el('use55').textContent='Bygg platta · '+selected.size+' valda';
+ }
+ function card(r){
+  const job=!!r.job;
+  const thumb=job?'/creator5/preview/'+r.job:'/creator5/catalog55/'+r.sha+'.png';
+  const star=meta(r).favorite;
+  const successful=job&&data.history.some(h=>h.file===r.filename&&h.outcome==='Klar');
+  const related=job?[]:jobs.filter(j=>j.sources55?.includes(r.sha)&&j.stage==='Klar');
+  const label=job?r.stage+' · '+r.time+' · '+fmt(r.grams)+' g':r.name.split('.').pop().toUpperCase()+' · '+r.tools+(r.tools===1?' färg':' färger');
+  const tags=job?r.tools?.map(t=>t.fileColor)||[]:r.colors;
+  return `<article data-key="${r.key}"><div class="img55">${pic(thumb)}<button data-op="star" aria-label="Favorit" aria-pressed="${!!star}">${star?'★':'☆'}</button></div>
+  <div class="copy55"><strong>${esc(r.name)}</strong><small>${esc(label)}</small>
+  ${r.sizeMM?'<small>'+r.sizeMM.map(fmt).join(' × ')+' mm</small>':''}
+  <div>${tags.map(color=>dot43({color})).join('')}</div>
+  <button class="tag55" data-op="cat">${esc(category(r))} ✎</button>
+  ${job?`<button data-review="${r.job}">Granska</button>
+  ${successful?'<button class="prime" data-op="again">Skriv ut igen</button>':''}
+  ${successful&&data.history.some(h=>h.file===r.filename&&data.printResults?.[h.id]?.grade==='Godkänd')&&!r.probe&&!r.tower52?'<button data-save53="'+r.job+'">Spara profil</button>':''}
+  ${data.library53.filter(p=>p.job===r.job).map(p=>'<small>✓ '+esc(p.name)+'</small>').join('')}`:
+  `<button class="prime" data-op="open">${r.tools>1?'Flerfärg':'Öppna modell'}</button>
+  ${r.tools===1?'<button data-op="pick" aria-pressed="'+selected.has(r.key)+'">'+(selected.has(r.key)?'✓ Vald':'+ Byggplatta')+'</button>':''}
+  ${related.map(j=>'<button data-review="'+j.job+'">Tidigare jobb · '+esc(j.model)+'</button>').join('')}`}
+  </div></article>`;
+ }
+ function draw(reset=false){
+  const q=search.value.trim().toLocaleLowerCase('sv');
+  const rows=section==='files'?files:section==='jobs'?jobs:section==='stars'?[...files,...jobs].filter(r=>meta(r).favorite):data.history.filter(r=>r.hasImages||r.film55);
+  const album=section==='archive';
+  cat.hidden=album;
+  if(reset){
+   const names=album?[]:[...new Set(rows.map(category))].sort();
+   cat.innerHTML='<option value="">Alla kategorier</option>'+names.map(n=>'<option>'+esc(n)+'</option>').join('');
+   box.querySelectorAll('[data-section]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===section)));
+  }
+  const visible=rows.filter(r=>(album||!cat.value||category(r)===cat.value)&&(r.name+' '+(album?'':category(r))).toLocaleLowerCase('sv').includes(q));
+  el('count55').textContent=visible.length+' av '+rows.length+(album?' · senast avslutade jobb':'');
+  tiles.innerHTML=visible.map(r=>album?`<article><div class="img55">${pic(r.archived55?'/creator5/final55/'+r.id:'/creator5/frames/'+r.id+'/'+(r.frames-1))}</div><div class="copy55"><strong>${esc(r.name)}</strong><small>${dt(r.start)} · ${esc(r.outcome)}</small>${r.film55?'<button class="prime" data-movie="'+r.id+'">▶ Timelapse</button>':''}</div></article>`:card(r)).join('')||'<p>Inga träffar.</p>';
+  basket();
+ }
+ function fail(e){toast(e.message);if(box.isConnected)el('error55').textContent=e.message}
+ async function fetchModel(r){
+  const res=await fetch('/creator5/catalog55/'+r.sha+'.bin',{headers:{'X-Panel':'tailscale'}});
+  if(!res.ok)throw Error('Modellen kunde inte hämtas. Uppdatera biblioteket.');
+  return new File([await res.blob()],r.name);
+ }
+ async function mark(r,values){
+  const old=meta(r);
+  catalog.marks[r.key]=await api('mark55',{key:r.key,category:old.category||'',favorite:!!old.favorite,rev:old.rev||0,...values});
+  if(box.isConnected)draw(true);
+ }
+ el('back55').onclick=()=>studio44(x);
+ el('clear55').onclick=()=>{selected.clear();draw()};
+ el('use55').onclick=async e=>{
+  const btn=e.currentTarget;btn.disabled=true;
+  try{
+   const src=[];
+   for(const f of files.filter(r=>selected.has(r.key)))src.push(await fetchModel(f));
+   if(box.isConnected)bench54(src)
+  }catch(err){fail(err)}finally{btn.disabled=false}
+ };
+ cat.onchange=()=>draw();search.oninput=()=>draw();
+ box.onclick=async e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.dataset.section){section=b.dataset.section;search.value='';draw(true);return}
+  if(!b.dataset.op)return;
+  const r=[...files,...jobs].find(v=>v.key===b.closest('article').dataset.key);
+  b.disabled=true;
+  try{
+   switch(b.dataset.op){
+    case 'star':await mark(r,{favorite:!meta(r).favorite});break;
+    case 'cat':{
+     chooser('Ändra kategori','<form class="lab47" id="edit55"><label>Kategori<input maxlength="40" name="category" placeholder="'+esc(r.group)+'" value="'+esc(meta(r).category||'')+'"></label><button class="prime">Spara</button></form>');
+     el('edit55').onsubmit=async ev=>{ev.preventDefault();try{await mark(r,{category:ev.target.elements.category.value});choose43.close()}catch(err){labError(err)}};
+     break;
+    }
+    case 'pick':
+     if(selected.has(r.key))selected.delete(r.key);
+     else if(selected.size<16)selected.add(r.key);
+     else throw Error('Välj högst 16 filer.');
+     draw();break;
+    case 'open':{
+     const file=await fetchModel(r);
+     if(!box.isConnected)return;
+     if(r.tools>1)plan49({file,...r});else studio44(x,file);
+     break;
+    }
+    case 'again':{
+     const copy=await api('repeat',{job:r.job});await refresh();
+     if(box.isConnected)review44(copy.job);
+     toast('Kopia i kön. Kontrollera material och platta före start.');
+    }
+   }
+  }catch(err){fail(err)}finally{b.disabled=false}
+ };
+ draw(true);scroller().scrollTo(0,0);
+}
+
+
+function studio44(x,source=null){
  const rolls=data.rolls.filter(r=>r.type==='PETG');
  const num=(id,label,value,min,max,step=1)=>'<label>'+label+'<input type="number" id="'+id+'" value="'+value+'" min="'+min+'" max="'+max+'" step="'+step+'" required></label>';
  const angle=axis=>'<label>'+axis+'-rotation<select id="r'+axis.toLowerCase()+'">'+[0,90,180,270].map(n=>'<option value="'+n+'">'+n+'°</option>').join('')+'</select></label>';
- x.innerHTML='<section id="studio44"><div class="row"><h2>Modellverkstad</h2><small>M1 · PETG · 0,4 mm</small></div>'+
- '<div class="actions plan49"><button id="plan48">Planera med elpris</button><button id="plan49">Flerfärg · 2–4</button></div><form id="prepare"><label class="file44">Välj STL eller 3MF · upp till 32 MB<input type="file" id="model" accept=".stl,.3mf"></label>'+
+ x.innerHTML=home59()+'<section id="studio44"><div class="row"><h2>Modellverkstad</h2><small>M1 · PETG · 0,4 mm</small></div>'+
+ '<button id="library55">Utskriftsbibliotek · 5.5</button><button id="lab89">8.9 · Testa Moonraker</button><button class="prime" id="benchOpen54">Ny byggplatta · Optimera 10.6</button><button id="advisor104">Materialrådgivaren · 10.4</button><button class="prime" id="products110">Produktbibliotek · 11.1</button><button id="production109">Produktion · 10.9</button><div class="actions plan49"><button id="plan48">Planera med elpris</button><button id="plan49">Flerfärg · 2–4</button></div><form id="prepare"><label class="file44">Välj STL eller 3MF · upp till 32 MB<input type="file" id="model" accept=".stl,.3mf"></label>'+
  '<div class="row"><small id="file44">Endast modellens geometri används.</small><button type="button" id="demo44">Prova testkloss</button></div>'+
  '<div class="stage44"><canvas width="960" height="720" id="scene44" aria-label="Vrid 3D-vyn med ett finger och zooma med två"></canvas><span id="dims44">256 × 256 mm</span><small id="tip44">Välj en modell</small></div>'+
  '<div class="actions"><button type="button" data-view="fit">Modell</button><button type="button" data-view="bed">Byggplatta</button><button type="button" data-view="top">Ovanifrån</button></div>'+
@@ -637,15 +2003,15 @@ function studio44(x){
  '<details><summary>Rotation, skala och placering</summary><p>Vrid modellen efter grundorienteringen. X och Y anger avstånd från plattans mitt.</p><div class="fields">'+
  '<label>Grundläge<select id="orient"><option value="auto">Automatiskt</option><option value="keep">Som i filen</option><option value="flat">Största plana sida</option></select></label>'+num('scale','Skala, %',100,1,1000,.1)+angle('X')+angle('Y')+num('rz','Z-rotation, °',0,-360,360)+num('x','X, mm',0,-125,125,.1)+num('y','Y, mm',0,-125,125,.1)+'</div><button id="reset44" type="button">Återställ placering</button></details>'+
  '<div class="fields"><label class="wide">Material och färg<select id="spool">'+rolls.map(r=>'<option value="'+r.id+'">'+esc(r.name)+' · '+fmt(r.remaining)+' g</option>').join('')+'</select></label>'+
- '<label class="wide">Kvalitet<select id="quality">'+qualityOptions+'</select></label><label>Styrka<select id="strength"><option value="light">Lätt · 10 %</option><option selected value="normal">Normal · 15 %</option><option value="strong">Stark · 30 %</option></select></label><label>Stöd<select id="supports"><option value="auto">Automatiskt</option><option value="on">På</option><option value="off">Av</option></select></label></div>'+
+ '<label class="wide">Sparad profil<select id="single53"></select></label><label class="wide">Kvalitet<select id="quality">'+qualityOptions+'</select></label><label>Styrka<select id="strength"><option value="light">Lätt · 10 %</option><option selected value="normal">Normal · 15 %</option><option value="strong">Stark · 30 %</option></select></label><label>Stöd<select id="supports"><option value="auto">Automatiskt</option><option value="on">På</option><option value="off">Av</option></select></label></div>'+
  '<p id="use45"></p><details><summary>Temperaturer och profil</summary><p>Första lagret är 0,25 mm. Lätt och normal har två väggar, stark har fyra. Övriga material saknar verifierad profil.</p><div class="fields">'+num('noz','Munstycke °C',240,235,245)+num('plate','Byggplatta °C',75,70,80)+'</div></details>'+
  '<div class="actions"><button id="compareBtn" disabled>Jämför fyra lägen</button><button class="prime" id="prepareBtn" disabled>Skiva till kön</button></div><p id="sliceStatus" role="status"></p><div id="estimates"></div></form></section>'+
- '<section><h2>Utskriftskö</h2><p>Granska lager och pris före start. Inget jobb startas automatiskt.</p><div id="jobs">'+jobList()+'</div></section>';
- prefer43();preset45();
+ '<section><h2>Utskriftskö</h2><div id="jobs">'+jobList()+'</div></section>';
+ prefer43();single53();
  const form=el('prepare'),scene=scene44(el('scene44')),msg=el('geo44'),result=el('sliceStatus'),table=el('estimates');
  let file,rev=0,waiting=false,timer,valid=false,working=false;
  const val=id=>el(id).value,n=id=>Number(val(id));
- const options=()=>({name:file.name.replace(/\.[^.]+$/,''),ext:file.name.split('.').pop().toLowerCase(),orientation:val('orient'),support:val('supports'),quality:val('quality'),strength:val('strength'),spool:val('spool'),profile:el('use45').dataset.profile,temp:n('noz'),bed:n('plate'),scale:n('scale'),rx:n('rx'),ry:n('ry'),rz:n('rz'),x:n('x'),y:n('y')});
+ const options=()=>({name:file.name.replace(/\.[^.]+$/,''),ext:file.name.split('.').pop().toLowerCase(),orientation:val('orient'),support:val('supports'),quality:val('quality'),strength:val('strength'),spool:val('spool'),saved53:val('single53'),profile:el('use45').dataset.profile,temp:n('noz'),bed:n('plate'),scale:n('scale'),rx:n('rx'),ry:n('ry'),rz:n('rz'),x:n('x'),y:n('y')});
  const update=()=>{el('prepareBtn').disabled=el('compareBtn').disabled=!valid||working};
  function shade(){scene.shade(rolls.find(r=>r.id===val('spool'))?.color||'#69dbc2')}
  shade();
@@ -690,7 +2056,8 @@ function studio44(x){
  form.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>scene.view(b.dataset.view));
  form.oninput=e=>{
   if(e.target.id==='model')return;
-  if(e.target.id==='spool'){shade();preset45()}
+  if(e.target.id==='spool'){shade();single53()}
+  if(['quality','strength'].includes(e.target.id)&&el('single53').value){el('single53').value='';preset45()}
   if(['quality','strength','noz','plate','spool'].includes(e.target.id)&&valid){
    result.textContent='';if(e.target.id!=='quality')table.replaceChildren();return;
   }
@@ -707,7 +2074,7 @@ function studio44(x){
     const j=await api(compare?'estimate':'slice',{...o,quality},file);
     if(!form.isConnected)return;
     const line=document.createElement('p');
-    line.textContent=qualityLabel(j)+' · '+j.time+' · '+fmt(j.grams)+' g'+(j.enough?'':' · För lite filament')+' · '+forecast44(j);table.append(line);
+    line.textContent=qualityLabel(j)+' · '+j.time+' · '+fmt(j.grams)+' g'+(j.enough?'':' · För lite filament')+' · '+forecast44(j);table.append(line);if(j.contact58)line.insertAdjacentHTML("afterend",contact58(j));
     if(!compare){
      await refresh();if(!form.isConnected)return;
      el('jobs').innerHTML=jobList();result.textContent='Sparad i kön. Inget har skickats till skrivaren.';
@@ -717,8 +2084,152 @@ function studio44(x){
    if(compare)result.textContent='Jämförelse klar. Välj kvalitet och skiva till kön.';
   }catch(err){result.textContent=err.message}finally{working=false;for(const field of form.elements)field.disabled=false;if(form.isConnected)update()}
  };
+ if(source){select(source);el('file44').scrollIntoView({block:'center'})}
 }
 
+const phases95={prep:'Förberedelse',print:'Utskrift',pause:'Paus och återupptagning',gap:'Kontaktlucka'}
+async function timeline94(id,initial){
+ const job=data.history.find(r=>r.id===id)
+ if(!job)return toast('Öppna ett avslutat jobb.')
+ const call=a=>api('trace95',{id,...a})
+ chooser('Händelser · 9.4','<div id="trace94" class="lab47">Hämtar bilder…</div>')
+ const box=el('trace94')
+ try{
+  let d=await call({}),i=initial??d.events[0]?.index??0,onset=null
+  if(!box.isConnected)return
+  function render(){
+   const tags=Object.values(d.tags).filter(x=>x?.label==='Missat')
+   const jumps=(list,fn)=>list.map(x=>'<button data-idx="'+x.index+'">'+esc(fn(x))+'</button>').join('')
+   box.innerHTML='<b>'+esc(job.name)+'</b><p>'+esc(job.outcome)+' · '+(d.group==='dev'?'Utvecklingsjobb':'Utvärdering')+'</p>'+
+    (d.phases?'<small>'+Object.entries(d.phases).map(([k,v])=>phases95[k]+' '+fmt(v/60000)+' min').join(' · ')+' · uppskattat från statusprov</small>':'<small>Fasdata saknas för jobbet.</small>')+
+    d.transitions.map(x=>'<br><small>'+dt(x.at)+' · '+(x.back?'Återansluten · ':'')+esc(phases95[x.phase])+'</small>').join('')+
+    '<p>Varningar och missade fel</p>'+ (jumps(d.events,x=>'#'+(x.index+1)+' · '+(x.label||x.reason||'Varning'))+jumps(tags,x=>'#'+(x.index+1)+' · Missat')||'<small>Inga registrerade</small>')+
+    (d.analysis?.length?'<p>Bildanalys · separat från larmstatistik</p>'+jumps(d.analysis,x=>'#'+(x.index+1)+' · '+x.label):'')+
+    (d.replay.length?'<p>9.5 · Simulerade larm · äldre lagerdata ofullständiga</p>'+jumps(d.replay,x=>'#'+(x.index+1)+' · '+x.kind):'')+
+    '<div id="frames94"></div><label>Välj bild<input style="width:100%" type="range" min="0" max="'+(d.frames.length-1)+'" value="'+i+'"></label><div class="actions"><button data-step="-1">← Föregående</button><button data-step="1">Nästa →</button></div><div id="focus94"></div><p role="alert"></p><button data-mark="complete">'+(d.tags.complete?'Öppna bedömning igen':'Hela filmen granskad, alla fel markerade')+'</button><p><small>Markera varje missat fel en gång. För fördröjning, välj första synliga felet och gå sedan till rätt varning. Bilderna visas med cirka en halv minuts mellanrum.</small></p>'
+   const slider=box.querySelector('input')
+   function showFrame(n){
+    i=Math.max(0,Math.min(n,d.frames.length-1));slider.value=i
+    const f=d.frames[i],e=d.events.find(x=>x.index===i),path=id+'/'+i,tag=d.tags[path]
+    el('frames94').innerHTML='<div style="display:flex;gap:4px">'+[i-1,i,i+1].filter(k=>d.frames[k]).map(k=>'<div style="flex:1;min-width:0"><small>'+(['Före','Vald','Efter'][k-i+1])+'</small>'+(d.frames[k].raw?'<img data-idx="'+k+'" style="width:100%" alt="Bild '+(k+1)+'" src="/creator5/frames/'+id+'/'+k+'">':'<p>Saknas</p>')+'</div>').join('')+'</div>'
+    el('focus94').innerHTML='<p>Bild '+(i+1)+' av '+d.frames.length+' · '+(f.at?dt(f.at):'Okänd tid')+' · lager '+(f.layer||e?.layer||'?')+' · '+(f.tool?'M'+f.tool:'okänt huvud')+(d.closed[i]?' · skymd':'')+'</p>'+
+    (f.raw?'<img style="width:100%" alt="Vald bild" src="/creator5/frames/'+path+'">':'')+
+    (job.film55?'<button data-seek94>▶ Spela härifrån</button>':'')+
+    (e?'<p>'+esc(e.reason||'Varning')+' · '+esc(e.label||'Obedömd')+(tag?.onset?' · fördröjning '+fmt((e.at-tag.onset)/1000)+' s':'')+'</p>'+(data.warnings.some(x=>x.frame===path)?'<button data-scene86="'+path+'">Möjliga objekt</button><div></div>':''):'')+
+    '<button data-onset>Första synliga fel'+(onset!=null?' · #'+(onset+1):'')+'</button><div class="actions">'+(e?'<button data-mark="Fel">Verkligt fel</button><button data-mark="Normal">Falsklarm</button>':'<button data-mark="Missat">Missat fel</button>')+(tag?'<button data-mark="Ångra">Ångra markering</button>':'')+'</div>'
+    const scene=box.querySelector('[data-scene86]')
+    if(scene)scene.onclick=()=>inspect86(scene)
+   }
+   slider.oninput=()=>showFrame(+slider.value)
+   box.onclick=async ev=>{
+    const b=ev.target.dataset
+    if(b.idx!=null)showFrame(+b.idx)
+    if(b.step)showFrame(i+Number(b.step))
+    if(b.seek94!=null){ev.target.dataset.movie=id;ev.target.dataset.offset=i;playMovie(ev.target)}
+    if(b.onset!=null){if(!d.frames[i].at)return toast('Bildtid saknas.');onset=onset===i?null:i;showFrame(i)}
+    if(b.mark){
+     const btn=ev.target;btn.disabled=true
+     try{d=await call({op:'save',rev:d.tags.rev,index:i,label:b.mark,onset});onset=null;if(box.isConnected)render()}
+     catch(err){box.querySelector('[role=alert]').textContent=err.message;btn.disabled=false}
+    }
+   }
+   showFrame(i)
+  }
+  render()
+ }catch(err){box.textContent=err.message}
+}
+async function drift95(){
+ chooser('Drift och kamerakvalitet · 9.5','<div id="health95" class="lab47">Hämtar status…</div>')
+ const box=el('health95')
+ try{
+  const v=await api('trace95',{op:'health'}),s=v.link
+  if(!box.isConnected)return
+  const list=a=>a.map(x=>'<p>'+dt(x.at)+' · '+esc(x.action||'M'+x.slot)+' · '+esc(x.name||'Avmonterad')+'</p>').join('')||'<p>Inga poster</p>'
+  box.innerHTML='<b>Flashforge · '+(s.ok?esc(phases95[s.phase]||'Ingen aktiv utskrift'):'Okänd status')+'</b><p>Senaste kontakt vid hämtning · '+(s.age==null?'okänd':s.age+' s sedan')+'<br>Återanslutningar · '+s.count+(s.last?' · senast '+dt(s.last):'')+'<br>Rullkoppling under jobb · '+(s.matched==null?'okänd':s.matched?'stämmer med registrering':'kontrollera')+'</p><button id="refresh95">Uppdatera status</button>'+
+   v.stats.map((x,i)=>'<h3>'+(i?'Utvärdering':'Utveckling')+'</h3><p>'+x.reviewed+' av '+x.jobs+' jobb granskade · '+x.pending+' öppna larm<br>Upptäckta fel · '+(x.hit+x.miss?x.hit+' av '+(x.hit+x.miss):'underlag saknas')+'<br>Falsklarm per timme · '+(x.rate==null?'okänt':fmt(x.rate))+'<br>Genomsnittlig fördröjning · '+(x.delay==null?'okänd':x.delay+' s ('+x.pairs+' larm)')+'<br>Skymd kamera · '+(x.viewSec?'≈ '+fmt(x.hiddenSec/60)+' av '+fmt(x.viewSec/60)+' min':'okänd')+'</p>').join('')+
+   '<small>Larmmått omfattar hela granskade jobb. Ett bekräftat larm räknas som en träff. Äldre jobb används för utveckling.</small><details><summary>Materialbyten</summary>'+list(v.mounts)+'</details><details><summary>Torkjournal</summary>'+list(v.dry)+'</details><details><summary>Servicehistorik</summary>'+list(v.service)+'</details><button id="service95">Underhåll och torkning · '+v.due+' kontroller</button><button id="export95">Spara avidentifierad rapport</button><small>Endast driftvärden och summeringar. Sparas lokalt.</small>'
+  el('refresh95').onclick=drift95;el('service95').onclick=()=>service79()
+  el('export95').onclick=()=>{
+   const a=document.createElement('a');a.download='drift-95.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(v.export95,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  }
+ }catch(e){box.textContent=e.message}
+}
+function audit93(x){
+ if(!x)return '<p>Ladda om panelen för den nya granskningen.</p>';
+ const {cards,manifest:m,reference:r,map}=x;
+ const hue=c=>/^#[a-f0-9]{6}$/i.test(c)?dot43({color:c})+esc(c):'okänd';
+ return '<section style="overflow-wrap:anywhere"><h3>9.1 · Granska jobbet</h3><small>Jobbets inställningar. Sparade standardvärden ändras inte.</small>'+
+ cards.map(t=>'<p><b>M'+t.slot+' · '+esc(t.name||'Rulle saknas')+'</b><br>Fil '+hue(t.file)+' · registrerad '+hue(t.color)+' '+esc(t.type)+'<br>Sensor · '+esc(sensed(t.slot)||'okänt')+' · skrivarens färginställning '+hue(document.body.classList.contains('stale')?null:state?.slots?.find(s=>s.slotId===t.slot)?.materialColor)+' · kontrollera visuellt'+
+ (t.roll!==t.planned?'<br><strong>Fel rulle för jobbet</strong>':'')+
+ '<br>'+fmt(t.grams)+' + '+fmt(t.reserve)+' g reserv = <b>'+fmt(t.grams+t.reserve)+' g</b> · kvar '+(t.left==null?'okänt':fmt(t.left)+' g')+
+ '<br>'+esc(t.first||'?')+' → '+esc(t.temp||'?')+' °C · '+esc(t.profile||'profilkälla saknas')+
+ (t.pending.length?'<br>Kontrollera efter byte · '+esc(t.pending.join(', ')):'')+'</p>').join('')+
+ (r?'<p>Senast godkänd · '+esc(r.name)+' · '+esc(r.reason)+'<br>'+esc(r.changes.length?'Skillnader i registrerade uppgifter · '+r.changes.join(', '):'Inga kända skillnader')+'</p>':'<p>Ingen godkänd motsvarighet hittad.</p>')+
+ '<details><summary>9.2 · Objektkarta och jobbunderlag</summary><p>'+esc(map.errors.length?'Ofullständig karta · '+map.errors.join(', '):map.estimated?'Uppskattade kontaktytor från första lagret. Leder och bokstäver kan ingå i samma yta.':'Kontrollerade objektmarkeringar i filen')+'</p>'+
+ (map.areas.length?'<svg viewBox="0 0 256 256" style="width:100%;max-width:320px;background:#10202a" aria-label="Byggplatta framifrån, framkant nedåt">'+map.areas.map((a,i)=>'<polygon stroke="#61ddbf" fill="#287569" points="'+a.poly.map(([x,y])=>x+','+(256-y)).join(' ')+'"><title>'+esc(a.id)+'</title></polygon>').join('')+'</svg><p>'+map.areas.map(a=>esc(a.id)+(a.tools?' · '+a.tools.map(n=>'M'+n).join(', '):'')).join('<br>')+'</p>':'<p>Ingen säker avgränsning.</p>')+
+ '<p>'+esc(m.slicer||'Okänd skivare')+' · '+esc(m.layer)+' mm · '+esc(m.bed)+' °C · '+esc(plate59(m.plate)?.name||m.plate||'Okänd platta')+'</p>'+
+ (x.missing.length?'<p>Saknas · '+esc(x.missing.join(', '))+'</p>':'')+
+ '<details><summary>Recept, källor och kontrollsummor</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify({...m,tools:cards.map(t=>[t.slot,t.planned,t.file])},null,2))+'</pre></details></details></section>'
+}
+function log93(){
+ const slots=[1,2,3,4].filter(n=>mounted(n))
+ if(!slots.length)return toast('Registrera en rulle först.')
+ chooser('9.3 · Kalibreringsjournal','<label>Registrerat huvud<select id="head93">'+slots.map(n=>'<option value="'+n+'">M'+n+' · '+esc(mounted(n).name)+'</option>').join('')+'</select></label><div id="body93" class="lab47"></div>')
+ const head=el('head93'),box=el('body93')
+ let token=0
+ async function render(saved){
+  const turn=++token,slot=Number(head.value),call=a=>api('journal93',{slot,...a})
+  box.textContent='Hämtar journal…'
+  try{
+   const d=saved||await call({})
+   if(turn!==token||!box.isConnected)return
+   box.innerHTML='<p>'+esc(d.roll)+' · '+esc(d.plate)+'<br>'+esc(d.tip?'Munstycke bytt '+dt(d.tip):'Inget byte registrerat')+'</p><small>Registrera munstycksbyte i Underhåll. Ändra en variabel åt gången och fotografera i samma ljus och vinkel. Journalen styr inga skrivarvärden.</small><form><label>Prov<select name="kind">'+d.keys.map(k=>'<option>'+esc(k)+'</option>').join('')+'</select></label><label>Underlag<select name="status"><option>Föreslaget</option><option>Uppmätt</option><option>Okänt</option></select></label><label>Värde med enhet eller observation<input name="value" required maxlength="200"></label><label>Bild<input type="file" name="photo" accept="image/*"></label><button class="prime">Spara prov</button><p role="alert"></p></form><h3>Historik</h3>'+d.keys.map(k=>{
+    const rows=d.rows.filter(x=>x.kind===k)
+    return '<details><summary>'+esc(k)+' · '+(!rows.length?'Okänt':rows[0].stale?'Kontrollera igen':esc(rows[0].status))+'</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">'+rows.map(x=>'<div style="overflow-wrap:anywhere"><small>'+dt(x.at)+' · '+esc(x.status)+(x.stale?' · tidigare munstycke':'')+'</small><p>'+esc(x.value)+'</p>'+(x.photo?'<button data-img93="'+esc(x.id)+'">Visa bild</button>':'')+'</div>').join('')+'</div></details>'
+   }).join('')
+   for(const b of box.querySelectorAll('[data-img93]'))b.onclick=async()=>{try{const p=await call({image:b.dataset.img93}),img=new Image();img.style.width='100%';img.alt='Provbild';img.src=p.src;b.replaceWith(img)}catch(e){toast(e.message)}}
+   const form=box.querySelector('form')
+   form.onsubmit=async e=>{
+    e.preventDefault()
+    const f=form.elements,btn=form.querySelector('button')
+    btn.disabled=head.disabled=true
+    try{const x=await call({save:true,revision:d.revision,kind:f.kind.value,status:f.status.value,value:f.value.value,photo:await photo45(f.photo.files[0])});await render(x);toast('Prov sparat')}
+    catch(e){form.querySelector('[role=alert]').textContent=e.message}
+    finally{head.disabled=btn.disabled=false}
+   }
+  }catch(e){box.textContent=e.message}
+ }
+ head.onchange=()=>render();render()
+}
+function levelForm122(result){
+ const message=(result.firmware?'<small>Firmware '+esc(result.firmware)+'</small>':'')+
+  '<p>'+esc(result.level101||'Ny nivellering är förvald.')+'</p>'+
+  (result.firmware==='2.0.2'?'<small>Om du behöver avbryta nivelleringen använder du skrivarens skärm. Kontrollera vad skrivaren gör därefter.</small>':'')+
+  (result.mapping124?.length?'<p>Kontrollerad 3MF · '+result.mapping124.map(t=>'T'+esc(String(t.toolId))+' → M'+esc(String(t.slotId))+' '+esc(t.name)).join(' · ')+'</p>':'')
+ if(!Number.isSafeInteger(result.trial122))return message
+ return '<fieldset><legend>Nivellering · endast denna start</legend>'+message+
+  '<label><input type="checkbox" autocomplete="off" name="levelTrial"> Starta utan ny nivellering</label>'+
+  '<div data-trial122 hidden><p class="warn43">Skrivaren kan fortfarande göra en höjdkontroll. Vilken bäddmätning den använder går inte att läsa av. Välj ny nivellering om du är osäker.</p>'+
+  (result.manual123?'<label><input type="checkbox" autocomplete="off" name="manual123" disabled> Jag såg att skrivaren nivellerade inför det senaste jobbet.</label>':'')+
+  '<label><input type="checkbox" autocomplete="off" name="unchanged" disabled> Jag såg att senaste nivelleringen slutfördes utan avbrott. Samma platta och sida sitter kvar. Ingen omstart, flytt, justering eller ändring av munstycken sedan dess. Första lagret var bra och jag följer det nu.</label></div></fieldset>'
+}
+function bindLevel122(f,result){
+ const choice=f.elements.levelTrial,ack=f.elements.unchanged
+ if(!choice)return ()=>({})
+ choice.checked=false
+ function update(){
+  f.querySelector('[data-trial122]').hidden=!choice.checked
+  ack.checked=false
+  ack.disabled=!choice.checked
+  ack.required=choice.checked
+  const manual=f.elements.manual123
+  if(manual){manual.checked=false;manual.disabled=!choice.checked;manual.required=choice.checked}
+  f.querySelector('button.prime')?.replaceChildren(choice.checked?'Överför och starta utan ny nivellering':'Överför och starta med nivellering')
+ }
+ choice.addEventListener('change',update)
+ update()
+ return ()=>choice.checked?{levelTrial:true,reference:result.trial122,unchanged:ack.checked,...(result.manual123?{manual123:f.elements.manual123.checked}:{})}:{}
+}
 function review44(id){
  const j=data.jobs.find(t=>t.job===id);
  if(!j)return toast('Jobbet saknas.');
@@ -726,41 +2237,91 @@ function review44(id){
  const canStart=C5.control&&ready&&j.enough&&j.placement&&(j.tools||mounted(1)?.id===j.spool)&&!data.active;
  const again=['Klar','Avbruten','Avslutad – kontrollera resultatet'].includes(j.stage);
  const legend=j.tools?.map(t=>'<div class="actions"><b>M'+t.slotId+'</b>'+dot43({color:t.fileColor})+' → '+dot43({color:t.slotColor})+esc(t.name)+' · '+fmt(t.grams)+' g</div>').join('');
- chooser(j.model,'<div id="review44"><small>'+esc(j.stage)+(j.tools?' · PETG · M1–M'+j.tools.length:' · M1 · '+esc(spool?.name||j.material))+'</small>'+(j.tower52?'<p>Temperaturtorn · 240 → 238 → 235 °C · lager 1 / 36 / 66</p>':'')+(j.width?'<p>Rensningstorn · '+j.width+' mm · ≈ '+fmt(j.tower)+' g</p>':'')+(legend?'<p>Fil → skrivare · kontrollera färgordningen</p>'+(j.recipe?'<p>'+esc(j.recipe.mode)+' · '+j.recipe.process.bed+' °C · '+(j.probe==='speed'?125:j.recipe.process.top)+' mm/s</p>'+j.recipe.rolls.map((r,i)=>'<small>M'+(i+1)+' · '+r.first+' → '+r.temp+' °C · '+r.flow+' × · '+r.speed+' mm³/s · '+r.fan+' %</small><br>').join(''):'')+(j.slowTop?'<p>Ovansida · max 40 mm/s</p>':'')+''+legend:'')+'<p>'+esc(qualityLabel(j))+' · '+esc(j.time)+' · '+fmt(j.grams)+' g · '+(j.support?'Med stöd':'Utan stöd')+'</p>'+
- '<p>'+esc(forecast44(j))+'</p><details id="price48"><summary>Jämför starttider</summary><div id="timing48"></div></details><div class="segments"><button data-mode="plate" aria-pressed="true">Skivad modell</button><button data-mode="path" aria-pressed="false">Lagervy</button></div>'+
- '<img id="plate44" alt="Skivarens förhandsvisning" src="/creator5/preview/'+j.job+'"><div id="layer44" hidden><canvas width="720" height="720"></canvas><label id="count44"></label><input aria-label="Välj lager" type="range" min="1" max="'+j.layers+'" value="1"><small>' + (j.tools?'Ovanifrån · filens färger · endast extrudering':'Ovanifrån · turkos modell · orange stöd · endast extrudering') + '</small></div>'+
+ chooser(j.model,'<div id="review44"><small>'+esc(j.stage)+(j.tools?' · PETG · '+j.tools.map(t=>'M'+t.slotId).join(', '):' · M1 · '+esc(spool?.name||j.material))+'</small>'+(j.tower52?'<p>Temperaturtorn · 240 → 238 → 235 °C · lager 1 / 36 / 66</p>':'')+(j.width?'<p>Rensningstorn · '+j.width+' mm · ≈ '+fmt(j.tower)+' g</p>':'')+(legend?'<p>Fil → skrivare · kontrollera färgordningen</p>'+(j.recipe?'<p>'+esc(j.recipe.mode)+' · '+j.recipe.process.bed+' °C · '+(j.probe==='speed'?125:j.recipe.process.top)+' mm/s</p>'+j.recipe.rolls.map((r,i)=>'<small>M'+(j.tools[i]?.slotId??i+1)+' · '+r.first+' → '+r.temp+' °C · '+r.flow+' × · '+r.speed+' mm³/s · '+r.fan+' %</small><br>').join(''):'')+(j.slowTop?'<p>Ovansida · max 40 mm/s</p>':'')+''+legend:'')+'<p>'+esc(qualityLabel(j))+' · '+esc(j.time)+' · '+fmt(j.grams)+' g · '+(j.support?'Med stöd':'Utan stöd')+'</p>'+
+ (j.pauseLayer?'<p><b>Planerad paus före lager '+Number(j.pauseLayer)+' · '+fmt(j.pauseZ)+' mm</b><br>Invänta bekräftad paus och stillastående skrivhuvud. Återuppta manuellt.</p>':'')+details59(j)+summary76(j)+summary81(j)+'<p>Startmarginal · '+(j.tools||[j]).map(t=>'M'+(t.slotId||1)+' +'+fmt(reserve61(t.grams))+' g').join(' · ')+'<br>Marginalen dras inte från saldot.</p>'+objects57(j)+guidance71(j,spool)+'<details id="risk77"><summary>9.2 · Granskning, objektkarta och simulering</summary><div></div></details><details id="map72"><summary>7.2 · Objekt på plattan</summary><div></div></details><p>'+esc(forecast44(j))+'</p><details id="price48"><summary>Jämför starttider</summary><div id="timing48"></div></details><div class="segments"><button data-mode="plate" aria-pressed="true">Skivad modell</button><button data-mode="path" aria-pressed="false">Lagervy</button></div>'+
+ '<img id="plate44" alt="Skivarens förhandsvisning" src="/creator5/preview/'+j.job+'"><div id="layer44" hidden><div class="actions"><button id="play85">Spela från valt lager</button><button id="first85">Från början</button></div><canvas width="720" height="720"></canvas><label id="count44"></label><input aria-label="Välj lager" type="range" min="1" max="'+j.layers+'" value="1"><p id="frame85"></p><small>Lager för lager · uppspelning i fri takt. Visar materialbanor, simulerar inte kollisioner, värme eller vidhäftning.</small><small>' + (j.tools?'Ovanifrån · filens färger · endast extrudering':'Ovanifrån · turkos modell · orange stöd · endast extrudering') + '</small></div>'+
  (ready&&!canStart?'<p class="warn43">Kontrollera rullplacering, diameter, saldo och pågående jobb.</p>':'')+
- '<div id="launch44">'+(canStart?'<button class="prime" id="check44">Kontrollera inför start</button>':again?'<button id="copy44">Förbered ny kopia i kön</button>':'')+'</div></div>');
+ '<button id="reviewTech120">Jämför G-kod · 12.0</button><div id="launch44">'+(canStart?'<button class="prime" id="check44">Kontrollera inför start</button>':again?'<button id="copy44">Förbered ny kopia i kön</button>':'')+'</div></div>');
  const box=el('review44'),feedback=choose43.querySelector('[role=status]'),area=el('layer44'),slider=area.querySelector('input'),canvas=area.querySelector('canvas'),ctx=canvas.getContext('2d');
+ el('reviewTech120').onclick=()=>tech120(id)
+ let sim85,reading85,playing85=false,next85;
+ const play=box.querySelector('#play85'),frame=box.querySelector('#frame85');
+ function stop85(){playing85=false;clearTimeout(next85);play.textContent='Spela från valt lager'}
+ function show85(number){
+  const r=sim85?.frames[number-1];if(!r)return;
+  const [z,g,w,mask,c]=r;
+  frame.textContent='Z '+(z??'–')+' mm · '+fmt(g)+' g varav '+fmt(w)+' g spill · '+c+' byten · '+[0,1,2,3].filter(i=>mask&(1<<i)).map(i=>'M'+(j.tools?.find(t=>t.toolId===i)?.slotId??i+1)).join(', ')
+ }
+ function report85(){
+  if(!reading85)reading85=api('review77',{job:j.job}).then(r=>{sim85=r.sim85;return r}).catch(err=>{reading85=null;throw err});
+  return reading85
+ }
+ play.onclick=async()=>{
+  if(playing85)return stop85();
+  playing85=true;play.textContent='Pausa';
+  try{await report85();if(!playing85||!box.isConnected||area.hidden)return;
+   if(sim85?.frames.length!==j.layers)throw Error('Kontrollera antalet lager. Uppspelning saknas.');
+   if(+slider.value===j.layers)slider.value=1;
+   drawLayer()
+  }catch(err){stop85();frame.textContent=err.message}
+ };
+ box.querySelector('#first85').onclick=()=>{stop85();slider.value=1;play.click()};
+ el('risk77').ontoggle=async e=>{
+ const d=e.currentTarget,b=d.querySelector('div');if(!d.open)return;
+ b.textContent='Analyserar skivade banor…';
+ try{
+ const r=await report85();
+ const previous=(data.quality87||[]).filter(q=>q.hash&&q.hash===(j.pathHash||j.sha256));
+ b.innerHTML=detail97(r.foot97)+audit93(r.audit93)+(previous.length?'<b>Identiska banor</b>'+summary87(previous):'')+spill83(r.sim85)+'<p>8.5 · '+r.sim85.frames.length+' lager · '+r.sim85.changes+' byten mellan extruderande verktyg</p><button data-play85>Spela upp hela jobbet</button>'+r.checks.map(s=>'<p class="warn43">'+esc(s)+'</p>').join('')+r.notes.map(s=>'<p>'+esc(s)+'</p>').join('')+'<small>Uppskattning från skivarens markeringar och modellnamn. Kontrollera själv spel, stöd och vidhäftning.</small>';
+ b.querySelector('[data-play85]').onclick=()=>{box.querySelector('[data-mode="path"]').click();box.querySelector('#first85').click();area.scrollIntoView({block:'center'})};
+ for(const n of new Set([1,...Object.values(r.marks),...Object.values(r.sim85.marks)])){
+ const btn=document.createElement('button');btn.textContent='Visa lager '+n+Object.keys(sim85.marks).filter(k=>sim85.marks[k]===n).map(k=>' · '+k).join('');
+ btn.onclick=()=>{slider.value=n;box.querySelector('[data-mode="path"]').click();slider.oninput();area.scrollIntoView({block:'center'})};b.append(btn)
+ }
+ }catch(err){b.textContent=err.message}
+ };
+ el('map72').ontoggle=async e=>{
+  const host=e.target.querySelector('div');
+  if(!e.target.open||host.childNodes.length)return;
+  host.textContent='Hämtar objekt…';
+  try{plate72(host,await api('objects72',{job:id}))}catch(err){host.textContent=err.message}
+ };
  el('price48').ontoggle=e=>{if(e.target.open)timing48(el('timing48'),seconds48(j.time))};
  let seq=0,timer;
  function drawLayer(){
   const number=Number(slider.value),tick=++seq;
-  clearTimeout(timer);ctx.clearRect(0,0,720,720);
-  el('count44').textContent='Lager '+number+' av '+j.layers+' · läser…';
+  clearTimeout(timer);clearTimeout(next85);
+  if(!playing85)el('count44').textContent='Lager '+number+' av '+j.layers+' · läser…';
   timer=setTimeout(async()=>{
-   if(!box.isConnected||!choose43.open)return;
+   if(!box.isConnected||!choose43.open||area.hidden)return;
    try{
     const paths=await api('layer',{job:id,number});
-    if(tick!==seq||!box.isConnected)return;
+    if(tick!==seq||!box.isConnected||!choose43.open||area.hidden)return;
+    ctx.clearRect(0,0,720,720);
     const min=[256,256],max=[0,0];
     for(const a of paths)for(const d of [0,1]){min[d]=Math.min(min[d],a[1+d],a[3+d]);max[d]=Math.max(max[d],a[1+d],a[3+d])}
+    if(playing85){min.fill(0);max.fill(256)}
     const k=630/Math.max(3,max[0]-min[0],max[1]-min[1]);
     ctx.save();ctx.translate(360,360);ctx.scale(k,-k);ctx.translate(-(min[0]+max[0])/2,-(min[1]+max[1])/2);
     ctx.lineWidth=Math.max(.22,1/k);
     for(const [type,x,y,X,Y,cx,cy,cw] of paths){
-     ctx.beginPath();ctx.moveTo(x,y);ctx.strokeStyle=j.tools?.[type]?.fileColor||(type?'#ffbb58':'#62e3c3');
+     ctx.beginPath();ctx.moveTo(x,y);ctx.strokeStyle=j.tools?.find(t=>t.toolId===type)?.fileColor||(type?'#ffbb58':'#62e3c3');
      if(cx!=null)ctx.arc(cx,cy,Math.hypot(x-cx,y-cy),Math.atan2(y-cy,x-cx),Math.atan2(Y-cy,X-cx),cw);
      else ctx.lineTo(X,Y);
      ctx.stroke();
     }
     ctx.restore();el('count44').textContent='Lager '+number+' av '+j.layers+(paths.length?'':' · inga linjer');
-   }catch(err){if(box.isConnected&&tick===seq)el('count44').textContent=err.message}
+    show85(number);
+    if(playing85){
+     if(number>=j.layers)stop85();
+     else next85=setTimeout(()=>{if(!box.isConnected||area.hidden||!choose43.open||document.hidden||!playing85)return stop85();slider.value=number+1;drawLayer()},180)
+    }
+   }catch(err){if(box.isConnected&&tick===seq){stop85();el('count44').textContent=err.message}}
   },100);
  }
- slider.oninput=drawLayer;
+ slider.oninput=()=>{stop85();drawLayer()};
  box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
-  const path=b.dataset.mode==='path';
+  stop85();const path=b.dataset.mode==='path';
   el('plate44').hidden=path;area.hidden=!path;
   box.querySelectorAll('[data-mode]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
   if(path)drawLayer();
@@ -781,18 +2342,20 @@ function review44(id){
    if(!box.isConnected||!choose43.open)return;
    feedback.textContent='';
    const holder=el('launch44');
-   holder.innerHTML='<form><b>Bekräfta vid skrivaren</b><p>Kontrollen gäller i 90 sekunder.</p>'+
+   if(!result.report||!result.digest)throw Error('Ladda om panelen för att granska lärdomarna.');
+   const report=detail97(result.report.foot97)+audit93(result.report.audit93)+'<b>Erfarenheter och kontroller</b>'+result.report.checks.map(x=>'<p class="warn43">'+esc(x)+'</p>').join('')+result.report.notes.map(x=>'<p>'+esc(x)+'</p>').join('');
+   holder.innerHTML='<form>'+levelForm122(result)+report+'<label><input type="checkbox" required name="reviewed"> Jag har granskat punkterna för det här jobbet</label><b>Bekräfta vid skrivaren</b><p>Kontrollen gäller i 90 sekunder.</p>'+
     ['Byggplattan sitter plant och är tom',j.tools?'Jag har kontrollerat färger och PETG i valda munstycken':'Rätt PETG-rulle är laddad i M1','Jag är vid skrivaren och övervakar starten'].map((l,i)=>'<label><input type="checkbox" required name="c'+i+'">'+l+'</label>').join('')+
     '<label>Skriv START för att bekräfta<input name="confirm" required pattern="START" autocomplete="off"></label><button class="prime">Överför och starta utskrift</button></form>';
-   const f=holder.querySelector('form');f.scrollIntoView({block:'nearest'});
+   const f=holder.querySelector('form'),levelChoice=bindLevel122(f,result);f.scrollIntoView({block:'nearest'});
    f.onsubmit=async ev=>{
     ev.preventDefault();if(f.dataset.sent)return;
     f.dataset.sent='1';f.querySelector('button').disabled=true;
     feedback.textContent='Kontrollerar och skickar…';
     try{
-     await api('launch',{action:'start',job:id,nonce:result.nonce,clear:f.elements.c0.checked,material:f.elements.c1.checked,attended:f.elements.c2.checked,confirm:f.elements.confirm.value});
+     const sent=await api('launch',{action:'start',job:id,nonce:result.nonce,...levelChoice(),reviewed:f.elements.reviewed.checked?result.digest:null,clear:f.elements.c0.checked,material:f.elements.c1.checked,attended:f.elements.c2.checked,confirm:f.elements.confirm.value});
      if(box.isConnected&&choose43.open){choose43.close();setTab('home');scroller().scrollTo(0,0)}
-     toast('Startbegäran mottagen. Kontrollera skrivaren.');await refresh();
+     toast(sent.leveling===false?'Start utan ny nivellering begärd. Följ första lagret.':'Start med nivellering begärd. Följ första lagret.');await refresh();
     }catch(err){feedback.textContent=err.message+' Stäng och kontrollera status före nytt försök.'}
    };
   }catch(err){feedback.textContent=err.message;btn.disabled=false}
@@ -814,12 +2377,12 @@ function inventory(x){
  const grams=list.reduce((n,r)=>n+r.remaining,0);
  const value=list.reduce((n,r)=>n+r.remaining*(r.price??0)/r.grams,0);
  const unknown=list.filter(r=>r.remaining>0&&r.price==null).length;
- x.innerHTML='<section id="stock42"><h2>Filamentlager</h2><button class="prime" id="cal52">Kalibreringsassistent · 5.2</button><button id="journal45">Profiler och kalibrering</button><div class="splitCost"><div><small>I lager · '+count+(count===1?' rulle':' rullar')+'</small>'+fmt(grams)+' g</div><div><small>'+(unknown?'Känt värde':'Lagervärde')+'</small>'+money(value)+'</div></div>'+
+ x.innerHTML='<section id="stock42"><h2>Filamentlager · 5.4</h2><button class="prime" id="cal52">Kalibreringsassistent · 5.2</button><button id="journal45">Profiler och kalibrering</button><div class="splitCost"><div><small>I lager · '+count+(count===1?' rulle':' rullar')+'</small>'+fmt(grams)+' g</div><div><small>'+(unknown?'Känt värde':'Lagervärde')+'</small>'+money(value)+'</div></div>'+
  (unknown?'<p>'+unknown+(unknown===1?' rulle':' rullar')+' saknar pris.</p>':'')+
  '<div class="actions"><button id="label42" class="prime">Skanna etikett</button><button id="order42">Importera order</button><button id="newroll">+ Lägg till rulle</button></div><p>Ta en bild eller välj ett foto. Bilden läses lokalt på servern och sparas inte. Kontrollera alltid förslagen.</p></section>'+
- panel43()+'<section id="pending42"><h2>Beställt · '+pending.length+(pending.length===1?' produkt':' produkter')+'</h2>'+
+ stock54()+panel43()+'<section id="pending42"><h2>Beställt · '+pending.length+(pending.length===1?' produkt':' produkter')+'</h2>'+
  (pending.map((r,i)=>item(r.name,r.type+' · '+money(r.price)+(r.price!==r.original?' · före fördelning '+money(r.original):''),'','<div class="actions"><button data-receive="'+i+'">Ta emot</button><button data-discard="'+i+'">Ta bort</button></div>')).join('')||'<small>Inga väntande leveranser.</small>')+'</section><section id="rollform" hidden></section>'+
- '<section><h2>I lager</h2><p>Färdiga jobb dras av automatiskt. Justera vikten vid spill och avbrutna jobb.</p>'+list.map((s,i)=>item(s.name,s.type+' · '+fmt(s.remaining)+' av '+fmt(s.grams)+' g · '+kr(s.price)+(s.price==null?'':' · '+money(s.price*1000/s.grams)+'/kg'),'<i class="swatch" style="background:'+s.color+'"></i>','<progress max="'+s.grams+'" value="'+s.remaining+'"></progress><small>'+esc([s.diameter?s.diameter+' mm':'',s.nozzle?'Munstycke '+s.nozzle:'',s.bed?'Bädd '+s.bed:'',s.type!=='PETG'?'Endast lager · ingen utskriftsprofil':''].filter(Boolean).join(' · '))+'</small>'+rollActions(s)+'<button data-edit="'+i+'">Redigera</button>')).join('')+'</section>';
+ '<section><h2>I lager</h2><p>Avbrutna jobb beräknas per munstycke till och med senast registrerade lager när utskriftsfilen kan verifieras. Registrera separat spill vid manuell rensning. Vid start krävs 5 % extra per rulle, minst 2 g.</p>'+list.map((s,i)=>item(s.name,s.type+' · '+fmt(s.remaining)+' av '+fmt(s.grams)+' g · '+kr(s.price)+(s.price==null?'':' · '+money(s.price*1000/s.grams)+'/kg'),'<i class="swatch" style="background:'+s.color+'"></i>','<progress max="'+s.grams+'" value="'+s.remaining+'"></progress><small>'+esc([s.diameter?s.diameter+' mm':'',s.nozzle?'Munstycke '+s.nozzle:'',s.bed?'Bädd '+s.bed:'',s.type!=='PETG'?'Endast lager · ingen utskriftsprofil':''].filter(Boolean).join(' · '))+'</small>'+rollActions(s)+'<button data-care54="'+s.id+'">Rullkort</button><button data-edit="'+i+'">Redigera</button>')).join('')+'</section>';
  x.insertAdjacentHTML('beforeend',trail43());sensors43();
  el('newroll').onclick=()=>rollForm({});
  el('label42').onclick=()=>{rollForm({},true);el('rollform').querySelector('[data-scan]').click()};
@@ -952,21 +2515,21 @@ function receiveForm(line){
  f.elements.count.oninput=resize;resize();
 }
 async function pushStatus(){
- if(!el('pushstatus'))return;
  if(!C5.pushEnabled){el('join').disabled=true;el('pushstatus').textContent='Konfigurera en separat kontaktadress för Web Push i installationen.';return}
+ if(!el('pushstatus'))return;
  if(!reg||!window.PushManager||!window.Notification){el('pushstatus').textContent='Notiser kräver en webbläsare med Web Push eller hemskärmsappen på iPhone.';return}
  const sub=await reg.pushManager.getSubscription();if(el('pushstatus'))el('pushstatus').textContent=sub?'Den här enheten har en prenumeration.':'Notiser är av på den här enheten.'
 }
 async function toggle(on){
+ if(on&&!C5.pushEnabled)throw Error('Konfigurera en separat kontaktadress för Web Push i installationen.');
  try{
  if(!reg||!window.Notification||!window.PushManager)throw Error('Öppna panelen från hemskärmen på din iPhone.');
- if(on&&!C5.pushEnabled)throw Error('Konfigurera en separat kontaktadress för Web Push i installationen.');
  if(on&&await Notification.requestPermission()!=='granted')throw Error('Tillåt notiser i inställningarna.');
  let sub=await reg.pushManager.getSubscription();
  if(on){
  const k=data.publicKey.replace(/-/g,'+').replace(/_/g,'/');
  sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(k+'='.repeat((4-k.length%4)%4)),c=>c.charCodeAt(0))});
- await api('subscribe',{...sub.toJSON(),language:document.documentElement.lang});toast('Testnotis skickad.')
+ await api('subscribe',sub.toJSON());toast('Testnotis skickad.')
  }else if(sub){await api('unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();toast('Notiser avstängda.')}
  await pushStatus()
  }catch(e){toast(e.message)}
@@ -977,15 +2540,14 @@ async function refresh(){
  try{const first=!data;data=await api('overview');C5.protect(data);sample();deep43();if(first||['home','history'].includes(tab)||tab==='events'&&!el('eventsBusy'))show()}
  catch{if(el('electric'))el('electric').innerHTML='<h2>El och kostnad</h2><p>Mätvärden saknas. Försöker igen.</p>';toast('Övervakningsdata kunde inte hämtas.')}
 }
-if(!C5.control)el('controls').hidden=true;
-C5.redraw=refresh;
 el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){setTab(b.dataset.tab);scroller().scrollTo(0,0)}};
 el('notices').onclick=()=>{setTab('events');scroller().scrollTo(0,0)};
-window.addEventListener('hashchange',()=>{if(choose43.open)choose43.close();setTab(location.hash.slice(1));deep43()});
+window.addEventListener('hashchange',()=>{if(choose43.open)choose43.close();if(!C5.control)el('controls').hidden=true;
+C5.redraw=refresh;
+setTab(location.hash.slice(1));deep43()});
 function calendar48(start,finish){
- const english=globalThis.C5?.locale==='en-GB';
  const stamp=t=>new Date(t).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
- return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AlberiQ 3D Pro//Print planner//'+(english?'EN':'SV'),'BEGIN:VEVENT','UID:print-'+start+'@example.invalid','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(start),'DTEND:'+stamp(finish),english?'SUMMARY:Planned 3D print':'SUMMARY:Planerad 3D-utskrift',english?'DESCRIPTION:Check the plate and spool. Supervise the start.':'DESCRIPTION:Kontrollera platta och rulle. Starta under tillsyn.','BEGIN:VALARM','TRIGGER:-PT5M','ACTION:DISPLAY',english?'DESCRIPTION:Check the printer before starting':'DESCRIPTION:Kontrollera skrivaren före start','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Creator5//Print planner//SV','BEGIN:VEVENT','UID:print-'+start+'@example.invalid','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(start),'DTEND:'+stamp(finish),'SUMMARY:Planerad 3D-utskrift','DESCRIPTION:Kontrollera platta och rulle. Starta under tillsyn.','BEGIN:VALARM','TRIGGER:-PT5M','ACTION:DISPLAY','DESCRIPTION:Kontrollera skrivaren före start','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
 }
 async function save48(file){
  if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}
@@ -1000,9 +2562,9 @@ function timing48(box,duration=3600,editable=false){
  <label>Tid i minuter<input id="duration48" type="number" min="1" max="10080" value="${Math.ceil(duration/60)}" ${editable?'':'readonly'}></label>
  <label>Klart inom<select id="until48"><option value="">Alla priser</option><option value="6">6 timmar</option><option value="12">12 timmar</option><option value="24">24 timmar</option><option value="48">48 timmar</option></select></label></div>
  <button type="button" class="prime" id="calc48">Hitta billigaste start</button><div id="result48" role="status"></div>
- <small>Jämför nu och kvartsskiften i vald tidszon. Uppskattat elpris från lokal prisfil. Elområde och avgifter är inte verifierade. Inget startas eller bokas.</small></div>`;
+ <small>Jämför uppskattade kostnader. Inget startas eller bokas.</small></div>`;
  const out=box.querySelector('#result48'),run=box.querySelector('#calc48'),input=box.querySelector('#duration48'),limit=box.querySelector('#until48');
- const date=t=>new Date(t).toLocaleString(globalThis.C5?.locale||'en-GB',{timeZone:globalThis.C5?.zone||'Europe/Stockholm',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+ const date=t=>new Date(t).toLocaleString(C5.locale,{timeZone:globalThis.C5?.zone||'Europe/Stockholm',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
  let rev=0;
  input.oninput=limit.onchange=()=>{rev++;out.replaceChildren();run.disabled=false};
  run.onclick=async()=>{
@@ -1027,7 +2589,7 @@ function timing48(box,duration=3600,editable=false){
    const button=out.querySelector('.calendar48');
    if(button)button.onclick=async()=>{
     if(b.start<=Date.now()){out.textContent='Starttiden har passerat. Jämför igen.';return}
-    try{await save48(new File([calendar48(b.start,b.finish)],'AlberiQ-3D-Pro.ics',{type:'text/calendar'}))}
+    try{await save48(new File([calendar48(b.start,b.finish)],'Creator5.ics',{type:'text/calendar'}))}
     catch(e){if(e.name!=='AbortError')labError(e)}
    };
   }catch(e){if(tick===rev)out.textContent=e.message}finally{if(tick===rev)run.disabled=false}
@@ -1035,12 +2597,12 @@ function timing48(box,duration=3600,editable=false){
  run.click()
 }
 function plan48(){
- chooser('Planera utskrift','<div class="lab47"><label>Utskriftsjobb<select id="job48"><option value="">Egen tid</option>'+data.jobs.map((j,i)=>'<option value="'+i+'">'+esc(j.model)+' · '+esc(j.time)+'</option>').join('')+'</select></label><div id="box48"></div></div>');
+ chooser('Planera utskrift','<div class="lab47"><label>Utskriftsjobb<select id="job48"><option value="">Egen tid</option>'+data.jobs.filter(ready59).map(j=>'<option value="'+data.jobs.indexOf(j)+'">'+esc(j.model)+' · '+esc(j.time)+'</option>').join('')+'</select></label><div id="box48"></div></div>');
  const pick=el('job48');
  pick.onchange=()=>timing48(el('box48'),pick.value===''?3600:seconds48(data.jobs[+pick.value].time),pick.value==='');
  pick.onchange()
 }
-function plan49(){
+function plan49(source=null){
  const colors=['#68dbc2','#ff9952','#428bfa','#d561ad'];
  chooser('Flerfärg',`<div class="lab47" id="multi49">
  <p>För utskrift behövs 2–4 monterade PETG-rullar, 1,75 mm. Du kan förhandsgranska med virtuella rullar.</p>
@@ -1054,7 +2616,8 @@ function plan49(){
 <p>4 · Kontrollera automatisk PA på skrivaren. Appen kan inte läsa om den användes. Prova flöde per rulle i Orca och välj jämnast ovansida utan glipor eller åsar. Spara sedan profilen. Maxflöde begränsar hastigheten.</p>
 <p>5 · Vid förskjutna färger, kontrollera munstyckenas inbördes läge. Vid lodräta ränder, kontrollera vibrationskompensering och VFA. Små omkretsar styrs av motsvarande cirkelradie. Behåll tornet och granska varje lager före start.</p>
 <small>Underlag · Inslogic PETG 2.0 · Flashforge FAQ och kalibrering · OrcaSlicer</small></details>
- <label>Utskriftsprofil<select id="quality51"><option value="">Ursprunglig · 0,20 mm</option><option value="quick">Snabb · 0,24 mm</option><option value="standard">Standard · 0,20 mm</option><option value="premium">Premium · 0,10 mm</option></select></label>
+ <label>Sparad profil<select id="multi53"></select></label><div id="picked53"></div><label>Utskriftsprofil<select id="quality51"><option value="">Ursprunglig · 0,20 mm</option><option value="quick">Snabb · 0,24 mm</option><option value="standard">Standard · 0,20 mm</option><option value="premium">Premium · 0,10 mm</option></select></label>
+ ${surface60(4)}
  <label>Rensningstorn<select id="width52"><option value="base">Profilens bredd</option><option value="compact">Prova 36 mm</option></select></label><small>Jämför gram och tid med samma modell. Kontrollera att tornet ryms och står stabilt.</small><div id="process51"></div>
  <label>Ovansida<select id="top4"><option value="standard">Standard</option><option value="slow">Lugnare · max 40 mm/s</option></select></label><label>Jobbnamn<input id="name4" maxlength="64" placeholder="Flerfärg PETG"></label>
  <div class="fields"><label>Verktyg<select id="count49"><option value="2">M1–M2</option><option value="3">M1–M3</option><option value="4" selected>M1–M4</option></select></label>
@@ -1068,9 +2631,29 @@ function plan49(){
  <div id="savebox51" hidden><button id="save51">Spara profil för valda rullar</button><button id="reset51">Visa grundvärden</button><p id="saved51" role="status"></p></div>
  <p>Skivningsprognos för PETG. Andra kombinationer visar geometri och färg. Materialens vidhäftning och temperaturer måste kontrolleras separat.</p>
  <button class="prime" id="preview49">Förhandsgranska</button><div id="result49" role="status"></div></div>`);
- const box=el('multi49'),out=el('result49'),run=el('preview49'),cards=[...box.querySelectorAll('article')];
+ const box=el('multi49'),out=el('result49'),run=el('preview49'),cards=[...box.querySelectorAll('article[data-tool]')];
  let rev=0,order=[],last52;
- const mode=el('quality51');
+ const revision60=data.center59.rev;
+ const mode=el('quality51'),pick53=el('multi53');
+ function select53(auto){
+  const ids=cards.slice(0,+el('count49').value).map(c=>c.querySelector('.sp49').value);
+  const rows=matching53(ids);
+  if(auto){
+   pick53.innerHTML=options53(rows);pick53.value=rows.find(p=>p.favorite)?.id||'';
+   pick53.parentElement.hidden=!rows.length;
+  }
+  const p=rows.find(p=>p.id===pick53.value);
+  mode.parentElement.hidden=el('width52').parentElement.hidden=!!p;
+  el('picked53').innerHTML=p?'<article><b>'+esc(p.name)+'</b>'+summary53(p)+'<small>Välj själv för att byta inställningar.</small></article>':'';
+  if(p){
+   el('process51').hidden=el('savebox51').hidden=el('top4').parentElement.hidden=true;
+   cards.forEach(c=>c.querySelector('.roll51').hidden=true)
+  }else{
+   el('process51').hidden=false;cards.forEach(c=>c.querySelector('.roll51').hidden=false);
+   setup()
+  }
+ }
+
  const basic={bed:75,outer:45,top:30,small:20,radius:5,wallAccel:2000,topAccel:1000,walls:3,shell:5,fill:15};
  const presets={standard:basic,quick:{...basic,outer:60,top:40,walls:2,shell:4},premium:{...basic,outer:30,top:20,small:15,wallAccel:1500,topAccel:800,shell:6}};
  const keys={bed:['Bädd °C',70,80],outer:['Yttervägg mm/s',15,80],top:['Ovansida mm/s',10,80],radius:['Gränsradie mm',1,12],small:['Små omkretsar mm/s',10,40],wallAccel:['Yttervägg mm/s²',300,5000],topAccel:['Ovansida mm/s²',300,2000],walls:['Väggar',2,5],shell:['Topplager',4,12],fill:['Fyllning %',10,40],first:['Första lagret °C',235,245],temp:['Övriga lager °C',235,245],flow:['Flödesfaktor',0.90,1.05],speed:['Maxflöde mm³/s',2,9],fan:['Maxfläkt %',40,100]};
@@ -1082,7 +2665,7 @@ function plan49(){
   const m=mode.value,saved=reset?null:data.profiles51?.[m];
   if(!only){
    el('top4').parentElement.hidden=!!m;el('savebox51').hidden=!m;
-   el('process51').innerHTML=m?'<details><summary>Testprofil · finjustera</summary><p>Första lagret 0,20 mm · rensningstorn på · strykning av · manuell PA av.</p>'+fields(saved?.process||presets[m])+'</details>':'';
+   el('process51').innerHTML=m?'<details><summary>Testprofil · finjustera</summary><p>Första lagret 0,20 mm · rensningstorn på · strykning enligt ytfinish · manuell PA av.</p>'+fields(saved?.process||presets[m])+'</details>':'';
   }
   cards.forEach(c=>{
    if(only&&only!==c)return;
@@ -1110,6 +2693,8 @@ function plan49(){
   el('saved51').textContent='';
   rev++;run.disabled=false;out.replaceChildren();
   const project=el('source4').value==='project';
+  if(read60(4).surface&&!pick53.value&&!mode.value){mode.value='standard';setup()}
+  hint60(4);
   el('project4').hidden=!project;
   el('mode49').disabled=project;
   if(project){el('mode49').value='aligned'}
@@ -1125,20 +2710,33 @@ function plan49(){
  }
  box.onchange=e=>{
   if(out.contains(e.target))return;
+  if(e.target===el('file4')||e.target===el('source4')){source=null;order=[];el('from55')?.remove()}
+  if(e.target===mode&&!mode.value)el('surface4').value='';
   if(e.target===mode)setup();
-  if(e.target.matches('.sp49'))setup(false,e.target.closest('article'));
+  if(e.target.matches('.sp49,#count49'))select53(true);
+  if(e.target===pick53)select53(false);
   if(e.target.matches('.role49,#source4,#count49'))order=[];
   sync()
  };
  box.oninput=e=>{if(e.target.matches('[data-k],#name4')){sync();if(e.target.closest('.roll51'))e.target.closest('details').querySelector('summary').textContent='Redigerad profil'}};
- setup();sync();
+ if(source){
+  el('source4').value='project';
+  el('count49').value=String(source.tools);
+  el('name4').value=source.name.slice(0,-4);
+  const original=source.colors.map(c=>c.toLowerCase());
+  const mapping=original.map((_,i)=>original.indexOf(mounted(i+1)?.color?.toLowerCase()));
+  const matched=original.length===source.tools&&mapping.every(i=>i>=0)&&new Set(mapping).size===source.tools;
+  if(matched)order=mapping;
+  el('project4').insertAdjacentHTML('beforeend','<p id="from55">'+esc(source.name)+' · '+(matched?'Färgerna matchar monterade rullar.':'Kontrollera färgordningen före utskrift.')+'</p>');
+ }
+ setup();select53(true);sync();
  run.onclick=async()=>{
   const tick=++rev;run.disabled=true;
   out.textContent='Bygger geometrin och kontrollerar verktygsbyten…';
   try{
    const files=[],rolls=[],project=el('source4').value==='project';
    if(project){
-    const src=el('file4').files[0];
+    const src=el('file4').files[0]||source?.file;
     if(!src||!/[.]3mf$/i.test(src.name))throw Error('Välj ett flerfärgsprojekt i 3MF-format.');
     files.push(src);
    }
@@ -1157,7 +2755,8 @@ function plan49(){
    if(blob.size>33554432)throw Error('Välj högst 32 MB totalt.');
    const name=el('name4').value.trim()||files[0]?.name.replace(/[.][^.]+$/,'')||'Flerfärg PETG';
    if(order.length!==parts.length)order=parts.map((_,i)=>i);
-   const request52={parts,order,compact:el('width52').value==='compact',recipe:readRecipe(),mode:el('mode49').value,name,project,slowTop:el('top4').value==='slow'};
+   const request52={parts,order,saved53:pick53.value,compact:!pick53.value&&el('width52').value==='compact',recipe:pick53.value?null:readRecipe(),mode:el('mode49').value,name,project,slowTop:el('top4').value==='slow'};
+   if(read60(4).surface)request52.finish59={...read60(4),rev:revision60};
    let x=await api('multi',request52,blob);
    const fallback=out.isConnected&&tick===rev&&request52.compact&&(!x.grams||!x.key)&&parts.every(p=>p.type==='PETG');
    if(fallback){
@@ -1167,8 +2766,8 @@ function plan49(){
    if(!out.isConnected||tick!==rev)return;
    const costs=rolls.map((r,i)=>!x.grams||r?.price==null?null:r.price*x.grams[i]/r.grams);
    out.innerHTML=`<article><img src="data:image/png;base64,${x.png}" alt="Delar i valda färger"><b>${x.size.map(fmt).join(' × ')} mm</b>
-   ${parts.map((p,i)=>'<p><i class="swatch" style="background:'+p.color+'"></i> M'+(i+1)+' · '+esc(rolls[i]?.name||'Virtuell '+p.type)+(p.ext==='support'?' · stöd':'')+(x.grams?' · '+fmt(x.grams[i])+' g':'')+(costs[i]!=null?' · '+money(costs[i]):'')+(rolls[i]&&x.grams?.[i]>rolls[i].remaining?' · för lite kvar':'')+(rolls[i]&&mounted(i+1)?.id!==p.id?' · ej monterad här':'')+'</p>').join('')}
-   ${x.grams?'<b>'+esc(x.time)+' · '+x.changes+' verktygsbyten</b><p>'+fmt(x.grams.reduce((a,b)=>a+b))+' g totalt, varav cirka '+fmt(x.tower)+' g i rensningstornet. '+(costs.every(c=>c!=null)?'Material '+money(costs.reduce((a,b)=>a+b)):'Fullständigt rullpris saknas.')+'</p><details><summary>Jämför elpriser</summary><div id="timing49"></div></details>':'<p class="warn43">'+(x.unverified?'Alla verktyg kunde inte verifieras. Kontrollera om stöd behövs, att delarna inte överlappar och att rensningstornet ryms.':'Ingen verifierad skivningsprofil för kombinationen.')+'</p>'}
+   ${parts.map((p,i)=>'<p><i class="swatch" style="background:'+p.color+'"></i> M'+(i+1)+' · '+esc(rolls[i]?.name||'Virtuell '+p.type)+(p.ext==='support'?' · stöd':'')+(x.grams?' · '+fmt(x.grams[i])+' g':'')+(costs[i]!=null?' · '+money(costs[i]):'')+(rolls[i]&&x.grams?.[i]>rolls[i].remaining-reserve61(x.grams[i])+1e-8?' · för lite kvar':'')+(rolls[i]&&mounted(i+1)?.id!==p.id?' · ej monterad här':'')+'</p>').join('')}
+   ${x.key?objects57(x):''}${x.grams?'<b>'+esc(x.time)+' · '+x.changes+' verktygsbyten</b><p>'+fmt(x.grams.reduce((a,b)=>a+b))+' g totalt, varav cirka '+fmt(x.tower)+' g i rensningstornet. '+(costs.every(c=>c!=null)?'Material '+money(costs.reduce((a,b)=>a+b)):'Fullständigt rullpris saknas.')+'</p><details><summary>Jämför elpriser</summary><div id="timing49"></div></details>':'<p class="warn43">'+(x.unverified?'Alla verktyg kunde inte verifieras. Kontrollera om stöd behövs, att delarna inte överlappar och att rensningstornet ryms.':'Ingen verifierad skivningsprofil för kombinationen.')+'</p>'}
    ${x.key?'<button class="prime" id="queue4">Lägg i kön och granska</button><p>Ingen utskrift startas här. Granska den skivade plattan och bekräfta vid skrivaren.</p>':'<p class="warn43">'+esc(x.block||'Endast förhandsvisning. För utskrift behövs 2–4 monterade PETG-rullar och godkänd skivning.')+'</p>'}
    <p>Exporten innehåller endast geometri och färger.</p>
    <button id="export49">Exportera modell som 3MF</button></article>`;
@@ -1186,7 +2785,7 @@ function plan49(){
     finally{run.disabled=false}
    };
    if(x.grams){
-    const sig=JSON.stringify([parts,order,readRecipe(),el('mode49').value,el('top4').value,files.map(f=>[f.name,f.lastModified])]);
+    const sig=JSON.stringify([project,parts,order,pick53.value||readRecipe(),el('mode49').value,el('top4').value,files.map(f=>[f.name,f.lastModified])]);
     const note=document.createElement('p');
     note.textContent=(fallback?'Återgång till profilens bredd. ':'')+'Rensningstorn · '+x.width+' mm'+(last52?.sig===sig&&last52.width!==x.width?' · '+fmt(x.tower-last52.tower)+' g jämfört med '+last52.width+' mm · '+last52.time:'');
     out.querySelector('img').after(note);
@@ -1201,7 +2800,7 @@ function plan49(){
     sync();run.click()
    };
    if(x.grams)out.querySelector('details').ontoggle=e=>{if(e.target.open)timing48(el('timing49'),seconds48(x.time))};
-   const file=new File([Uint8Array.from(atob(x.project),v=>v.charCodeAt(0))],'AlberiQ-3D-Pro.3mf',{type:'model/3mf'});
+   const file=new File([Uint8Array.from(atob(x.project),v=>v.charCodeAt(0))],'Creator5-farger.3mf',{type:'model/3mf'});
    el('export49').onclick=async()=>{
     try{
      await save48(file)
@@ -1212,6 +2811,13 @@ function plan49(){
  }
 }
 el('extra').addEventListener('click',e=>{
+ if(e.target.id==='library55')library55();
+ if(e.target.id==='advisor104')open104();
+ if(e.target.id==='products110')library110();
+ if(e.target.id==='production109')production109();
+ if(e.target.id==='benchOpen54')bench54();
+ const card=e.target.closest('[data-care54]');
+ if(card)careDialog54(data.rolls.find(r=>r.id===card.dataset.care54));
  if(e.target.id==='plan48')plan48();
  if(e.target.id==='plan49')plan49()
 });
@@ -1440,7 +3046,7 @@ function stats46(mode='month'){
  });
  const max=Math.max(1,...blocks.map(b=>b.material+Math.abs(b.power)));
  chooser('Statistik',`<div class="lab47"><div class="segments">${Object.entries({week:'Vecka',month:'Månad',year:'År'}).map(([m,title])=>'<button data-range46="'+m+'" aria-pressed="'+(mode===m)+'">'+title+'</button>').join('')}</div>
- <p>Avslutade jobb i historiken, grupperade efter lokalt slutdatum. Turkos visar material och blått visar el. Staplarna visar kända belopp.</p>
+ <p>Avslutade jobb i historiken, grupperade efter slutdatum i Sverige. Turkos visar material och blått visar el. Staplarna visar kända belopp.</p>
  ${blocks.map(({key,rows,known,sum,total,material,power})=>{
   const value=(f,format)=>{const count=rows.filter(r=>f(r)!=null).length;return !count?'Saknas':format(sum(f))+(count<rows.length?'*':'')};
   return `<article><div class="row"><b>${key}</b><b>${known===rows.length?money(total):'Ofullständig kostnad'}</b></div>
@@ -1473,21 +3079,88 @@ function stats46(mode='month'){
  })
 }
 function vision47(){
- const v=data.vision,active=data.active;
- const title=!active?'Väntar på utskrift':v?.id!==active.id?'Väntar på första bilden':Date.now()-v.at>95000?'Ingen färsk bild':v.reason?v.reason+' · '+v.streak+' bilder':v.learning?'Lär in normalbild':'Inga tydliga avvikelser';
- return '<section><h2>Bildanalys · beta</h2><b>'+esc(title)+'</b><p>Lokalt på servern. Tre avvikande bilder i följd kan ge en varning. Analysen kan missa fel och pausar aldrig skrivaren.</p>'+
- (v&&v.id===active?.id?'<small>Senast '+dt(v.at)+' · avvikelse '+fmt(v.score)+' / gräns '+fmt(v.limit)+'</small>':'')+
- '<button id="review47">Granska varningar · '+data.warnings.length+'</button></section>'
+ const v=data.vision,active=data.active,fresh=active&&v?.id===active.id&&v.version===56;
+ const stale=fresh&&Date.now()-v.at>95000;
+ const title=!active?'Väntar på utskrift':!fresh?'Väntar på första bilden':active.cameraState56&&active.cameraState56!=='printing'?'Analysen vilar':stale?'Ingen färsk bild':v.reason?v.reason:v.hidden?'Sikten är begränsad':v.learning?'Lär in plattans utseende':'Inga tydliga avvikelser i synliga områden';
+ const line=fresh&&!stale?(v.reason?(v.streak>=3?'Ihållande förändring':v.streak+' av 3 bilder · inväntar fler'):(v.masked?'Skrivarhuvudet skymmer en del av bilden.':'') ):'';
+ const first=fresh&&v.firstFrame;
+ return '<section id="camera56"><small>KAMERAÖVERVAKNING · 7.8</small><h2>'+esc(title)+'</h2>'+
+ (line?'<p>'+esc(line)+'</p>':'')+
+ (fresh?'<div class="pair56">'+(first?'<div>'+pic('/creator5/frames/'+v.firstFrame)+'<small>Första lagret</small></div>':'')+
+ '<div>'+pic('/creator5/frames/'+v.frame)+'<small>Lager '+v.layer+' · '+dt(v.at)+'</small></div></div>':'')+
+ '<div class="actions"><button id="review47">Granska varningar · '+data.warnings.length+'</button>'+
+ '<button id="first56" aria-pressed="'+!!data.firstPush56+'">Notis efter första lagret · '+(data.firstPush56?'På':'Av')+'</button></div>'+
+ '<small>' + (fresh&&v.projected?'Extra kontroll längs modellernas bakre kant. ':'') + 'Lokal kontroll av trådmönster, förflyttningar och upprepade bilder. Följdhändelser kan sparas utan ny notis. Första lagret behöver granskas visuellt. Fel kan missas. Ingen automatisk paus.</small></section>';
+}
+function image78(frame,z){
+ const mark=z&&[z.x,z.y,z.w,z.h].every(Number.isFinite)?'<span aria-hidden="true" style="position:absolute;pointer-events:none;border:2px solid #ffc44d;box-shadow:0 0 0 1px #172433;box-sizing:border-box;left:'+z.x/3.2+'%;top:'+z.y/2.4+'%;width:'+z.w/3.2+'%;height:'+z.h/2.4+'%"></span>':'';
+ return '<div style="position:relative"><img style="height:auto;width:100%;margin:0" src="/creator5/frames/'+esc(frame)+'" alt="Kamerabild saknas" loading="lazy">'+mark+'</div>'
+}
+function hits86(parts,z){
+ if(!z||![z.x,z.y,z.w,z.h].every(Number.isFinite))return [];
+ const x=z.x+z.w/2,y=z.y+z.h/2,tol=4+Math.hypot(z.w,z.h)/2;
+ return parts.flatMap(({poly},i)=>{
+  let inside=false;
+  for(let j=0;j<poly.length;j++){
+   const [a,b]=poly[j],[c,d]=poly[(j+1)%poly.length],u=c-a,v=d-b;
+   const t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));
+   if(Math.hypot(x-a-u*t,y-b-v*t)<=tol)return [i];
+   if((b>y)!==(d>y)&&x<a+u*(y-b)/v)inside=!inside
+  }
+  return inside?[i]:[]
+ })
+}
+async function inspect86(btn){
+ const x=data.warnings.find(w=>w.frame===btn.dataset.scene86),host=btn.nextElementSibling;
+ if(host.childNodes.length){host.replaceChildren();return}
+ btn.disabled=true;
+ try{
+  const {parts,hash,delta,head}=await api('scene86',{frame:x.frame});
+  if(!host.isConnected)return;
+  host.innerHTML='<small>8.6 · Uppskattning i utskriftsplanet för den fasta kameran. Höjd, stöd, flyttad kamera och skrivhuvud kan ge fel placering. Tryck på bilden för att undersöka en punkt.</small>'+
+   '<div style="position:relative">'+image78(x.frame,x.zone||delta)+'<svg viewBox="0 0 320 240" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;cursor:crosshair">'+parts.map(({poly},i)=>{
+   const mid=k=>poly.reduce((s,p)=>s+p[k],0)/poly.length;
+   return '<polygon points="'+poly.join(' ')+'" fill="#24cfaa" fill-opacity=".08" stroke="#61f7cc" stroke-width=".8"/><text x="'+mid(0)+'" y="'+mid(1)+'" fill="white" stroke="#13222d" stroke-width="2" paint-order="stroke" font-size="10">'+(i+1)+'</text>'
+  }).join('')+'<circle r="3" fill="#ffc44d" visibility="hidden"/></svg></div><b></b><label>Berörd del<select><option value="">Okänd del</option>'+parts.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.name)+(p.estimated?' (lager 1)':'')+'</option>').join('')+'</select></label><label>Din kontroll<select>'+['Oklar','Skymd','Förskjuten','På plats','Trassel'].map(v=>'<option>'+v+'</option>').join('')+'</select></label><button>Spara objektbedömning</button><small role="status"></small>';
+  const svg=host.querySelector('svg'),[part,status]=host.querySelectorAll('select'),note=host.querySelector('[role=status]'),image=host.querySelector('img');
+  function mark(z){
+   const ids=hits86(parts,z);
+   svg.querySelectorAll('polygon').forEach((p,i)=>p.setAttribute('fill-opacity',ids.includes(i)?.48:.08));
+   host.querySelector('b').textContent=!z?'Ingen sparad larmzon. Välj punkt.':!ids.length?'Ingen säker koppling. Kontrollera även lösa delar och torn.':(ids.length>1?'Flera möjliga områden · ':'Möjligt område · ')+ids.map(i=>i+1).join(', ');
+  }
+  mark(x.zone||delta);
+  if(delta)host.querySelector('b').before('Gul ram · uppskattad färgförändring, även reflexer kan ge utslag. ');
+  if(head)host.querySelector('b').before('Skrivhuvudet kan skymma delar av bilden. ');
+  if(x.object86?.hash===hash){part.value=x.object86.part??'';status.value=x.object86.status}
+  image.onerror=()=>{svg.style.display='none';host.querySelector('b').textContent='Bild saknas. Kontrollera arkivet.'};if(image.complete&&!image.naturalWidth)image.onerror();
+  svg.onclick=e=>{
+   const r=svg.getBoundingClientRect(),a=320*(e.clientX-r.left)/r.width,b=240*(e.clientY-r.top)/r.height,c=svg.querySelector('circle');
+   c.setAttribute('cx',a);c.setAttribute('cy',b);c.setAttribute('visibility','visible');mark({x:a,y:b,w:0,h:0})
+  };
+  host.querySelector('button').onclick=async e=>{
+   const save=e.currentTarget;save.disabled=true;
+   try{
+    if(part.value===''&&!['Skymd','Oklar'].includes(status.value))throw Error('Välj en del eller markera bilden som skymd eller oklar.');
+    x.object86=await api('scene86',{frame:x.frame,hash,part:part.value===''?null:+part.value,status:status.value});
+    note.textContent='Sparat · '+x.object86.status;await refresh()
+   }catch(err){note.textContent=err.message}finally{save.disabled=false}
+  }
+ }catch(err){host.textContent=err.message}finally{btn.disabled=false}
 }
 function review47(){
- chooser('Kameravarningar','<div class="lab47"><p>Din bedömning sparas för utvärdering. De senaste 40 varningarna visas. Äldre bilder kan ha rensats.</p>'+data.warnings.map(x=>`<article><b>${esc(x.name)}</b><small>${dt(x.at)} · ${esc(x.reason)}</small>
- <img src="/creator5/frames/${esc(x.frame)}" alt="Kamerabild saknas" loading="lazy"><p>${esc(x.label||'Ej bedömd')}</p><div class="actions"><button data-feedback="${x.frame}">Normal</button><button data-feedback="${x.frame}" data-value="Fel">Fel</button></div></article>`).join('')+(!data.warnings.length?'<p>Inga varningar ännu.</p>':'')+'</div>');
+ const errors=data.warnings.filter(x=>x.label==='Fel').length,normal=data.warnings.filter(x=>x.label==='Normal').length;
+ const stats=data.score73||{tested:0,correct:0};
+ chooser('Kameravarningar','<div class="lab47"><p>'+errors+' fel · '+normal+' normala · '+(data.warnings.length-normal-errors)+' ej bedömda</p><p>Historisk kontroll · '+stats.correct+' rätt av '+stats.tested+' bedömda varningar med jämförelseunderlag. Varje jobb jämförs med andra jobb. Minst fyra märkta jobb och båda utfallen krävs. Din märkning ändrar inte larmgränserna.</p><p>Jämför bilderna. Din bedömning sparas för uppföljning. Äldre bilder kan ha rensats.</p>'+data.warnings.map(x=>`<article><b>${esc(x.name)}</b><small>${dt(x.at)} · ${esc(x.reason)}${x.layer?' · lager '+x.layer:''}</small>
+ ${x.before?'<small>Före förändringen</small>'+image78(x.before,x.zone)+'<small>Vid varningen</small>':''}
+ ${image78(x.frame,x.zone)}<button data-jump94="${esc(x.frame)}">Visa i tidslinjen</button><button data-scene86="${esc(x.frame)}">8.6 · Visa objekt på bilden${x.object86?' · '+esc(x.object86.status):''}</button><div></div>${x.zone?'<small>Gul ram visar området att granska.</small>':''}${x.action==='log'?'<small>Följdhändelse · sparad utan ytterligare notis</small>':''}<small>${x.vote?x.vote.errors+' av 3 liknande jobb markerade som fel':'Otillräckligt jämförelseunderlag'}</small><p>${esc(x.label||'Ej bedömd')}</p><div class="actions"><button data-feedback="${x.frame}">Normal</button><button data-feedback="${x.frame}">Fel</button></div></article>`).join('')+(!data.warnings.length?'<p>Inga varningar ännu.</p>':'')+'</div>');
+ choose43.querySelectorAll('[data-scene86]').forEach(b=>b.onclick=()=>inspect86(b));
+ choose43.querySelectorAll('[data-jump94]').forEach(b=>b.onclick=()=>timeline94(...b.dataset.jump94.split('/').map(Number)));
  choose43.querySelectorAll('[data-feedback]').forEach(b=>b.onclick=async()=>{
   try{
-   const frame=b.dataset.feedback,label=b.dataset.value||b.textContent;
+   const frame=b.dataset.feedback,label=b.textContent;
    await labCall({op:'feedback',frame,label});
    b.closest('article').querySelector('p').textContent=label;
-   const w=data.warnings.find(x=>x.frame===frame);if(w)w.label=label
+   const w=data.warnings.find(x=>x.frame===frame);if(w)w.label=label;await refresh();if(b.isConnected&&choose43.open)review47()
   }catch(e){labError(e)}
  })
 }
@@ -1496,9 +3169,363 @@ el('extra').addEventListener('click',async e=>{
   if(e.target.id==='cal52')calibration52();
   if(e.target.id==='journal45')journal45(null,await labCall({op:'list'}));
   if(e.target.id==='stats46')stats46();
+  if(e.target.id==='first56'){
+   const b=e.target;b.disabled=true;
+   try{
+    data.firstPush56=(await labCall({op:'first56',enabled:!data.firstPush56})).enabled;
+    if(el('camera56'))el('camera56').outerHTML=vision47()
+   }catch(err){b.disabled=false;toast(err.message)}
+  }
   if(e.target.id==='review47')review47()
  }catch(err){labError(err)}
 });
 
+const labels59={first:'Första lagret',top:'Ovansida',iron:'Strykning'};
+const reading59=v=>v.length===2?v[0]+' mm/s · '+v[1]+' %':v[0]+' %';
+const ready59=j=>['Förberedd','Överförd'].includes(j?.stage);
+const by59=id=>data.jobs.find(j=>j.job===id);
+const plate59=id=>data.center59.plates.find(p=>p.id===id);
+const act59=async a=>{
+ const c=await api('center59',{rev:data.center59.rev,...a});
+ if(a.op!=='coupon')data.center59=c;
+ await refresh();if(tab==='queue')show();return c
+};
+function details59(j){
+ const q=j.coupon59,f=j.finish59;
+ if(!q&&!f)return '';
+ const name=esc(plate59((q||f).plate)?.name||'Texturerad PEI');
+ if(q)return '<p>'+name+' · '+labels59[q.kind]+' · M'+(q.toolId+1)+'</p><small>240 → 235 °C · bädd 75 °C · basflöde 0,98 · ett lager vid första lagrets prov, då enbart 240 °C</small><p>'+q.rows.map((v,i)=>(i+1)+' · '+reading59(v)).join(' / ')+'</p>';
+ const v=f.values;
+ return '<p>'+name+'</p><small>'+[v.first&&'Första lagret '+v.first+' %',v.top&&'Ovansida '+v.top+' %',v.iron&&'Strykning '+reading59(v.iron)+' · 0,15 mm'].filter(Boolean).join(' · ')+'</small>'
+}
+async function service79(v){
+ if(!v)try{v=await api('service79',{op:'read'})}catch(e){return toast(e.message)}
+ const list=v.items,s=v.settings,heads=list.filter(x=>/^M[1-4]$/.test(x.key)),dry=list.filter(x=>x.key.startsWith('dry:')).sort((a,b)=>Number(b.active)-Number(a.active)||a.slot-b.slot);
+ const render=x=>{
+ const i=list.indexOf(x),m=x.life!=null,r=x.key==='rail',f=x.key.startsWith('dry:');
+ const desc=m?'≈ '+fmt(x.life)+' h sedan byte eller första jobb · '+fmt(x.used)+' h sedan service · '+fmt(x.total)+' h totalt':r?fmt(x.avg)+' h/dag · var '+x.months+' mån · nästa '+x.next+(x.date?'':' (från första jobbet)'):f?'Torkad '+(x.date||'–')+' · öppnad '+(x.opened||'–')+(x.next?' · kontroll '+x.next:''):x.used+' jobb sedan rengöring'+(x.active?' · monterad':'');
+ return '<article><b>'+esc((x.slot?'M'+x.slot+' · ':'')+x.name)+'</b>'+(x.due?'<p class="warn43">Dags att kontrollera</p>':'')+'<p>'+esc(desc)+'</p><small>'+esc(x.at?(x.action||'Rengjord')+' '+dt(x.at):r?x.date||'Service ej registrerad':m?'Service ej registrerad':'')+'</small><button data-log79="'+i+'">'+(f?'Logga torkning':'Registrera service')+'</button></article>'
+ };
+ chooser('Underhåll · 7.9','<div class="lab47"><h3>'+fmt(v.total)+' utskriftstimmar · '+v.count+' jobb</h3><p>'+v.due.length+' kontroller för skrivaren och monterad utrustning.</p>'+
+ '<small>Avslutade jobb inklusive avbrott. Tid per plats uppskattas efter gram i flerfärgsjobb och inkluderar jobbets övriga tid. '+v.partial+' ofullständiga jobb · '+fmt(v.unknown)+' h utan tilldelning. Ange byte när ett munstycke ersätts.</small>'+
+ '<details open><summary>Munstycken M1–M4</summary>'+heads.map(render).join('')+'</details><details open><summary>Byggplattor och Y-axel</summary>'+list.filter(x=>x.key.startsWith('plate:')||x.key==='rail').map(render).join('')+'<small>Flashforge rekommenderar 1 månad vid minst 5 h/dag, 2 vid 1–5 och 3 under 1. Snitt från registrerade jobb under högst 30 dagar.</small></details>'+
+ '<details><summary>Filament · torkning</summary><p>Kontrollera rullens skick och följ tillverkarens anvisningar. Datum visar inte faktisk fukt.</p>'+dry.map(render).join('')+'</details>'+
+ '<details><summary>Intervall och påminnelser</summary><form id="settings79"><p>Egna kontrollgränser. Torkning räknas från senaste torkning eller öppningsdatum.</p>'+
+ [['hours','Munstycke · timmar',1,2000],['jobs','Platta · jobb',1,300],['days','Fuktkontroll · dagar (0 = av)',0,365]].map(([k,label,min,max])=>'<label>'+label+'<input required type="number" min="'+min+'" max="'+max+'" name="'+k+'" value="'+s[k]+'"></label>').join('')+
+ '<label><input type="checkbox" name="push" '+(s.push?'checked':'')+'> Skicka till anslutna enheter vid nytt behov, högst en gång per dag efter avslutat jobb eller vid vila</label><button class="prime">Spara intervall</button></form></details>'+
+ '<details><summary>Servicehistorik · '+v.log.length+'</summary>'+v.log.map(e=>'<article><b>'+esc(e.name)+'</b><p>'+esc(e.date+' · '+e.action)+'</p><small>'+esc(e.note)+'</small></article>').join('')+'</details></div>');
+ const submit=async(form,a)=>{
+ const btn=form.querySelector('button.prime');btn.disabled=true;
+ try{
+ const next=await api('service79',{...a,rev:v.rev});
+ await refresh();if(tab==='queue')show();
+ if(form.isConnected&&choose43.open){service79(next);toast('Sparat')}
+ }catch(e){btn.disabled=false;const msg=choose43.querySelector('[role=status]');if(msg){msg.textContent=e.message;msg.scrollIntoView({block:'nearest'})}}
+ };
+ el('settings79').onsubmit=e=>{
+ e.preventDefault();const f=e.currentTarget,d=new FormData(f);
+ submit(f,{op:'settings',hours:+d.get('hours'),jobs:+d.get('jobs'),days:+d.get('days'),push:d.has('push')})
+ };
+ choose43.querySelectorAll('[data-log79]').forEach(btn=>btn.onclick=()=>{
+ const x=list[+btn.dataset.log79],f=x.key.startsWith('dry:'),actions=f?['Torkad']:x.key==='rail'?['Servad']:x.life!=null?['Rengjort','Bytt']:['Rengjord'];
+ chooser(x.name,'<form id="log79" class="lab47"><p>Registrera endast utfört underhåll.</p><label>Åtgärd<select name="action">'+actions.map(s=>'<option>'+s+'</option>').join('')+'</select></label>'+
+ (f?'<label>Torkdatum<input type="date" name="date" required max="'+v.today+'" value="'+v.today+'"></label>':'')+
+ '<label>Anteckning<textarea maxlength="200" name="note" placeholder="Exempelvis observationer eller utförd åtgärd"></textarea></label><button class="prime">Bekräfta och spara</button><button type="button" id="cancel79">Tillbaka</button></form>');
+ el('cancel79').onclick=()=>service79(v);
+ el('log79').onsubmit=e=>{e.preventDefault();const form=e.currentTarget;submit(form,{op:'record',key:x.key,revision:x.revision,previous:x.at||0,...Object.fromEntries(new FormData(form))})}
+ })
+}
+function levelLabel122(a){
+ return a.leveling===false?'Start utan ny nivellering begärd':'Ny nivellering begärd'
+}
+function monitor120(){
+ const h=data.history.filter(h=>h.start101)
+ const fmtTime=t=>t==null?'–':Math.round(t/1000)+' s'
+ const x=h.find(r=>r.start101.firstMs),last=data.history[0],grade=last&&data.printResults?.[last.id]
+ return '<details><summary>Uppstart och nivellering · '+h.length+' starter</summary><p>Ny nivellering är förvald. Efter en godkänd utskrift med slutförd nivellering kan du välja bort nästa mätning inom två timmar. Behåll samma platta, sida, rullar, munstycken och firmware (2.0.0 eller 2.0.2). Vid modellbyte krävs 75 °C för båda jobben.</p><p>Med 2.0.2 krävs en loggad start utan efterföljande kontaktavbrott och minst 4 av 5 för första lagret i Historik. Efter snabbstart, flytt, omstart eller avbruten nivellering behövs en ny referens. Appen kan inte läsa vilken bäddmätning skrivaren använder.</p>'+
+ (last?'<p>Senast · '+esc(last.name)+' · '+esc(grade?.grade||'Ej bedömd')+'</p>':'')+
+ (x?'<p>Senast uppmätt till lager 1 · '+fmtTime(x.start101.firstMs)+'</p>':'')+
+ h.slice(0,6).map(r=>{
+  const a=r.start101,b=a.leveling===false&&h.find(q=>q.id===a.reference)?.start101
+  const exact=a.firstMs&&b?.firstMs
+  const delta=a.hash!==b?.hash?null:exact?Math.round((a.firstMs-b.firstMs)/1000):a.phaseMs&&b?.phaseMs?Math.round((a.phaseMs-b.phaseMs)/1000):null
+  return '<article>'+esc(r.name)+'<br>'+levelLabel122(a)+'<br><small>Aktiv '+fmtTime(a.activeMs)+' · bädd nära mål '+fmtTime(a.bedMs)+' · första varma munstycke '+fmtTime(a.hotMs)+' · lager 1 '+fmtTime(a.firstMs)+
+   (a.phaseMs?' · utskriftsfas '+fmtTime(a.phaseMs):'')+
+   (a.leveling===false?(delta==null?' · ofullständig tidsjämförelse':' · till '+(exact?'lager 1':'utskriftsfas')+' jämfört med referensen '+(delta>0?'+':'')+delta+' s'):'')+'</small></article>'
+ }).join('')+
+ '<small>Tid från startbegäran. Utskriftsfas är första avläsningen med lager över noll efter förberedelse. Den kan komma efter lager 1. Moment kan överlappa. Tiden för enbart nivellering kan inte läsas av.</small></details>'
+}
+function matches121(a,b){
+ return !!a&&!!b&&a.job!==b.job&&a.sources55?.length>0&&a.sources55.every(k=>/^[a-f0-9]{64}$/.test(k))&&JSON.stringify(a.sources55)===JSON.stringify(b.sources55)
+}
+function trials121(aid,bid,chosen={}){
+ const jobs=data.jobs.filter(j=>j.folder100!=='removed'&&j.sources55?.length&&j.pathHash)
+ const eligible=jobs.filter(a=>jobs.some(b=>matches121(a,b)))
+ if(!eligible.length)return toast('Förbered två jobb från samma modell i Ny byggplatta.')
+ const a=eligible.find(j=>j.job===aid)||eligible.find(j=>/12\.1 prov A(?: |$)/.test(j.model))||eligible[0]
+ const peers=eligible.filter(j=>matches121(a,j))
+ const b=peers.find(j=>j.job===bid)||peers.find(j=>/12\.1 prov B(?: |$)/.test(j.model))||peers[0]
+ const select=(k,options,j)=>'<label>'+k+'<select id="'+k+'121">'+options.map(o=>'<option value="'+esc(o.job)+'" '+(o===j?'selected':'')+'>'+esc(o.model)+' · '+esc(o.job.slice(-5))+'</option>').join('')+'</select></label>'
+ const sample=(j,k)=>{
+  const list=data.history.filter(h=>h.file===j.filename&&h.outcome).sort((a,b)=>b.start-a.start)
+  const h=list.find(r=>r.id===chosen[j.job])||list[0],item=data.printResults?.[h?.id]
+  const g=h&&item?.hash===j.pathHash?item:null
+  const p=j.recipe?.process
+  const tool=j.tools?.map(t=>'M'+t.slotId+' '+t.name).join(', ')
+  const desc=p?'<small>Yttervägg / topp / små detaljer i mm/s<br>'+[p.outer,p.top,p.small].map(esc).join(' / ')+' · acceleration vägg / topp '+[p.wallAccel,p.topAccel].map(esc).join(' / ')+' mm/s²</small>':''
+  const run=list.length?'<label>Körning '+k+'<select data-run121="'+j.job+'">'+list.map(x=>'<option value="'+x.id+'" '+(h===x?'selected':'')+'>'+esc(new Date(x.start).toLocaleString(C5.locale))+' · '+esc(x.outcome)+'</option>').join('')+'</select></label>':'<small>Inväntar avslutad körning</small>'
+  return {j,h,g,m:g?.measure121||{},html:'<article><b>'+k+' · '+esc(j.model)+'</b><p>'+esc(tool)+' · '+esc(j.time)+' · '+esc(j.grams)+' g</p>'+desc+run+'<div class="actions"><button data-view121="'+j.job+'">Granska '+k+'</button>'+(h?'<button data-grade121="'+h.id+'">Bedöm '+k+'</button>':'')+'</div></article>'}
+ }
+ const x=sample(a,'A'),y=sample(b,'B')
+ const key=r=>JSON.stringify([r.j.setup92?.layout,r.h?r.h.plate59:r.j.setup92?.plate,(r.h?.tools||r.j.tools)?.map(t=>[t.spool,t.toolId]),r.j.layer_mm,r.j.support])
+ const warn=key(x)!==key(y)||[x,y].some(r=>!r.j.setup92?.layout||!(r.h?r.h.plate59:r.j.setup92?.plate)||!(r.h?.tools||r.j.tools)?.every(t=>t.spool&&Number.isInteger(t.toolId)))
+ const row=(s,f)=>'<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;padding:8px 0;border-bottom:1px solid #8095a440;overflow-wrap:anywhere"><span>'+s+'</span>'+[x,y].map(r=>'<strong>'+esc(f(r)??'–')+'</strong>').join('')+'</div>'
+ const table=row('Resultat',r=>r===x?'A':'B')+row('Omdöme',r=>r.g?.grade)+Object.entries({...scores121,fit:'Passform',...dims121,fault:'Fellager'}).map(([k,s])=>row(s,r=>r.m[k]==null?null:String(r.m[k]).replace('.',',')+(k in dims121?' mm':k in scores121?' / 5':''))).join('')
+ const image=r=>'<div style="min-width:0;overflow-wrap:anywhere"><b>'+(r===x?'A':'B')+'</b>'+(r.g?.photo?'<button data-img121="'+r.h.id+'">Visa foto</button>':'<p>Inget foto</p>')+'<p>'+esc(r.g?.note)+'</p></div>'
+ chooser('Fysiska prov · 12.1','<div id="trials121" class="lab47"><p>B visar jobb med samma källfil som A. Märk exemplaren direkt och fotografera dem i samma ljus.</p>'+select('A',eligible,a)+select('B',peers,b)+
+ (warn?'<p class="warn43">Platta, rulle, huvud, lagerhöjd, stöd eller placering skiljer sig eller saknar uppgift. Resultatet kan ha flera orsaker.</p>':'')+
+ x.html+y.html+'<button id="paths121">Jämför A och B i G-koden</button>'+table+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+image(x)+image(y)+'</div><small>Bedöm yta, passform och mått tillsammans. Ingen profil ändras automatiskt.</small></div>')
+ const box=el('trials121'),again=()=>trials121(a.job,b.job,chosen)
+ el('A121').onchange=e=>trials121(e.target.value,null,chosen)
+ el('B121').onchange=e=>trials121(a.job,e.target.value,chosen)
+ el('paths121').onclick=()=>tech120(a.job,b.job)
+ for(const s of box.querySelectorAll('[data-run121]'))s.onchange=()=>{chosen[s.dataset.run121]=+s.value;again()}
+ for(const t of box.querySelectorAll('[data-view121]'))t.onclick=()=>review44(t.dataset.view121)
+ for(const t of box.querySelectorAll('[data-grade121]'))t.onclick=()=>grade121(+t.dataset.grade121,again)
+ for(const t of box.querySelectorAll('[data-img121]'))t.onclick=async()=>{
+  t.disabled=true
+  try{
+   const img=document.createElement('img');img.alt='Provfoto';img.style.width='100%';img.src=(await api('photo87',{id:+t.dataset.img121})).url;t.replaceWith(img)
+  }catch(e){t.disabled=false;toast(e.message)}
+ }
+}
+
+function tech120(id,peer){
+ const jobs=data.jobs.filter(j=>j.folder100!=='removed'&&/^[a-f0-9]{16}$/.test(j.job))
+ const grade=j=>(j.pathHash||j.sha256)&&data.history.map(h=>({h,g:data.printResults?.[h.id]})).find(x=>x.g?.hash===(j.pathHash||j.sha256)&&x.h.outcome==='Klar'&&x.g?.grade==='Godkänd')
+ const a=jobs.find(j=>j.job===id)||jobs[0]
+ if(!a)return toast('Inga skivade jobb hittades.')
+ const refs=jobs.filter(j=>grade(j)&&j.job!==a.job)
+ const b=jobs.find(j=>j.job===peer&&j!==a)||refs.find(j=>j.layer_mm===a.layer_mm)||refs[0]||jobs.find(j=>j!==a)||a
+ const options=j=>jobs.map(k=>'<option value="'+k.job+'" '+(k===j?'selected':'')+'>'+(grade(k)?'★ ':'')+esc(k.model)+' · '+k.job.slice(-5)+'</option>').join('')
+ chooser('Utskriftsteknik · 12.0','<div id="lab120" class="lab47"><small>★ Historiskt godkänt exemplar med samma banor. Kontrollera aktuella rullar och platta separat.</small>'+
+ '<label>A · Granska<select id="file120">'+options(a)+'</select></label><label>B · Jämför med<select id="ref120">'+options(b)+'</select></label>'+
+ '<button id="review120">Granska A i lagervyn</button><button id="build120">Provskiva en ny byggplatta</button>'+
+ '<div id="metrics120" role="status"></div>'+monitor120()+
+ '<h3>Fysiska prov · '+esc(plate59(data.center59.plate)?.name)+'</h3><p>Kontrollera torr och fritt löpande rulle. Testa temperatur, volymgräns, PA, flöde och därefter retraktion. Ändra en sak i taget.</p>'+
+ data.mounts.slots.map((_,i)=>mounted(i+1)?.type==='PETG'?'<button data-roll120="'+i+'">M'+(i+1)+' · '+esc(mounted(i+1).name)+'</button>':'').join('')+'</div>')
+ const box=el('lab120'),dest=el('metrics120'),one=el('file120'),two=el('ref120')
+ el('review120').onclick=()=>review44(one.value)
+ el('build120').onclick=()=>bench54()
+ for(const b of box.querySelectorAll('[data-roll120]'))b.onclick=()=>open76(+b.dataset.roll120)
+ let tick=0
+ async function load(){
+  const rev=++tick,ids=[one.value,two.value],pair=[]
+  dest.textContent='Verifierar G-kod och analyserar rörelser…'
+  try{
+   for(const job of ids){
+    pair.push(await api('tech120',{job}))
+    if(!box.isConnected||tick!==rev)return
+   }
+   const [x,y]=pair,s=x.settings,top=x.motion['Top surface'],v=k=>Number(s[k]?.split(',')[0])
+   const label={Travel:'Förflyttning','Outer wall':'Yttervägg','Inner wall':'Innervägg','Top surface':'Ovansida','Bottom surface':'Undersida','Internal Bridge':'Intern bro',Bridge:'Bro','Prime tower':'Torn','Support interface':'Stödtak',Support:'Stöd','Sparse infill':'Fyllning',Ironing:'Strykning'}
+   const display=v=>v==null?'–':esc(String(v))
+   const table=rows=>'<div style="overflow:auto"><table style="width:100%;text-align:left;font-size:.9em"><tr><th>Värde</th><th>A</th><th>B</th></tr>'+rows.map(([k,a,b])=>'<tr><td style="overflow-wrap:anywhere;max-width:38vw">'+esc(k)+'</td><td style="'+(a!==b?'color:var(--accent);font-weight:bold':'')+'">'+display(a)+'</td><td>'+display(b)+'</td></tr>').join('')+'</table></div>'
+   const rows=(obj,fn)=>[...new Set(pair.flatMap(j=>Object.keys(j[obj])))].sort().map(k=>[k,...pair.map(j=>fn(j[obj][k]))])
+   const settings=rows('settings',a=>a==null?null:new Set(a.split(',')).size===1?a.split(',')[0]:a.split(',').join(' / ')).filter(([k])=>/speed|acceleration|layer|shell|width|temperature|plate_temp|flow|fan|cooling|retract|hop|pressure|overhang|support|bridge|brim|tower|ironing|seam|pattern|wall|filament_diameter|elefant|infill/.test(k))
+   const tips=[]
+   if(x.sha===y.sha)tips.push('Identisk G-kod. Kontrollera platta, rulle och föregående omdömen även vid omtryck.')
+   if(x.previous.some(h=>['Misslyckad','Delvis lyckad'].includes(h.grade)||h.outcome==='Avbruten'))tips.push('Tidigare avvikelse på A. Läs omdömet och kontrollera att orsaken är åtgärdad.')
+   if(s.initial_layer_print_height!==y.settings.initial_layer_print_height)tips.push('Första lagrets höjd skiljer sig. Kontrollera spårbredd och fäste innan du jämför finish.')
+   if(top&&v('top_surface_speed')>top.v[1]*1.3)tips.push('Toppen ligger under profilens farttak. Kontrollera flödesgräns och kylning innan du höjer hastigheten.')
+   if(v('outer_wall_acceleration')>2000)tips.push('Vid ringningar, jämför med 1 500 mm/s² på ytterväggen och behåll övriga värden.')
+   if(x.changes.length>10)tips.push('Många byten. Granska om färgerna kan begränsas till färre lager eller om fristående delar kan grupperas per färg.')
+   if(x.marks.Support&&v('support_object_xy_distance')>1)tips.push('Stort avstånd i sidled till stöd. Följ första överhänget och jämför kontakt med stödtaket innan du ändrar Z.')
+   if(x.marks.Ironing)tips.push('Strykning finns i banorna. Kontrollera kantvallar och jämför med samma topp utan strykning.')
+   dest.innerHTML='<h3>Bananalys</h3>'+table([['Lager',...pair.map(j=>j.layers)],['Verktygsbyten',...pair.map(j=>j.changes.length)],['Tornandel %',...pair.map(j=>j.tower_pct)],['PA-kommandon',...pair.map(j=>j.pa)]])+
+   '<small>Andel positiv extrudering längs XY till tornet. PA i firmware kan inte avläsas här.</small>'+
+   tips.map(t=>'<p class="warn43">'+t+'</p>').join('')+
+   pair.map((j,i)=>'<p><b>'+('AB'[i])+'</b> · '+(j.previous.map(h=>esc([h.outcome,h.grade||'Ej bedömd',h.note,plate59(h.plate)?.name].filter(Boolean).join(' · '))).join('<br>')||'Saknar jämförbar historik')+'</p>').join('')+
+   '<label>Rörelsevärde<select id="measure120"><option value="v">Hastighet mm/s</option><option value="a">Acceleration mm/s²</option><option value="fan">Modellfläkt %</option><option value="q">Plastflöde mm³/s</option></select></label><select aria-label="Mätmetod" id="stat120"><option value="1">P95 av sträckan</option><option value="2">Max</option><option value="0">Vanligast längs banan</option></select><div id="moves120"></div><small>Begärda kommandon. Vid P95 har 95 % av sträckan detta värde eller lägre. Första lagret visas även separat.</small>'+
+   '<details><summary>Inställningar · skillnader</summary>'+table(settings.filter(([,a,b])=>a!==b))+'</details>'+
+   '<details><summary>Hela parameterurvalet</summary>'+table(settings)+'</details>'+
+   '<details><summary>Verktygsbyten och kritiska lager · A</summary><p>'+Object.entries(x.marks).map(([k,l])=>esc(label[k]||k)+' · '+l).join('<br>')+'</p><small>Första lager per typ. Upp till 100 byten. Avståndet är fågelvägen från sista tornsträng till första modellsträng.</small>'+
+   x.switches.map(t=>'<p>Lager '+t.layer+' · '+esc(t.old)+' → '+esc(t.new)+' · '+(t.heat??'–')+' °C (M109) · '+(t.gap??'–')+' mm · '+esc(label[t.role]||t.role||'–')+'</p>').join('')+'</details>'
+   const show=()=>el('moves120').innerHTML=table(rows('motion',a=>a?.[el('measure120').value]?.[+el('stat120').value]).map(([k,...v])=>[(k.startsWith('L1 ')?'Lager 1 · ':'')+(label[k.replace(/^L1 /,'')]||k.replace(/^L1 /,'')),...v]))
+   el('measure120').onchange=el('stat120').onchange=show;show()
+  }catch(e){if(rev===tick)dest.textContent=e.message}
+ }
+ one.onchange=two.onchange=load;load()
+}
+function home59(){
+ const c=data.center59;if(!c)return '';
+ const jobs=c.list.map(by59).filter(ready59);
+ return `<section class="center59"><small>ALBERIQ 3D PRO · 12.4</small><h2>Planera och kalibrera</h2>
+ <div class="actions"><button class="prime" data-go59="trials">Fysiska prov · 12.1</button><button data-go59="tech">Utskriftsteknik · 12.0</button><button data-go59="cal">Kalibreringscenter</button><button data-go59="compat">OpenCreator · 9.6</button><button data-go59="drift">Drift och kamerakvalitet</button><button data-go59="log">Kalibreringsjournal</button><button id="jump100">Utskriftskö</button><button data-go59="plan">Smart kö · ${jobs.length}</button><button data-go59="plate">Byggplattor</button><button data-go59="service">Underhåll ${data.service79?.due.length?' · '+data.service79.due.length+' att kontrollera':''}</button></div>
+ <p>${esc(plate59(c.plate).name)} · ${jobs.length?'Nästa jobb · '+esc(jobs[0].model):'Ingen körordning vald'}</p></section>`
+}
+function plan59(){
+ const c=data.center59,all=data.jobs.filter(ready59);
+ let list=c.list.map(by59).filter(ready59),minutes=c.minutes;
+ function render(){
+  const time=j=>[...String(j.time).matchAll(/(\d+)\s*([dhms])/g)].reduce((s,m)=>s+Number(m[1])*({d:86400,h:3600,m:60,s:1}[m[2]]),0);
+  const a=data.active;
+  let secs=a?.remaining59??(a?.progress>0?a.seconds*(1-a.progress)/a.progress:0);
+  const left=Object.fromEntries(data.rolls.map(r=>[r.id,r.remaining]));
+  function deduct(j){
+   for(const t of j.tools||[j])left[t.spool]-=t.grams;
+   return (j.tools||[j]).every(t=>left[t.spool]+1e-8>=reserve61(t.grams));
+  }
+  if(a)deduct(a);
+  const entries=list.map((j,i)=>{
+   secs+=time(j)+(i||a?minutes*60:0);
+   const stock=deduct(j),match=(j.coupon59?.plate||j.finish59?.plate||c.plate)===c.plate;
+   return `<article><b>${i+1}. ${esc(j.model)}</b><p>${esc(j.time)} · ${fmt(j.grams)} g · ${!match?'Byt byggplatta':!j.placement?'Kontrollera rullarna':stock?'Filament räcker':'För lite filament'}</p><div class="actions"><button data-up59="${i}" ${i?'':'disabled'}>Flytta upp</button><button data-del59="${i}">Ta ur kön</button></div></article>`
+  }).join('');
+  const finish=new Date(Date.now()+secs*1000).toLocaleString(C5.locale,{weekday:'short',hour:'2-digit',minute:'2-digit'});
+  chooser('Smart utskriftskö',`<div class="center59"><small>${a?'Pågår · '+esc(a.name):'Manuell start vid skrivaren'}</small>
+   <h2>${list.length?'Beräknat klart '+finish:'Välj jobb nedan'}</h2><label>Minuter per plattbyte<input type="number" id="delay59" min="0" max="240" value="${minutes}"></label>
+   <p>Tiden räknar med direkt start efter varje byte. Pauser och extra avsvalning kan förlänga tiden. Notis efter avslutat jobb och avsvalning om push är aktivt.</p>
+   ${entries}<div class="actions"><button class="prime" id="savePlan59">Spara körordning</button>${list.length&&!a?'<button id="next59">Plattan är bytt – granska nästa</button>':''}</div>
+   <h3>Förberedda jobb</h3>${all.filter(j=>!list.some(t=>t.job===j.job)).map(j=>`<button data-add59="${j.job}">＋ ${esc(j.model)}</button>`).join('')}</div>`);
+  el('delay59').onchange=e=>{minutes=Math.max(0,Math.min(240,Math.round(+e.target.value||0)));render()};
+  const save=()=>act59({op:'plan',rev:c.rev,list:list.map(j=>j.job),minutes});
+  el('savePlan59').onclick=()=>save().then(()=>{choose43.close();toast('Körordningen är sparad')}).catch(labError);
+  if(el('next59'))el('next59').onclick=()=>save().then(()=>review44(list[0].job)).catch(labError);
+  choose43.querySelectorAll('[data-add59],[data-up59],[data-del59]').forEach(b=>b.onclick=()=>{
+   const {add59,up59,del59}=b.dataset;
+   if(add59)list.push(all.find(j=>j.job===add59));else if(del59!=null)list.splice(+del59,1);else list.splice(+up59-1,0,list.splice(+up59,1)[0]);
+   render()
+  })
+ }
+ render()
+}
+function plates59(selected){
+ const c=data.center59;
+ chooser('Byggplattor',`<div class="center59"><p>Texturerad PEI · PETG 75 °C som grundvärde. Jobbets temperatur gäller. Skanna QR-koden och bekräfta plattan efter byte. Sätt etiketten på förvaringen.</p>
+ ${c.plates.slice().sort((a,b)=>Number(b.id===selected)-Number(a.id===selected)).map(p=>{
+ const jobs=data.history.filter(h=>h.plate59===p.id);
+ return `<article><b>${esc(p.name)} ${c.plate===p.id?'· Monterad':''}</b><p>${jobs.length} registrerade jobb · ${p.issues?.length||0} fästproblem</p><small>${p.clean?'Rengjord '+dt(p.clean):'Rengöring ej registrerad'} ${jobs.filter(h=>h.end>(p.clean||0)).length>=(data.service79?.jobs??10)?'· Dags att kontrollera ytan':''}</small>
+ <div class="actions">${c.plate!==p.id?'<button data-plate59="'+p.id+'">Bekräfta monterad</button>':''}<button data-clean59="${p.id}">Rengjord</button><button data-issue59="${p.id}">Logga fästproblem</button></div>
+ <details><summary>QR-kod och historik</summary><img width="180" alt="QR för plattbyte" loading="lazy" src="/creator5/plate-qr/${p.id}">${(p.issues||[]).map(t=>'<p>Fästproblem · '+dt(t)+'</p>').join('')}</details></article>`
+ }).join('')}
+ <label>Ny texturerad PEI-platta<input id="plateName59" maxlength="45" placeholder="Namn på plattan"></label><button id="newPlate59">Registrera som monterad</button></div>`);
+ const change=a=>act59(a).then(()=>plates59()).catch(labError);
+ el('newPlate59').onclick=()=>change({op:'plate',textured:true,name:el('plateName59').value});
+ choose43.querySelectorAll('[data-plate59],[data-clean59],[data-issue59]').forEach(b=>b.onclick=()=>{
+ const {plate59,clean59,issue59}=b.dataset;
+ change({op:plate59?'plate':'care',event:clean59?'clean':'adhesion',id:plate59||clean59||issue59})
+ })
+}
+async function open76(slot){
+ const roll=mounted(slot+1),ctx={slot,plate:data.center59.plate,roll:roll?.id,rev:data.mounts.revision};
+ if(!roll)return toast('Välj en monterad rulle.');
+ const call=a=>api('profiles76',{...ctx,...a});
+ try{
+ const {list,key,reference}=await call({}),best=list.find(p=>p.approved),base=best||reference;
+ const fields={first:['Första lagret °C',240,235,245],temp:['Övriga lager °C',235,235,245],flow:['Flödesfaktor',.98,.9,1.05],bed:['Bädd °C',75,70,80],wallAccel:['Yttervägg mm/s²',1500,300,5000],topAccel:['Ovansida mm/s²',800,300,2000],pa:['PA · mätvärde','',0,.2],fan:['Normal maxfläkt %','',40,100],bridgeFan:['Överhäng %','',40,100],fanOff:['Start utan fläkt, lager','',1,5],speed:['Volymgräns mm³/s','',2,7]};
+ const label=p=>new Date(p.at).toLocaleDateString('sv-SE')+' · '+(p===best?'Aktiv · ':'')+p.note;
+ const options=list.map((p,i)=>'<option value="'+i+'">'+esc(label(p))+'</option>').join('');
+ chooser('7.6 · M'+(slot+1)+' · '+roll.name,'<div class="center59"><p>'+esc(plate59(ctx.plate).name)+' · 0,4 mm · '+(best?esc(label(best)):reference?'Förslag från godkänd utskrift · '+esc(reference.note)+' · spara för att aktivera.':'Inget godkänt prov. Visar startvärden.')+'</p>'+
+ (list.length?'<h3>Jämför prov</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+[0,1].map(i=>'<div><select aria-label="Prov '+(i+1)+'" style="width:100%">'+options+'</select><div id="cmp76'+i+'"></div></div>').join('')+'</div>':'')+
+ '<h3>Nytt prov</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+Object.entries(fields).map(([k,[name,v,min,max]])=>'<label>'+name+'<input type="number" step="any" min="'+min+'" max="'+max+'" id="v76'+k+'" value="'+(base?base.v[k]??'':v)+'"></label>').join('')+'</div><small>PA sparas bara som anteckning. Tomma kyl- och volymfält följer grundprofilen. Acceleration används som tak i Byggplatta. Godkänn enbart värden som gett ett bra resultat.</small><label>Prov och resultat<input id="note76" maxlength="160"></label><label>Foto<input id="pic76" type="file" accept="image/*"></label><label><input id="ok76" type="checkbox"> Godkänd för automatiskt val</label><p id="err76" role="alert"></p><button class="prime" id="save76">Spara prov</button>'+(best?'<button id="off76">Avaktivera automatiska val här</button>':'')+'<button id="back76">Till kalibrering</button></div>');
+ if(!best&&reference)el('note76').value=reference.note;
+ if(list.length)for(const i of [0,1]){
+ const box=el('cmp76'+i),sel=box.previousElementSibling;
+ sel.selectedIndex=i===1&&list.length>1?1:0;
+ sel.onchange=async()=>{
+ const p=list[sel.selectedIndex],v=p.v;
+ box.innerHTML='<p style="overflow-wrap:anywhere">'+esc(p.note)+'</p><small>'+v.first+' → '+v.temp+' °C · bädd '+v.bed+' °C<br>Flöde '+v.flow+' · PA '+(v.pa??'–')+'<br>'+v.wallAccel+' / '+v.topAccel+' mm/s²<br>Fläkt '+(v.fan??'–')+' % · överhäng '+(v.bridgeFan??'–')+' % · start utan fläkt '+(v.fanOff??'–')+' lager · volym '+(v.speed??'–')+' mm³/s</small>'+(p.photo?'<img style="width:100%" alt="Provfoto">':'<p>Utan foto</p>')+'<button>Återanvänd</button>';
+ box.querySelector('button').onclick=()=>Object.keys(fields).forEach(k=>el('v76'+k).value=v[k]??'');
+ const img=box.querySelector('img');
+ if(img)try{img.src=(await call({image:p.id})).url}catch{img.alt='Foto saknas'}
+ };sel.onchange()
+ }
+ el('back76').onclick=cal59;
+ for(const id of ['save76','off76'])if(el(id))el(id).onclick=async e=>{
+ const btn=e.currentTarget,msg=el('err76'),save=id==='save76';btn.disabled=true;
+ try{
+ const values=Object.fromEntries(Object.keys(fields).map(k=>[k,el('v76'+k).value===''?null:el('v76'+k).valueAsNumber]));
+ await call({save,disable:!save,last:list[0]?.id||'',key,values,note:el('note76').value,approved:el('ok76').checked,photo:save?await photo45(el('pic76').files[0]):null});
+ if(btn.isConnected)await open76(slot)
+ }catch(err){msg.textContent=err.message;btn.disabled=false}
+ }
+ }catch(e){toast(e.message)}
+}
+function summary76(j){
+ return summary103(j)+(j.finish59?.profile76||[]).map(p=>'<p>7.6 · M'+(p.slot+1)+' · '+p.first+' → '+p.temp+' °C · bädd '+p.bed+' °C · flöde '+p.flow+' · vägg/topp '+p.wall+' / '+p.top+' mm/s² · PA (anteckning) '+(p.pa??'–')+'</p>').join('')
+}
+function cal59(){
+ const c=data.center59,roll=id=>esc(data.rolls.find(r=>r.id===id)?.name||'Tidigare rulle');
+ chooser('Kalibreringscenter',`<div class="center59"><small>${esc(plate59(c.plate).name)} · PETG · 0,4 mm</small>
+ <label>Monterad rulle<select id="slot59">${data.mounts.slots.map((id,i)=>id?`<option value="${i}">M${i+1} · ${roll(id)}</option>`:'').join('')}</select></label>
+ <label>Prov<select id="kind59"><option value="top">Ovansida · 5 flöden</option><option value="iron">Strykning · 12 kombinationer</option><option value="first">Första lagret · 5 flöden</option></select></label>
+ <button id="open76">7.6 · Profiler och provbilder för vald rulle</button><button class="prime" id="create59">Förbered numrerat prov</button><p id="msg59"></p><h3>Provplattor</h3>
+ ${data.jobs.filter(j=>j.coupon59).map(j=>`<article><b>${esc(j.model)} · ${esc(j.stage)}</b><p>${roll(j.coupon59.id)} · M${j.coupon59.toolId+1} · ${esc(plate59(j.coupon59.plate)?.name||'PEI')}</p><div class="actions"><button data-check59="${j.job}">Granska</button><button data-rate59="${j.job}">Foto och val</button></div></article>`).join('')}
+ <h3>Sparade resultat</h3>${c.records.map(r=>`<article><b>${labels59[r.kind]} · nr ${r.index+1} · ${reading59(r.value)}</b><p>${roll(r.roll)} · M${r.slot+1} · ${esc(plate59(r.plate).name)}</p><small>${dt(r.at)}${r.manual?' · manuellt prov':''}</small></article>`).join('')||'Inga resultat ännu.'}</div>`);
+ el('open76').onclick=()=>open76(Number(el('slot59').value));
+ el('create59').onclick=async e=>{
+ const b=e.target;b.disabled=true;const toolId=+el('slot59').value,msg=el('msg59');msg.textContent='Skivar och mäter flödet på varje provbit…';
+ try{const j=await act59({op:'coupon',kind:el('kind59').value,roll:data.mounts.slots[toolId],toolId});if(b.isConnected&&choose43.open)review44(j.job)}
+ catch(err){msg.textContent=err.message;b.disabled=false}
+ };
+ choose43.querySelectorAll('[data-check59],[data-rate59]').forEach(b=>b.onclick=()=>b.dataset.check59?review44(b.dataset.check59):rate59(by59(b.dataset.rate59)))
+}
+function score59(ctx,i,cols){
+ const x=i%cols*116+58,y=Math.floor(i/cols)*136+58;
+ const b=ctx.getImageData(x-26,y-26,52,52).data;
+ let sum=0,light=0,clip=0;
+ for(let k=0;k<b.length;k+=4){
+  const v=(b[k]+2*b[k+1]+b[k+2])/4;
+  light+=v;if(v<6||v>248)clip++;
+  if(k>=208)for(const d of [4,208])for(let c=0;c<3;c++)sum+=Math.abs(b[k+c]-b[k+c-d])
+ }
+ light/=2704;
+ return clip>540||light<18||light>235?null:sum/(2704*6*Math.sqrt(light))
+}
+function rate59(j){
+ const q=j.coupon59,cols=q.kind==='iron'?4:5,rows=q.rows.length/cols;
+ let suggestion=null;
+ chooser(labels59[q.kind]+' · välj provbit',`<div class="center59"><p>Fotografera rakt uppifrån i jämnt ljus. Lägg bitarna i nummerordning, från vänster till höger med siffrorna nedåt. Beskär till hela provrutnätets ytterkanter.</p>
+ <label>Foto<input id="file59" type="file" accept="image/*"></label>
+ <canvas hidden id="grid59" width="${cols*116}" height="${rows*136}"></canvas><p id="score59">Du kan också välja manuellt.</p>
+ <p>Kontrollera att rutorna hamnar på plana ytor. Bildförslaget jämför lokala ljusvariationer och kan missa glipor, blänk och dåligt fäste.</p>
+ <div class="samples59">${q.rows.map((v,i)=>`<button data-index59="${i}">${i+1} · ${reading59(v)}</button>`).join('')}</div>
+ <p>${q.kind==='first'?'Välj sammanhängande linjer utan glipor eller upphöjda kanter.':'Välj jämnast yta utan ränder, plastansamling eller gropar.'}</p>
+ ${j.stage!=='Klar'?'<label><input id="manual59" type="checkbox"> Jag har skrivit ut och granskat provet manuellt</label>':''}
+ <button id="winner59" disabled class="prime">Spara val för rullen och plattan</button></div>`);
+ let index=null;
+ const grid=el('grid59'),msg=el('score59'),save=el('winner59');
+ el('file59').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  suggestion=null;grid.hidden=true;
+  const url=URL.createObjectURL(file);
+  try{
+   const img=new Image();img.src=url;await img.decode();
+   if(img.naturalWidth<cols*60||img.naturalHeight<rows*60)throw Error();
+   const ctx=grid.getContext('2d',{willReadFrequently:true});
+   const w=grid.width,h=grid.height;
+   ctx.drawImage(img,18,18,w-36,h-36);
+   const scores=q.rows.map((v,i)=>score59(ctx,i,cols));
+   const sorted=scores.map((value,i)=>({value,i})).filter(a=>a.value!=null).sort((a,b)=>a.value-b.value);
+   if(sorted.length===scores.length&&sorted[0].value>.001&&sorted[1].value>sorted[0].value*1.04)suggestion=sorted[0].i;
+   scores.forEach((v,i)=>{const x=i%cols*116,y=Math.floor(i/cols)*136;ctx.strokeStyle=i===suggestion?'#66ffbd':'#fff';ctx.lineWidth=2;ctx.strokeRect(x+32,y+32,52,52);ctx.fillStyle='#061d24';ctx.fillRect(x+20,y+10,25,20);ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.fillText(i+1,x+23,y+26)});
+   grid.hidden=false;
+   msg.textContent=suggestion==null?'Inget tydligt förslag. Välj manuellt.':'Jämnast på bilden · nr '+(suggestion+1)+' · '+reading59(q.rows[suggestion]);
+  }catch{msg.textContent='Prova en större JPEG-bild eller välj manuellt.'}finally{URL.revokeObjectURL(url)}
+ };
+ choose43.querySelectorAll('[data-index59]').forEach(b=>b.onclick=()=>{
+  index=+b.dataset.index59;choose43.querySelectorAll('[data-index59]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));save.disabled=false;save.textContent='Spara nr '+(index+1)+' · '+reading59(q.rows[index])
+ });
+ save.onclick=async()=>{save.disabled=true;try{await act59({op:'winner',job:j.job,index,suggestion,id:q.plate,manual:!!el('manual59')?.checked});cal59()}catch(e){labError(e);save.disabled=false}}
+}
+el('extra').addEventListener('click',e=>{
+ const go=e.target.closest('[data-go59]')?.dataset.go59;
+ if(go==='trials')trials121();if(go==='tech')tech120();if(go==='compat')lab96();if(go==='drift')drift95();if(go==='log')log93();if(go==='service')service79();if(go==='cal')cal59();if(go==='plan')plan59();if(go==='plate')plates59()
+});
+
+
+if(!C5.control)el('controls').hidden=true;
+C5.redraw=refresh;
 setTab(location.hash.slice(1));refresh();setInterval(refresh,10000)
 })();

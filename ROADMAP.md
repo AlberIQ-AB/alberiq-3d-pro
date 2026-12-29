@@ -1,20 +1,49 @@
-# AlberiQ 3D Pro · Roadmap
+# AlberiQ 3D Pro roadmap
 
-## Before a public release
+The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-- Verify a clean Linux deployment with a second operator and an attended printer. Record firmware, camera, tool mapping, a completed job and its energy and material totals.
-- Test the installed iOS web app, notification permission, video dismissal and reconnection.
-- Review licensing, sample data, history, support ownership and the vulnerability reporting channel.
+**Current public baseline · 12.4.0 community preview**
+[Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
-## Next contributions
+## Available for evaluation
 
-- Review both languages with native speakers and expand browser regression coverage.
-- Add validated tariff adapters and compare forecasts with actual job costs.
-- Collect reproducible compatibility reports for firmware and local slicer profiles using synthetic fixtures.
-- Evaluate camera false positives. Keep warnings advisory and starts attended.
+- A simulator with synthetic telemetry, alerts, energy and reprint decisions. Local MCP can read synthetic status, history and a camera frame.
+- Model and profile libraries, queue folders, material tracking, plate planning, slicer analysis, calibration coupons and physical A/B records.
+- Operator reviews linked to print files, advisory camera checks, batch planning, cost comparisons and read-only idle power trends.
+- Stock firmware 2.0.2 checks for tool mapping, a recorded first layer and an uninterrupted observation period. Full leveling stays selected by default.
 
-Propose a change with the idea template. Describe the workflow and how to reproduce it without a printer.
+The public build excludes private catalogs, site-specific integrations, outlet controls and slicer profiles. Offline tests cover selected decisions. They cannot establish adhesion, mechanical strength, actual energy savings or firmware behavior on another machine.
 
-## 5.1 verification
+## Next milestone · qualify the public build
 
-- Validate attended 2-, 3- and 4-tool prints, pauses, slot readings, cooling and material accounting. Compare actual tower mass with estimates. Check portrait and landscape in the installed iOS app.
+| Priority | Work | Evidence required to close |
+| --- | --- | --- |
+| 1 | Repeat setup with a second operator on a clean Linux host | Install from the public tree, confirm owner-only access, demonstrate control disabled, recover a backup in isolation and record exact software versions |
+| 2 | Establish a stock firmware reference | Attend a single-tool PETG baseline and then two-, three- and four-tool jobs. Check the physical spool, color and first change, pause and recovery, cooling, actual mass and tool mapping |
+| 3 | Verify leveling decisions | Log heating, homing, probing and time to first extrusion separately. Compare the same file with a fresh level and one eligible repeat. Score both first layers, record any aborted probe, and confirm a gap, restart or changed plate requires a new baseline |
+| 4 | Confirm the mobile workflow | Test installed iPhone and iPad views in both orientations, permission prompts, video dismissal, reconnects and expired status. Finish English coverage for advanced dialogs and error messages |
+| 5 | Verify energy and material | Compare a dedicated meter with the job ledger. Compare cold idle with the lamp on and off. Weigh a completed part, tower, waste and an interrupted job separately. Keep missing costs visible |
+
+**First experiment** · use one known file, an unchanged plate and the same dry spool. Record first-layer quality even when the printer reports completion. Skip the optional repeat if any condition is unclear. Never cancel probing to simulate an eligible repeat.
+
+## Then · quality and less waste
+
+- **Surface finish.** Pair plain and ironed regions on the same coupon. Record visibility under diffuse and grazing light separately from touch, legibility, edge sharpness and time. Test small lettering face up and plate down.
+- **Support and fit.** Compare orientation, bridge length, support interface and removal effort. Gauge holes, clearances and clip fatigue after cooling. Check each contact island separately on mixed plates.
+- **Materials.** Validate one spool, tool, nozzle and plate combination at a time. Start with PETG color variants and transparent PETG. Run separate feed, flow, adhesion and durability studies before enabling flexible TPU 95A or other materials in a print path.
+- **Camera review.** Replay saved incidents and successful controls. Measure first useful warning, false alarms per hour and missed failures under changing light and occlusion. Keep the operator in charge of pausing.
+- **Planning.** Compare alternate color order, grouping, object placement and purge mass with actual time and waste. Extend generic part packing, revision history, cost reconciliation and independently supplied tariff feeds.
+- **Assistant integration.** Evaluate a least-privilege read-only MCP service with authenticated access, per-tool permissions, redacted logs and revocation tests. Keep camera access optional.
+
+## Research · no delivery commitment
+
+| Topic | Question and boundary |
+| --- | --- |
+| Adaptive probing | Can the actual probed area be verified for every printed footprint, including brim, support and tower? Compare offline plans with full leveling. A skip request does not prove reuse of a bed mesh. |
+| NoTower and nozzle wiping | Can verified wiping and priming prevent ooze and poor restarts? Measure contamination, first extrusion after each tool change, mass and failures before considering a guarded experiment. Keep the tower by default. |
+| OpenCreator and Moonraker | Maintain isolated fixtures for tool identity, stale responses, door state and recovery. Evaluate a separate read-only adapter before any hardware trial. No firmware installer or automatic migration. |
+| Power management | Validate idle ranges across firmware, devices and lamp states. Require independent confirmation of shutdown behavior before considering any power action. Never learn a higher cutoff automatically. |
+
+## How to help
+
+Use the repository's idea template. Include a reproducible synthetic case, expected result and observed result. Remove device identifiers, customer models, real camera frames and credentials. Before stable tagging, review licensing, support ownership, private vulnerability reporting, release artifact checksums and rollback with the [maintainer checklist](RELEASE.md).
