@@ -5,6 +5,41 @@
  c.locale=english?'en-GB':'sv-SE';
  document.documentElement.lang=english?'en':'sv';
  const words={
+ "KAMERAÖVERVAKNING":"CAMERA MONITORING", "Planera och kalibrera":"Plan and calibrate", "Kvittera utskrift":"Acknowledge print",
+ "bedömda":"rated", "Kvartspriset används utan extra påslag.":"The quarter-hour rate excludes additional markups.",
+ "Jämför G-kod":"Compare G-code", "Nivellering":"Bed leveling", "Kvalitet":"Quality",
+ "Väggar, skal och fyllning":"Walls, shells and infill", "Spara serie utan utskriftsstart":"Save batch without printing",
+ "Produktbibliotek":"Product library", "Spara till senare":"Save for later", "Tillbaka till kön":"Return to queue",
+ "Borttagna":"Removed", "Sparade till senare":"Saved for later", "Bedöm utskriften":"Rate this print",
+ "Provprotokoll":"Test record", "Fysiska prov":"Physical trials", "Första lagret":"First layer", "Utskriftsteknik":"Print technique",
+ "Byggplatta":"Build plate", "Kalibreringscenter":"Calibration center", "Strykning":"Ironing",
+ "Nivellering begärs före utskrift.":"Bed leveling will be requested before printing.",
+ "Godkänt omtryck inom två timmar.":"Approved reprint within two hours.",
+ "Kvittera":"Acknowledge", "Skrivaren har ännu inte bekräftat ändringen. Kontrollera skärmen.":"Printer confirmation pending. Check the display.",
+ "Modellbibliotek":"Model library", "Produktion":"Production", "Skapa serie":"Create batch",
+ "Godkänd":"Approved", "Delvis lyckad":"Partly successful", "Misslyckad":"Failed", "Passform":"Fit",
+ "Ny produkt":"New product", "Ny version":"New version", "Sök produkt":"Find product", "Viktoptimering":"Weight optimization",
+ "Förberedd":"Prepared", "Överförd":"Uploaded", "Kontrollera vald byggplatta.":"Check the selected build plate.",
+ "Sparade profiler": "Saved profiles",
+ "Spara profil": "Save profile",
+ "Profilnamn": "Profile name",
+ "Profilen kan inte återskapas från den här filen.": "This file cannot be used to recover a profile.",
+ "Fel rullar. Kontrollera monteringen och välj profil igen.": "Spools do not match. Check the assignments and select the profile again.",
+ "Välj ett unikt namn på högst 50 tecken.": "Choose a unique name up to 50 characters.",
+ "Välj en slutförd utskrift.": "Choose a completed print.",
+ "Rullens uppgifter har ändrats.": "Spool details changed.",
+ "Spara från historiken": "Save from history",
+ "Favorit · välj automatiskt vid rullträff": "Favorite · select automatically for matching spools",
+ "Inställningarna kopieras från den skivade filen. Modellens placering och stöd väljs på nytt.": "Settings come from the sliced file. Choose placement and supports again.",
+ "Den senast favoritmarkerade profilen för samma rullar väljs automatiskt. Du kan alltid välja själv före skivning.": "The most recently starred profile for these spools is selected automatically. You can override it before slicing.",
+ "Ta bort favoritmarkering": "Remove from favorites",
+ "Gör till favorit": "Add to favorites",
+ "Spara en profil från en klar utskrift i Historik.": "Save a profile from a completed print in History.",
+ "Välj själv för att byta inställningar.": "Choose manually to change settings.",
+ "Välj själv": "Choose manually",
+ "Kontrollera vald profil.": "Check selected profile.",
+ "topp": "top",
+ "botten": "bottom",
  "Kalibreringsassistent": "Calibration assistant",
  "Temperaturtorn": "Temperature tower",
  "Välj prov": "Choose test",
@@ -859,7 +894,7 @@
  document.addEventListener('DOMContentLoaded',()=>{
   const header=document.querySelector('header');
   header.querySelector('h1').textContent=c.name;
-  header.querySelector('.title small').textContent='AlberiQ 3D Pro · 5.0';
+  header.querySelector('.title small').textContent='AlberiQ 3D Pro · 12.4';
   header.insertAdjacentHTML('afterend','<div class="mode5"><strong></strong><div>'+(c.demo?'<button id="fault5"></button>':'')+'<button id="lang5"></button></div></div>');
   const mode=document.querySelector('.mode5');
   mode.querySelector('strong').textContent=c.demo?(english?'SIMULATOR · no hardware':'SIMULATOR · ingen hårdvara'):c.control?(english?'Printer control enabled':'Skrivarstyrning aktiv'):(english?'Printer · read only':'Skrivare · endast läsning');

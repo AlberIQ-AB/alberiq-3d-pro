@@ -31,7 +31,7 @@ try{
  assert.equal((await get('overview',{headers:{'X-Scenario':'alert'}}).then(r=>r.json())).warnings.length,1);
  assert.ok(sample().overview.history.length);
  assert.equal((await get('overview',{headers:{Origin:'https://outside.invalid'}})).status,403);
- for(const url of ['control','launch','spool','subscribe','repeat','slice','multi','profiles51','tower52','queue-plate','private.json','credential.json'])assert.equal((await get(url,{method:'POST'})).status,403);
+ for(const url of ['control','launch','spool','subscribe','repeat','slice','multi','profiles51','tower52','library53','queue-plate','private.json','credential.json'])assert.equal((await get(url,{method:'POST'})).status,403);
  const stream=await get('camera',{headers:{'X-Panel':'tailscale'}});
  const reader=stream.body.getReader(),frame=await reader.read();assert.ok(frame.value.length);await reader.cancel();
  const cfg={ip:[10,0,0,1].join('.'),serial:'DEMO-ONLY',code:'LOCAL_PAIRING_CODE',host:['demo','ts','net'].join('.'),login:'owner@example.invalid',zone:'Europe/Stockholm',currency:'EUR',control:true};
@@ -41,7 +41,7 @@ try{
  const rpc=[{id:1,method:'initialize',params:{}},{id:2,method:'tools/list'},{id:3,method:'tools/call',params:{name:'creator5_start',arguments:{}}}].map(s=>JSON.stringify({...s,jsonrpc:'2.0'})).join('\n')+'\n';
  function verify(result){
   assert.equal(result.status,0,result.stderr);const [init,list,rejected]=result.stdout.trim().split(/\r?\n/).map(x=>JSON.parse(x));
-  assert.equal(init.result.serverInfo.version,'5.2.0');assert.ok(list.result.tools.length>=3&&list.result.tools.every(x=>x.annotations.readOnlyHint));assert.ok(rejected.error);
+  assert.equal(init.result.serverInfo.version,'12.4.0');assert.ok(list.result.tools.length>=3&&list.result.tools.every(x=>x.annotations.readOnlyHint));assert.ok(rejected.error);
  }
  verify(spawnSync(process.execPath,['c5-demo.mjs','--mcp'],{input:rpc,encoding:'utf8'}));
  const ps=spawnSync('pwsh',['-NoProfile','-Version']);

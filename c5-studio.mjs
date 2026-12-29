@@ -3,7 +3,8 @@ import {join} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {root,get,queue,mounts,stock} from './c5-store.mjs';
+import {levelState122} from './c5-level101.mjs';
+import {root,get,put,queue,mounts,stock} from './c5-store.mjs';
 const exec=promisify(execFile);
 const getJob=id=>{
  if(typeof id!=='string'||!/^[a-f0-9]{16}$/.test(id))throw Error('Ogiltigt jobb.');
@@ -25,8 +26,8 @@ export function repeat(id){
    const original=JSON.parse(fs.readFileSync(pathFor(id,'json'),'utf8'));
    const slots=mounts().slots;
    original.tools=original.tools.map((t,i)=>{
-    const roll=stock().find(r=>r.id===slots[i]);
-    if(original.recipe&&roll?.id!==t.spool)throw Error('Ny rulle kräver ny skivning.');
+    const roll=stock().find(r=>r.id===slots[t.toolId]);
+    if((original.recipe||original.coupon59)&&roll?.id!==t.spool)throw Error('Ny rulle kräver ny skivning.');
     return {...t,spool:roll?.id,color:roll?.color};
    });
    return savePlate({revision:mounts().revision,meta:{...original,copyOf:id},archive:fs.readFileSync(pathFor(id,'3mf')),raw:verified(j),png:fs.readFileSync(pathFor(id,'png'))});
@@ -77,8 +78,8 @@ export function trace(text,tool=null){
  }
  return paths;
 }
-async function call(action,id){
- const cmd="& './Creator5Pro.ps1' -Action "+action+" -Job '"+id+"'"+(action==='Start'?" -Confirmation 'START "+id+"'":'')+" | ConvertTo-Json -Compress -Depth 6";
+async function call(action,id,trial=false){
+ const cmd="& './Creator5Pro.ps1' -Action "+action+" -Job '"+id+"'"+(action==='Start'?" -Confirmation 'START "+id+"'"+(trial?' -LevelTrial':''):'')+" | ConvertTo-Json -Compress -Depth 6";
  try{
   const {stdout}=await exec('pwsh',['-NoProfile','-NonInteractive','-Command',cmd],{cwd:root,timeout:65000});
   return JSON.parse(stdout);
@@ -86,15 +87,26 @@ async function call(action,id){
 }
 export function launcher(invoke=call){
  let token=null,busy=false;
+ const confirmPlate=j=>{
+  const plate=j.coupon59?.plate||j.finish59?.plate;
+  if(plate&&plate!==(get('center59')?.plate||'pei1'))throw Error('Kontrollera vald byggplatta.');
+ };
  const check=async id=>{
+  confirmPlate(getJob(id));
   const j=getJob(id);
   if(!['Förberedd','Överförd'].includes(j.stage)||get('active')||fs.existsSync(pathFor(id,'start-requested')))throw Error('Jobbet kan inte startas nu.');
   if(!j.enough||!j.placement||(!j.tools&&mounts().slots[0]!==j.spool))throw Error('Kontrollera rullplacering och mängd.');
   if(j.tools&&hash(fs.readFileSync(pathFor(id,'3mf')))!==j.sha256)throw Error('Ändrad 3MF-fil.');
+  if(j.objects57){
+   const code=verified(j).toString('utf8');
+   const names=op=>new Set([...code.matchAll(new RegExp('^EXCLUDE_OBJECT_'+op+' NAME=(Part[0-9]+[.]stl_id_[0-9]+_copy_0)(?: |$)','gm'))].map(m=>m[1]));
+   const defs=names('DEFINE'),starts=names('START'),ends=names('END');
+   if(defs.size!==j.objects57||starts.size!==defs.size||ends.size!==defs.size||[...defs].some(n=>!starts.has(n)||!ends.has(n)))throw Error('Objektmärkningen saknas eller är ändrad. Skiva om plattan.');
+  }
   const result=await invoke('Check',id);
   if(j.tools&&(result.blocks?.length||JSON.stringify(result.job?.tools)!==JSON.stringify(j.tools)))throw Error('Kontrollera valda munstycken, färger, PETG, lucka och skrivarstatus.');
   if(result.job?.sha256!==j.sha256||!Array.isArray(result.blocks)||result.blocks.length||result.door!=='close'||!['ready','idle'].includes(result.status)||result.stock?.placement!==true||result.stock?.enough!==true)throw Error('Kontrollera lucka, PETG i M1, viloläge och eventuella skrivarfel.');
-  return j;
+  return {j,firmware:result.firmwareVersion};
  };
  return async a=>{
   if(busy)throw Error('En kontroll eller start pågår redan.');
@@ -102,23 +114,39 @@ export function launcher(invoke=call){
   try{
    if(a.action==='check'){
     token=null;
-    const j=await check(a.job);
-    token={id:j.job,nonce:randomUUID(),until:Date.now()+90000,mapping:JSON.stringify(j.tools),revision:mounts().revision};
-    return {nonce:token.nonce,seconds:90};
+    const {j,firmware}=await check(a.job);
+    const plan=levelState122(j,get,mounts,firmware);
+    token={id:j.job,firmware,nonce:randomUUID(),until:Date.now()+90000,mapping:JSON.stringify(j.tools),revision:mounts().revision,reference:plan.trial122,manual:plan.manual123===true};
+    const mapping124=j.tools?.map(({toolId,slotId,name})=>({toolId,slotId,name:name||'PETG'}));
+    return {nonce:token.nonce,seconds:90,firmware,mapping124,...plan};
    }
    const t=token;token=null;
    if(a.action!=='start'||!t||t.nonce!==a.nonce||t.id!==a.job||a.attended!==true||a.clear!==true||a.material!==true||a.confirm!=='START'||Date.now()>t.until||t.revision!==mounts().revision)throw Error('Bekräfta jobbet på nytt.');
-   const j=await check(t.id);
+   const trial=a.levelTrial===true;
+   const verifyTrial=({j,firmware})=>{
+    if(t.firmware!==firmware)throw Error('Firmware har ändrats. Gör om startkontrollen.');
+    if(trial&&(!t.reference||a.unchanged!==true||a.reference!==t.reference||(t.manual&&a.manual123!==true)||
+      levelState122(j,get,mounts,firmware).trial122!==t.reference))
+      throw Error('Villkoren för att avstå ny nivellering är inte uppfyllda. Kontrollera jobbet igen.');
+   };
+   const before=await check(t.id);
+   verifyTrial(before);
+   const {j}=before;
    if(t.mapping!==JSON.stringify(j.tools))throw Error('Ändrad färgfördelning.');
    if(j.stage==='Förberedd'){
     const upload=await invoke('Upload',t.id);
     if(upload.uploaded!==j.filename||upload.started!==false)throw Error('Överföring ej bekräftad.');
    }
-   await check(t.id);
-   if(Date.now()>t.until||t.revision!==mounts().revision)throw Error('Kontrollen har gått ut. Kontrollera på nytt.');
-   const result=await invoke('Start',t.id);
+   const final=await check(t.id);
+   if(Date.now()>t.until||t.revision!==mounts().revision||t.mapping!==JSON.stringify(final.j.tools)||j.pathHash!==final.j.pathHash)throw Error('Kontrollen har gått ut. Kontrollera på nytt.');
+   confirmPlate(final.j);
+   verifyTrial(final);
+   put('request101',{file:j.filename,at:Date.now(),hash:j.pathHash,revision:t.revision,
+    plate:get('center59')?.plate||'pei1',firmware:final.firmware,leveling:!trial,
+    ...(trial?{reference:t.reference,until:t.until,manual123:t.manual}:{})});
+   const result=await invoke('Start',t.id,trial);
    if(result.startAccepted!==j.filename)throw Error('Kontrollera status vid skrivaren.');
-   return {accepted:true};
+   return {accepted:true,leveling:!trial};
   }finally{busy=false}
  };
 }
@@ -127,28 +155,34 @@ export const launch=launcher();
 let pendingPlate;
 function checkRolls(tools){
  const slots=mounts().slots,rolls=stock();
- if(![2,3,4].includes(tools.length)||new Set(slots.slice(0,tools.length)).size!==tools.length)throw Error('Välj olika PETG-rullar i Filament.');
+ if(![1,2,3,4].includes(tools.length)||new Set(tools.map(t=>slots[t.toolId])).size!==tools.length)throw Error('Välj olika PETG-rullar i Filament.');
  return tools.map((t,i)=>{
-  const r=rolls.find(r=>r.id===slots[i]);
-  if(!r||r.id!==t.spool||r.type!=='PETG'||Number(r.diameter?.replace(',','.'))!==1.75||r.color!==t.color)
-   throw Error('Kontrollera PETG, färg och diameter 1,75 mm i M'+(i+1)+'.');
-  if(!(t.grams>0&&r.remaining>=t.grams))throw Error('För lite filament i M'+(i+1)+'.');
+  const r=rolls.find(r=>r.id===slots[t.toolId]);
+  if(!Number.isInteger(t.toolId)||t.toolId<0||t.toolId>3||t.slotId!==t.toolId+1||!r||r.id!==t.spool||r.type!=='PETG'||Number(r.diameter?.replace(',','.'))!==1.75||r.color!==t.color)
+   throw Error('Kontrollera PETG, färg och diameter 1,75 mm i M'+t.slotId+'.');
+  if(!(t.grams>0&&r.remaining>=t.grams))throw Error('För lite filament i M'+t.slotId+'.');
   return {...t,name:r.name};
  });
 }
-export async function holdPlate(tmp,parts,name,revision,slowTop,plan={}){
+export async function holdPlate(tmp,parts,name,revision,slowTop,plan={},pauseHeight=null,trial80=false){
  if(mounts().revision!==revision)throw Error('Rullarna har flyttats. Förhandsgranska igen.');
- const tools=parts.map((p,i)=>({spool:p.id,color:p.color}));
+ const tools=parts.map((p,i)=>({spool:p.id,color:p.color,toolId:p.toolId??i}));
  const config=join(tmp,'bindings.json');
  fs.writeFileSync(config,JSON.stringify(tools));
  const archive=fs.readFileSync(join(tmp,'check.3mf'));
  const title=String(name||'Flerfärg PETG').replace(/[^\p{L}\d ._()-]/gu,'').trim().slice(0,64)||'Flerfärg PETG';
- const {stdout}=await exec('/usr/bin/python3',['-I','-B',join(root,'c5-verify-plate.py'),join(tmp,'check.3mf'),hash(archive),config,title],{timeout:30000});
+ const args=['-I','-B',join(root,'c5-verify-plate.py'),join(tmp,'check.3mf'),hash(archive),config,title];
+ if(pauseHeight!==null){
+  if(!(Number.isFinite(pauseHeight)&&pauseHeight>0&&pauseHeight<256))throw Error('Ogiltig paushöjd.');
+  args.push(String(pauseHeight));
+ }
+ const {stdout}=await exec('/usr/bin/python3',args,{timeout:30000});
  const meta=JSON.parse(stdout);
  Object.assign(meta,plan);
  meta.slowTop=!!slowTop;
  meta.tools=checkRolls(meta.tools);
  if(mounts().revision!==revision)throw Error('Rullarna har flyttats. Förhandsgranska igen.');
+ if(trial80)return {verified:true};
  const key=randomUUID();
  pendingPlate={key,revision,meta,archive,raw:fs.readFileSync(join(tmp,'plate.gcode')),png:fs.readFileSync(join(tmp,'plate.png'))};
  setTimeout(()=>{if(pendingPlate?.key===key)pendingPlate=null},600000).unref();
@@ -165,8 +199,8 @@ async function savePlate({revision,meta,archive,raw,png}){
  const status=await call('Status','');
  if(mounts().revision!==revision)throw Error('Rullarna har flyttats. Kontrollera på nytt.');
  const tools=checkRolls(meta.tools).map((t,i)=>{
-  const slot=status.slots?.find(s=>s.slotId===i+1);
-  if(!slot?.hasFilament||slot.materialName!=='PETG'||!/^#[\da-f]{6}$/i.test(slot.materialColor))throw Error('Kontrollera laddad PETG i M'+(i+1)+'.');
+  const slot=status.slots?.find(s=>s.slotId===t.slotId);
+  if(!slot?.hasFilament||slot.materialName!=='PETG'||!/^#[\da-f]{6}$/i.test(slot.materialColor))throw Error('Kontrollera laddad PETG i M'+t.slotId+'.');
   return {...t,slotColor:slot.materialColor};
  });
  // Unique ZIP comment permits separate queue entries without changing the toolpaths.

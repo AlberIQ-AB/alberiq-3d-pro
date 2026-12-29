@@ -1,3 +1,14 @@
+import {camera78,tiles78,decision78} from './c5-camera78.mjs';
+import {createHash} from 'node:crypto';
+import {features73} from './c5-history73.mjs';
+import {check58} from './c5-sight58.mjs';
+import {contact58} from './c5-contact58.mjs';
+function zones58(work,file){
+ const id=/^(?:Plate|Stand)-([a-f0-9]{16})[.](?:3mf|gcode)$/.exec(file)?.[1];
+ if(!id)return [];
+ try{return contact58(fs.readFileSync(join(work,'..','jobs',id+'.gcode'),'utf8'))?.zones||[]}catch{return []}
+}
+import {describe,inspect56} from './c5-vision56.mjs';
 // Local profile ledger, historical measurements and camera anomaly detection.
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
@@ -92,9 +103,15 @@ export function laboratory({get,put,atomic,stock,work,live,notify,jpeg}){
   if(a.op==='list')return ledger();
   if(a.op==='photo'){const photo=get('photo45:'+a.id);check(photo);return {photo}}
   if(a.op==='series')return get('curve46:'+Number(a.id),[]);
+  if(a.op==='first56'){check(typeof a.enabled==='boolean');put('firstPush56',a.enabled);return {enabled:a.enabled}}
   if(a.op==='feedback')return atomic(()=>{
    const list=get('alerts47',[]),item=list.find(e=>e.frame===a.frame);
-   check(item&&['Normal','Fel'].includes(a.label));item.label=a.label;put('alerts47',list);return {ok:true}
+   check(item&&['Normal','Fel'].includes(a.label));item.label=a.label;put('alerts47',list);
+   const id=item.frame.split('/')[0],tags=get('tags94:'+id,{rev:0})
+   if(tags[item.frame]?.label!==a.label)delete tags[item.frame]
+   tags.rev++;tags.complete=false;put('tags94:'+id,tags)
+   put('alerts94:'+id,[item,...get('alerts94:'+id,[]).filter(x=>x.frame!==item.frame)])
+   return {ok:true}
   });
   return save(a)
  }
@@ -118,20 +135,41 @@ export function laboratory({get,put,atomic,stock,work,live,notify,jpeg}){
     put(key,series)
    }
   }
-  if(!r.frames||r.frames>=900&&get('vision47')?.frame===r.id+'/899')return;
-  if(model?.id!==r.id)model={id:r.id,samples:[],normal:[],streak:0};
-  if(model.num===r.frames)return;
-  if(model.num!==r.frames-1||now-model.at>85000)model.streak=0;
-  const frame=r.id+'/'+(r.frames-1);
-  const v=features(jpeg.decode(fs.readFileSync(join(work,frame+'.jpg')),{maxResolutionInMP:3,maxMemoryUsageInMB:48}));
-  const status=analyse(model,v);model.num=r.frames;model.at=now;
-  put('vision47',{...status,frame,at:now,id:r.id});
-  if(status.streak===3&&now-get('last47',0)>600000){
-   put('last47',now);
-   put('alerts47',[{frame,at:now,reason:status.reason,name:r.name},...get('alerts47',[])].slice(0,40));
-   const recent=get('events',[]).some(e=>e.title==='Kontrollera kameran'&&now-e.time<90000);
-   if(!recent)notify('Kontrollera utskriften',status.reason+' i tre bilder. Granska kameran på plats.',frame)
-  }
+  if(!r.frames||get('vision47')?.frame===r.id+'/'+(r.frames-1))return;
+  if(r.cameraState56&&r.cameraState56!=='printing'){model=null;return}
+  if(model?.id!==r.id)model={id:r.id,zones:zones58(work,r.file)};
+  const num=r.frames-1,frame=r.id+'/'+num,layer=r.cameraLayer56??r.layer??0;
+  if(r.cameraAt56&&now-r.cameraAt56>85000)return;
+  const bytes=fs.readFileSync(join(work,frame+'.jpg'));
+  const raw=jpeg.decode(bytes,{maxResolutionInMP:3,maxMemoryUsageInMB:48});
+  const f=describe(raw);
+  const base=check58(model,raw,model.zones,f.head,num,r.cameraAt56??now,layer,inspect56(model,f,num,r.cameraAt56??now,layer));
+  const status=camera78(model,tiles78(f),num,r.cameraAt56??now,base,createHash('sha256').update(bytes).digest('hex'));
+  const event=atomic(()=>{
+   const current=get('active');
+   if(current?.id!==r.id||current.cameraState56&&current.cameraState56!=='printing'||current.frames!==r.frames||get('vision47')?.frame===frame)return;
+   const previous=get('vision47');
+   const old=previous?.id===r.id?previous:{};
+   const first=status.first&&!status.kind&&!status.hidden?frame:old.firstFrame;
+   const firstDone=layer>1&&first&&!old.firstDone;
+   const message={...status,frame,id:r.id,at:now,firstFrame:first,firstDone:!!(old.firstDone||firstDone)};
+   put('vision47',message);
+   const views=get('view94:'+r.id,[]);views[num]=!!status.hidden;put('view94:'+r.id,views);
+   if(status.confirmed){
+    const warnings=get('alerts47',[]);
+    const action=decision78(status,warnings,r.id,now);
+    if(action==='none')return;
+    const before=r.id+'/'+status.before;
+    const evidence={zone:status.zone,action,vector73:features73(f),frame,at:now,before,layer,kind:status.kind,reason:status.reason,name:r.name};
+    put('alerts47',[evidence,...warnings].slice(0,40));
+    put('alerts94:'+r.id,[evidence,...get('alerts94:'+r.id,[])]);
+    if(action==='log')return;
+    return [status.kind==='frozen'?'Kontrollera kameran':'Kontrollera utskriften',status.reason+(status.streak===2?'. ':'. Minst tre bilder. ')+(layer?'Lager '+layer+'. ':'')+'Granska före och efter i panelen.',frame];
+   }
+   if(firstDone&&get('firstPush56',false)&&!status.kind)
+    return ['Första lagret · bild klar','Granska fästet på byggplattan. '+r.name,first];
+  });
+  if(event)notify(...event);
  }
  return {approved,details,tick}
 }

@@ -4,6 +4,28 @@ Read the [license](LICENSE) before installing. Individuals, schools and nonprofi
 
 The printer display name can still show Creator 5 Pro. The app name is AlberiQ 3D Pro. The /creator5/ URL, PWA identity, MCP tool names and Compose project identifier stay unchanged for existing installations.
 
+## First time here?
+
+Start with the simulator on a laptop. Leave your printer off or continue using it normally. These steps do not need a printer address.
+
+1. Choose **Code → Download ZIP** on GitHub, extract the archive and open a terminal in the folder containing `package.json`.
+2. Install [Node.js 24](https://nodejs.org/en/download) if needed. Run the following in that folder.
+
+~~~sh
+node --version
+npm ci --ignore-scripts
+npm run demo
+~~~
+
+3. Open [the local dashboard](http://127.0.0.1:18716/creator5/). Check for **SIMULATOR** and version **12.4**. Try the reprint scenarios and **Simulate alert**. Stop the terminal process with Ctrl+C.
+4. For assistant access, follow the [MCP guide](MCP.md). For real hardware, continue below. Do not copy any simulator data to a live installation.
+
+If the command is missing, reopen the terminal after installation. If npm cannot find the package file, check your directory. If the port is occupied, stop your earlier demo before starting another copy.
+
+### Upgrading from a previous preview
+
+Wait for the printer to finish and cool. Save an isolated [backup](RECOVERY.md), note the installed revision and test the new version in a separate directory. Do not run two watchers against the same printer or share a live journal between versions. Verify access with control disabled. Check inventory, tool assignment and local slicing prerequisites before an attended baseline with full leveling. Roll back using the previous release together with its own backup.
+
 ## Compatibility
 
 Use Node.js 24 for the simulator and setup. The live target is a trusted, single-user Linux host with local access to one Creator 5 Pro in LAN mode. Other models and firmware combinations need separate verification. The live Compose profile uses Linux host networking. The demo needs no printer, account or private files. See the [quick start](README.md).
@@ -56,7 +78,7 @@ The example is synthetic. The meter delta is split by elapsed time across a quar
 
 ## Optional model preparation
 
-Provide your own locally licensed, validated OrcaSlicer settings as `c5-machine.json`, `c5-process.json` and `c5-filament.json`. The app expects an executable `orca-linux` in the project root that forwards arguments to OrcaSlicer 2.5.4. Install Python 3, then `python3 -m pip install --target c5lib numpy trimesh pillow defusedxml networkx`. This path requires PETG, tool zero, a 0.4 mm nozzle and textured PEI. Slicing and remote starting have not been verified on other installations. Only use trusted models. Inspect the result in a slicer before printing.
+Provide your own locally licensed, validated OrcaSlicer settings as `c5-machine.json`, `c5-process.json` and `c5-filament.json`. The app expects an executable `orca-linux` in the project root that forwards arguments to OrcaSlicer 2.5.4. Install Python 3, then `python3 -m pip install --target c5lib numpy trimesh pillow defusedxml networkx`. The single-tool baseline uses PETG, tool zero, a 0.4 mm nozzle and textured PEI. For plate preparation, see [multi-tool checks](FEATURES.md). Slicing and remote starting have not been verified on other installations. Only use trusted models. Inspect the result in a slicer before printing.
 
 ## Cooldown notification
 

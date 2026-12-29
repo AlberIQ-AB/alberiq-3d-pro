@@ -1,3 +1,4 @@
+import {debit61,enough,reserve} from './c5-usage61.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {fileURLToPath} from 'node:url';
 import {join,dirname} from 'node:path';
@@ -38,6 +39,12 @@ export function saveSpool(a){
  if(a.id&&i<0)throw Error('Okänd rulle.');
  if(i>=0&&list[i].type!==a.type)throw Error('Registrera en ny rulle för ett annat material.');
  const item=makeRoll({...list[i],...a},id);
+ const prices=get('prices54',{});
+ const rows=prices[id]??[];
+ if(!rows.length&&i>=0&&list[i].price!=null)rows.push({at:null,price:list[i].price,grams:list[i].grams});
+ if(item.price!=null&&(rows.at(-1)?.price!==item.price||rows.at(-1)?.grams!==item.grams))rows.push({at:Date.now(),price:item.price,grams:item.grams});
+ prices[id]=rows.slice(-100);
+ put('prices54',prices);
  if(i>=0){
   if(a.previous!==undefined&&a.previous!==list[i].remaining)throw Error('Vikten har ändrats. Öppna lagret igen.');
   list[i]=item;
@@ -68,7 +75,7 @@ export function finish(record,outcome){
  const history=get('history',[]);
  if(history.some(h=>h.id===record.id))return false;
  const s=stock(),r=s.find(x=>x.id===record.spool);
- if(outcome==='Klar'&&Array.isArray(record.tools)&&[2,3,4].includes(record.tools.length)){
+ if(outcome==='Klar'&&Array.isArray(record.tools)&&[1,2,3,4].includes(record.tools.length)){
    const parts=record.tools.map(t=>s.find(x=>x.id===t.spool));
    if(parts.every(Boolean)&&new Set(parts).size===record.tools.length){
      let cost=0,priced=true;
@@ -87,6 +94,11 @@ export function finish(record,outcome){
    record.cost=r.price===null?null:Math.round(100*r.price*record.grams/r.grams)/100;
    put('stock',s);
  }
+ if(outcome!=='Klar'){
+   let charged=false;
+   try{charged=debit61(root,record,s,meta)}catch{record.review61=true}
+   if(charged)put('stock',s)
+ }
  const end=Date.now();
  put('cooldown',['Klar','Avbruten'].includes(outcome)?{id:record.id,end}:null);
  put('history',[{...record,outcome,end},...history].slice(0,300));put('active',null);
@@ -103,7 +115,13 @@ export function changeMount(a){
   const r=items.find(x=>x.id===a.id);
   if(a.id!==null&&!r)throw Error('Rullen finns inte i lagret.');
   const now=Date.now();
-  if(a.action==='waste'){
+  if(a.action==='weigh'){
+   const {gross,tare}=a,net=Math.round((gross-tare)*100)/100;
+   if(!r||a.previous!==r.remaining||![gross,tare].every(Number.isFinite)||tare<=0||gross<tare||gross>50000||net>r.grams)throw Error('Kontrollera bruttovikt, tomspole och aktuellt saldo.');
+   m.log.unshift({at:now,id:r.id,name:r.name,weighed:true,gross,tare,previous:r.remaining,net});
+   r.remaining=net;
+   put('stock',items);
+  }else if(a.action==='waste'){
    const n=Math.round(a.grams*100)/100;
    if(!r||!Number.isFinite(a.grams)||n<=0||n>r.remaining||a.previous!==r.remaining)throw Error('Kontrollera vikten och uppdatera lagret.');
    r.remaining=Math.round((r.remaining-n)*100)/100;
@@ -130,21 +148,27 @@ export function placement(roll){
 }
 
 export function queue(){
- const folder=join(root,'jobs');
+ const folder=join(root,'jobs'),folders=get('folders100',{});
  const active=get('active'),history=get('history',[]),priority=get('priority',[]);
  return fs.readdirSync(folder).filter(n=>/^[a-f0-9]{16}\.json$/.test(n)).map(n=>{
  const id=n.slice(0,16),j=meta('Stand-'+id+'.gcode')||meta('Plate-'+id+'.3mf');
  if(!j)return null;
  const roll=spool(j.spool||'petg');
- const stage=active?.file===j.filename?'Pågår':history.find(h=>h.file===j.filename)?.outcome||(fs.existsSync(join(folder,id+'.start-requested'))?'Start begärd':fs.existsSync(join(folder,id+'.uploaded'))?'Överförd':'Förberedd');
+ j.reserve61=(j.tools||[j]).map(t=>reserve(t.grams));
+ let stage=active?.file===j.filename?'Pågår':history.find(h=>h.file===j.filename)?.outcome||(fs.existsSync(join(folder,id+'.start-requested'))?'Start begärd':fs.existsSync(join(folder,id+'.uploaded'))?'Överförd':'Förberedd');
+ const entry=folders[id];
+ j.rev100=entry?.rev||0;
+ j.folder100=['Förberedd','Överförd'].includes(stage)?entry?.to||'queue':['Pågår','Start begärd'].includes(stage)?'queue':'history';
+ if(j.folder100==='later')stage='Sparad';
+ if(j.folder100==='removed')stage='Borttagen';
  if(j.filename.endsWith('.3mf')){
-    if(!Array.isArray(j.tools)||![2,3,4].includes(j.tools.length))return null;
+    if(!Array.isArray(j.tools)||![1,2,3,4].includes(j.tools.length))return null;
     const slots=mounts().slots,rs=j.tools.map(t=>spool(t.spool));
-    const valid=new Set(rs).size===j.tools.length&&j.tools.every((t,i)=>t.slotId===i+1&&t.toolId===i&&Number.isFinite(t.grams)&&t.grams>0&&slots[i]===t.spool&&rs[i]?.type==='PETG'&&rs[i].color===t.color&&Number(rs[i].diameter?.replace(',','.'))===1.75);
-    return {...j,spool:null,placement:valid,enough:valid&&rs.every((r,i)=>r.remaining>=j.tools[i].grams),
+    const valid=new Set(rs).size===j.tools.length&&j.tools.every((t,i)=>Number.isInteger(t.toolId)&&t.toolId>=0&&t.toolId<4&&(!i||t.toolId>j.tools[i-1].toolId)&&t.slotId===t.toolId+1&&Number.isFinite(t.grams)&&t.grams>0&&slots[t.toolId]===t.spool&&rs[i]?.type==='PETG'&&rs[i].color===t.color&&Number(rs[i].diameter?.replace(',','.'))===1.75);
+    return {...j,spool:null,placement:valid,enough:valid&&rs.every((r,i)=>enough(r.remaining,j.tools[i].grams)),
      cost:rs.every(r=>r?.price!=null)?rs.reduce((sum,r,i)=>sum+r.price*j.tools[i].grams/r.grams,0):null,
      stage,created:fs.statSync(join(folder,n)).mtimeMs};
  }
- return {...j,spool:roll?.id??j.spool,placement:placement(roll),created:fs.statSync(join(folder,n)).mtimeMs,stage,cost:roll&&roll.price!==null?j.grams*roll.price/roll.grams:null,enough:!!roll&&roll.remaining>=j.grams};
+ return {...j,spool:roll?.id??j.spool,placement:placement(roll),created:fs.statSync(join(folder,n)).mtimeMs,stage,cost:roll&&roll.price!==null?j.grams*roll.price/roll.grams:null,enough:!!roll&&enough(roll.remaining,j.grams)};
  }).filter(Boolean).sort((a,b)=>priority.indexOf(b.job)-priority.indexOf(a.job)||b.created-a.created)
 }

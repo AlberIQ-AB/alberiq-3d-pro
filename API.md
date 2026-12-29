@@ -31,3 +31,14 @@ The authenticated panel accepts POST /profiles51 with unique stock IDs and a val
 ## Dashboard 5.2
 
 POST /tower52 accepts a mounted M1 spool id and boolean estimate. False creates a queued job only. POST /multi supports optional compact and probe (temp, flow or speed) for generated samples. POST /lab operation apply52 requires a journal revision, entry id, roll, mode and explicit confirmation. No new MCP write tools.
+
+The authenticated panel accepts POST /library53 for save and favorite operations. The overview includes private profiles. Use saved53 to select a matching profile for slicing. The server verifies spool assignments again before reuse.
+
+## Dashboard 12.4
+
+See [MCP setup](MCP.md) for the local client and ChatGPT transport distinction. Dashboard routes are internal and authenticated. A local stdio server is not an HTTP endpoint.
+
+- GET /overview includes calibration, service, quality, inventory and queue data. idle124 is null when insufficient fresh readings exist. The demo supplies synthetic rehearsal cases.
+- POST /queue100 takes job, from, to and rev. Use queue, later or removed as the destination. A stale revision fails.
+- POST /review77, /tech120 and /objects72 review prepared jobs. POST /print-result records a physical result. POST /products110 and /production109 manage versions and batches.
+- Launch checks return firmware and mapping124 when available. Full leveling is the default. Never cache or reuse a nonce. The bridge checks control policy independently. The public panel has no outlet or timer route.
