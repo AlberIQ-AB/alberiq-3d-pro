@@ -69,9 +69,14 @@ test('2.0.2 lamp commands write once, verify, handle ignored action and repeated
  const dir=fs.mkdtempSync(join(tmpdir(),'lamp124-'))
  t.after(()=>fs.rmSync(dir,{force:true,recursive:true}))
  if(spawnSync('pwsh',['-NoProfile','-Version']).error?.code==='ENOENT'){t.skip('PowerShell unavailable');return}
- fs.writeFileSync(join(dir,'private.json'),JSON.stringify({control:true}))
- fs.writeFileSync(join(dir,'credential.json'),JSON.stringify({user:'' + [10,0,0,1].join('.') + '|test',checkCode:'fixture'}))
+ const policy=join(dir,'private.json')
+ fs.writeFileSync(policy,JSON.stringify({control:false}))
  fs.writeFileSync(join(dir,'bridge.ps1'),read('Creator5Pro.ps1').replaceAll('Invoke-RestMethod','Invoke-Fake'))
+ const blocked=spawnSync('pwsh',['-NoProfile','-NonInteractive','-File','./bridge.ps1','LightOn'],{cwd:dir,encoding:'utf8'})
+ assert.notEqual(blocked.status,0)
+ assert.match(blocked.stderr,/Printer control disabled/)
+ fs.writeFileSync(policy,JSON.stringify({control:true}))
+ fs.writeFileSync(join(dir,'credential.json'),JSON.stringify({user:[10,0,0,1].join('.') + '|test',checkCode:'fixture'}))
  const out=execFileSync('pwsh',['-NoProfile','-NonInteractive','-Command',`
  $ErrorActionPreference='Stop'
  $global:s=@{pid='41';firmwareVersion='2.0.2';nozzleTemps=@(23,24,24,24);status='ready';errorCode='';lightStatus='open'}

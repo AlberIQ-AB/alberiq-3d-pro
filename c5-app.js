@@ -2785,7 +2785,7 @@ function plan49(source=null){
     finally{run.disabled=false}
    };
    if(x.grams){
-    const sig=JSON.stringify([saved,parts,order,pick53.value||readRecipe(),el('mode49').value,el('top4').value,files.map(f=>[f.name,f.lastModified])]);
+    const sig=JSON.stringify([project,parts,order,pick53.value||readRecipe(),el('mode49').value,el('top4').value,files.map(f=>[f.name,f.lastModified])]);
     const note=document.createElement('p');
     note.textContent=(fallback?'Återgång till profilens bredd. ':'')+'Rensningstorn · '+x.width+' mm'+(last52?.sig===sig&&last52.width!==x.width?' · '+fmt(x.tower-last52.tower)+' g jämfört med '+last52.width+' mm · '+last52.time:'');
     out.querySelector('img').after(note);
