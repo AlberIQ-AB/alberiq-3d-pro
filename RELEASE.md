@@ -17,3 +17,7 @@ Before upgrading, keep the previous revision, dependencies, configuration and a 
 ## 13.4 preview verification
 
 Run the offline suite including c5-134-test.mjs. Test two camera inputs and one, exhausted or delayed snapshots, different run identifiers, a completed but unrated run, an interrupted run and an approved repeat. Confirm that existing free text and required preflight controls survive. Verify a first change with remapped slots. Follow the [five mobile tasks](FEATURES.md#five-mobile-tasks) in both orientations and after wake. Synthetic Edge and WebKit checks cannot establish hands-on Safari usability, camera latency or detection performance.
+
+## 13.5 preview verification
+
+Run the full suite including c5-135-test.mjs. Check interleaved heights, supports and open paths, blocked directions, missing geometry and preservation of the prior replay output. Confirm that a saved assessment preserves previous observations. Compare physical removal and cooled dimensions separately before accepting this milestone.

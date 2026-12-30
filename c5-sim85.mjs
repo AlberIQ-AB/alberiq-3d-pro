@@ -1,5 +1,8 @@
+import {support135} from './c5-support135.mjs';
 // Read-only Orca/Flashforge replay. Only classify deposited material, not retractions or load commands.
-export function simulate85(g,full=true){
+export function simulate85(g,full=true,access=false){
+ const screen=access?support135():null;
+ let feature="";let height135=0;
  const fields=k=>(new RegExp('^; '+k+'[:= ]+([\\d., ]+)','m').exec(g)?.[1]||'').split(',').map(Number);
  const density=fields('filament_density'),diam=fields('filament_diameter');
  const declared=Number(/^; total filament used \[g\] = ([\d.]+)/m.exec(g)?.[1]);
@@ -11,6 +14,7 @@ export function simulate85(g,full=true){
   const s=match[0].trim();
   if(s===';LAYER_CHANGE'){
    if(++n>10000){warnings.add('Fler än 10 000 lager. Analysen avbröts.');break}
+   height135=0;screen?.start(n);
    row={z:null,g:0,loss:0,tools:0,changes:0};frames.push(row);continue
   }
   if(s.startsWith(';Z:')&&row){
@@ -19,8 +23,9 @@ export function simulate85(g,full=true){
    else row.z=prevZ=z;
    continue
   }
+  if(screen&&s.startsWith(';HEIGHT:'))height135=Number(s.slice(8));
   if(s.startsWith(';TYPE:')){
-   const t=s.slice(6).trim();
+   const t=s.slice(6).trim();feature=t;
    towerType=/^(prime|wipe) tower$/i.test(t);
    kind=/tower|flush|purge/i.test(t)?1:/support/i.test(t)?2:/brim|skirt|raft/i.test(t)?3:/wall|surface|infill|bridge|ironing|perimeter|gap fill/i.test(t)?0:4;
    if(row&&/bridge|overhang/i.test(t))marks.överhäng??=n;
@@ -48,9 +53,10 @@ export function simulate85(g,full=true){
    if(a[0]==='E'){de=rel?v:v-e;e=rel&&!set?e+v:v}
   }
   if(set||!row||!xy||de<=0||(ox===x&&oy===y&&cmd!=='G2'&&cmd!=='G3'))continue;
-  if(tool>3||!Number.isFinite(x+y)){warnings.add('Okänt verktyg eller läge. Ofullständig analys.');continue}
+  if(tool>3||!Number.isFinite(x+y)){screen?.fail("position");warnings.add('Okänt verktyg eller läge. Ofullständig analys.');continue}
   if(x<0||y<0||x>256||y>256){warnings.add('Extrudering med slutpunkt utanför 256 × 256 mm.');marks.gräns??=n}
   if(cmd==='G2'||cmd==='G3')marks.båge??=n;
+  screen?.move(cmd,kind,feature,ox,oy,x,y,row.z,height135);
   const d=diam[tool]||diam[0],rho=density[tool]||density[0];
   if(!d||!rho)estimated=true;
   const m=de*Math.PI*((d||1.75)/2)**2*(rho||1.27)/1000;
@@ -74,5 +80,5 @@ export function simulate85(g,full=true){
  const tower88={grams:round(tower),toolMoves,comparable,seconds:linear&&tower>0?round(towerSec):null,
   bucket:comparable?round(.05*changes):null,purgeSeconds:comparable?round(purgeSec):null,
   net:comparable?round(tower-.05*changes):null,threshold:comparable?Number((tower/changes).toFixed(5)):null};
- return {tower88,mass:mass.map(round),total:round(total),loss:round(loss),tools:tools.map(round),changes,marks,warnings:[...warnings],frames:full?frames.map(r=>[r.z,round(r.g),round(r.loss),r.tools,r.changes]):undefined}
+ return {...(screen?{access135:screen.result()}:{}),tower88,mass:mass.map(round),total:round(total),loss:round(loss),tools:tools.map(round),changes,marks,warnings:[...warnings],frames:full?frames.map(r=>[r.z,round(r.g),round(r.loss),r.tools,r.changes]):undefined}
 }

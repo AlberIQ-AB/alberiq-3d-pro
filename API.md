@@ -52,3 +52,11 @@ Search and filters run on loaded records. Choosing a search result opens a view 
 ## Dashboard 13.4
 
 The 13.2–13.4 workflow uses existing overview, layer, trace and review data. No new write route, launch argument or credential is needed. A structured result uses the current 240-character note field with three lines prefixed by `[O] `, `[H] ` and `[A] `. Other notes are free text. Exact path digests take precedence over names. A saved assessment whose digest conflicts with the earlier job is excluded. Ambiguous filenames are skipped. The camera comparison uses the run identifier and receipt time within one browser tab.
+
+## Support screening in 13.5
+
+Full job review and trial slices optionally include 'sim85.access135'. It contains 'best' and 'above' (nullable straight sections with mm, layer, z, x, y and type), 'blocked' and 'pinched' (nullable worst single-layer cell counts), scanned layers and issue codes. X/Y identifies a sample near the end of the section. Missing data or a null section cannot certify clearance. No additional write endpoint.
+
+The screen samples external bridges, walls, perimeters and bottom surfaces on a 0.25 mm grid. It considers the local extrusion height and the highest earlier model or support centre line in a 3 × 3 neighbourhood. The model allowance is 0.01 mm and the support search extends 0.35 mm below the path bottom. Each straight move is scored separately. The access check uses a nominal 2 mm strip along ±X and ±Y against model paths in the same layer. It ignores tool angle, access in Z, adjacent heights, material flex and the actual line width. Separate parts can obstruct a ray. Thin-footprint hints use the existing first-layer estimate, under 2 mm across and at least 3 mm long.
+
+Arcs, unknown deposits, missing heights, invalid positions and the work limit can cause partial results. The screen has a 12 million unit budget including 8,000 units per layer. It runs only in trial and review analysis. The compact simulator remains a separate rehearsal.

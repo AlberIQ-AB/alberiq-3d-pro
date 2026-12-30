@@ -518,3 +518,8 @@ body.v4[data-theme=dark]{--bg:#0c141b;--card:#14202b;--well:#1c2b38;--ink:#f0f5f
 .notes134 input{width:100%;max-width:100%}
 .notes134 label{display:block}
 @media(max-width:600px){.v4 .filter131{grid-template-columns:1fr}.v4 #extra :is(button,input,select),.v4 dialog button{min-height:44px}.v4 .filter131 :is(input,select){font-size:16px}}
+.support135{padding:12px;margin:12px 0;border:1px solid #87999d70;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.support135 p{margin:8px 0;line-height:1.45}
+.support135 small{display:block;margin-top:6px;line-height:1.45}
+.support135 :is(input,select){max-width:100%;min-width:0;box-sizing:border-box}
+.support135 input[type=button]{cursor:pointer;min-height:44px;white-space:normal}

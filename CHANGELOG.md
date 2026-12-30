@@ -1,3 +1,9 @@
+# 13.5.0 · Community preview
+
+- Inspect straight sections that lack nearby material or pass above support. Compare actual trial slices in their original order and jump to flagged layers in job review.
+- Inspect possible trapped supports, one-sided access and narrow footprints near a brim. Record removal method, slot width, fit and two pin diameters in the existing assessment.
+- Offline estimates leave physical acceptance open. Selection, printer commands, camera handling and approval remain unchanged.
+
 # 13.4.0 · Community preview
 
 - **13.2** adds a five-task mobile check with time and tap counts, a shortcut to the first mapped color change and dialog sizing for the visual viewport.
