@@ -297,7 +297,7 @@ export async function route(req,res,origin){
    if(path==='/review77'&&req.headers['content-type']==='application/json'){
     const a=JSON.parse((await body(req,512)).toString()),jobs=queue();
     const j=jobs.find(x=>x.job===a.job);
-    return respond(review82(care79.report(review(j,jobs,get,root,(g,...args)=>({...inspect77(g,...args),sim85:simulate85(g),audit93:report93(g,j,jobs,{get,mounts,stock,center})})),j),j))
+    return respond(review82(care79.report(review(j,jobs,get,root,(g,...args)=>({...inspect77(g,...args),sim85:simulate85(g,true,true),audit93:report93(g,j,jobs,{get,mounts,stock,center})})),j),j))
    }
    if(path==='/objects72'&&req.headers['content-type']==='application/json'){
     const {job}=JSON.parse((await body(req,512)).toString());
@@ -407,7 +407,7 @@ export async function route(req,res,origin){
         if(trial80){
          const rawCode=fs.readFileSync(join(tmp,'plate.gcode'));
          const info=assist80(rawCode.toString(),{input,out:{...out,bindings:settings.parts.map(p=>p.id)},sources,get,jobs:queue(),stock:stock(),service:care79,hash:source55(rawCode)});
-         info.sim85=simulate85(rawCode.toString(),false);
+         info.sim85=simulate85(rawCode.toString(),false,true);
          return respond({info,plan81:out.plan81,size:out.size,time:out.time,tower:out.tower,recipe:out.recipe,ids:out.ids});
         }
         out.key=key;

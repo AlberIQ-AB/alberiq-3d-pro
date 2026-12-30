@@ -13,3 +13,7 @@ Only a trusted process should write the secondary JPEG. Restrict its directory a
 ## 13.4 operator checks
 
 Mobile task results, timeline images and comparison cards are advisory. None authorizes a launch or pause. The secondary view is optional. Disable temporary image retention on shared screens. Keep the existing identity proxy and manual preflight in place.
+
+## 13.5 review
+
+Treat the support screen as a limited estimate. Missing paths and partial results require inspection. No result authorizes a start or changes operator approval.

@@ -51,3 +51,7 @@ The optional second camera is exclusive to the live dashboard. The MCP camera to
 ## 13.4 scope
 
 Mobile checks, recent comparison thumbnails and manual timeline marks stay in the dashboard. They add no MCP tools or control grants. A saved assessment still uses the existing private note field.
+
+## 13.5 scope
+
+Support comparison and measurement entry are full-panel features. No new MCP command, automatic action or permission is introduced.

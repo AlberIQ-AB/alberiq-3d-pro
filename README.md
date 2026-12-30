@@ -1,6 +1,6 @@
 # AlberiQ 3D Pro
 
-> **13.4.0 community preview · Source available.** Start with the simulator. The clean-install hardware and iOS checks in [the roadmap](ROADMAP.md) are still pending. Supervise every physical print.
+> **13.5.0 community preview · Source available.** Start with the simulator. The clean-install hardware and iOS checks in [the roadmap](ROADMAP.md) are still pending. Supervise every physical print.
 
 **Free for individuals, schools and nonprofit associations.** Use the app privately, for school activities or for a nonprofit association’s own nonprofit work. Commercial use and unrelated business operations are excluded. See the [community license](LICENSE).
 
@@ -10,9 +10,9 @@ Monitor a Flashforge Creator 5 Pro from a phone, track filament across four tool
 
 **New to MCP?** [Try a read-only assistant](MCP.md) with a simulated printer. No printer pairing or cloud endpoint is required for the local example.
 
-[Explore 13.4](FEATURES.md) · [Development roadmap](ROADMAP.md) · [Beginner installation](INSTALL.md)
+[Explore 13.5](FEATURES.md) · [Development roadmap](ROADMAP.md) · [Beginner installation](INSTALL.md)
 
-**Live panel in 13.4.** [Check a first color change, compare two views and review previous attempts](FEATURES.md#follow-a-repeat-print). Open My jobs to review a file, use Ctrl/Cmd + K to find a roll or a past result, and return to the print from the status bar. [A second local view](INSTALL.md#optional-second-camera) is available if you provide fresh snapshots. See the [milestones through 14.0](ROADMAP.md#plan-through-140) for what still needs testing.
+**Live panel in 13.5.** [Compare supports and record fit after cooling](FEATURES.md#compare-supports). [Check a first color change, compare two views and review previous attempts](FEATURES.md#follow-a-repeat-print). Open My jobs to review a file, use Ctrl/Cmd + K to find a roll or a past result, and return to the print from the status bar. [A second local view](INSTALL.md#optional-second-camera) is available if you provide fresh snapshots. See the [milestones through 14.0](ROADMAP.md#plan-through-140) for what still needs testing.
 
 ## Try a print without a printer
 

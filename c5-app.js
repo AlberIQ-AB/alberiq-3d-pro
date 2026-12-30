@@ -1072,7 +1072,7 @@ function card80(x,n){
  const a=x.info,p=x.recipe.process,c=a.contact;
  const heading=(x.values?esc(x.assignment)+' · ':'')+(x.plan81?title81(x.plan81.mode)+' · ':'')+{standard:'Standard · 0,20 mm',premium:'Premium · 0,10 mm',quick:'Snabb · 0,24 mm',plus:'Premium Plus · 0,10 mm'}[x.mode];
  const estimated=a.cost==null?'Materialpris saknas':money(a.cost)+' material';
- const body=describe120(x.recipe)+summary103(x)+(x.assignment?'<b>'+esc(x.assignment)+'</b>':'')+spill83(a.sim85)+detail97(a.foot97)+summary81(x)+'<p>'+esc(x.time)+' · '+fmt(a.rolls.reduce((s,r)=>s+r.grams,0))+' g · '+esc(estimated)+'</p><p>'+a.changes+' byten</p>'+
+ const body=describe120(x.recipe)+summary103(x)+(x.assignment?'<b>'+esc(x.assignment)+'</b>':'')+spill83(a.sim85)+show135(a)+detail97(a.foot97)+summary81(x)+'<p>'+esc(x.time)+' · '+fmt(a.rolls.reduce((s,r)=>s+r.grams,0))+' g · '+esc(estimated)+'</p><p>'+a.changes+' byten</p>'+
  a.rolls.map((r,i)=>{const f=x.recipe.rolls[i];return '<p>M'+(r.id+1)+' · '+esc(r.name)+' · '+fmt(r.grams)+' g<br><small>'+fmt(r.remaining)+' g kvar · '+f.first+' → '+f.temp+' °C · flöde '+fmt(f.flow)+'</small></p>'}).join('')+
  '<small>Bädd '+p.bed+' °C · yttervägg/topp '+p.outer+'/'+p.top+' mm/s · '+p.wallAccel+'/'+p.topAccel+' mm/s² · '+p.walls+' väggar · '+p.fill+' % · '+a.profileCount+' exakta provprofiler</small>'+
  '<p>'+esc(x.size.map(fmt).join(' × '))+' mm · '+(c?c.patches+' kontaktytor · cirka '+c.area+' mm²':'Kontakt ej bedömd')+'</p>'+
@@ -1515,7 +1515,7 @@ function bench54(initial=[],batch=null){
    reset()
    const [a,b]=results,grams=x=>x.info.rolls.reduce((s,r)=>s+r.grams,0)
    msg.textContent=(tower?'Torn '+fmt(a.tower)+' → '+fmt(b.tower)+' g. ':'')+'B jämfört med A · '+fmt((seconds48(b.time)-seconds48(a.time))/60)+' min · '+fmt(grams(b)-grams(a))+' g · '+(b.info.changes-a.info.changes)+' byten. Kontrollera riskerna för båda.'
-   out.innerHTML=(support&&!b.plan81?.generated?'<p>Skivaren skapade inget stöd på B.</p>':'')+results.map(card80).join('')
+   out.innerHTML=(support&&!b.plan81?.generated?'<p>Skivaren skapade inget stöd på B.</p>':'')+(support?compare135(results):'')+results.map(card80).join('')
    for(const btn of out.querySelectorAll('[data-pick80]'))btn.onclick=()=>{
     if(!ok())return reset()
     const result=results[+btn.dataset.pick80]
@@ -1693,7 +1693,7 @@ function bench54(initial=[],batch=null){
   if(multi&&top)msg.textContent=results.length+' av '+keys.length+' provade färgval godkända för jämförelse. '+(available.length**flex.length>16?'Urval av kombinationer. ':'')+'Risk och service först, sedan färre byten, mindre spill och kortare tid. Kontrollera färgerna före skivning.';
   if(geometry&&top)msg.textContent=results.length+' skivade alternativ. '+reason100(top,results[1])+' Kontrollera fot, stöd och passning.';
   const table100=geometry&&top?'<div style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>Läge</th><th>Tid</th><th>Gram</th><th>Stödfot mm²</th></tr></thead><tbody>'+results.map(x=>'<tr><td>'+esc(title81(x.plan81.mode))+(x.plan81.study100?' · låst':'')+'</td><td>'+esc(x.time)+'</td><td>'+fmt(x.info.rolls.reduce((n,r)=>n+r.grams,0))+'</td><td>'+(x.info.foot97?fmt(x.info.foot97.support):'–')+'</td></tr>').join('')+'</tbody></table></div>':'';
-  out.innerHTML=geometry?table100+results.map(card80).join('')+failed.map(s=>'<p>'+esc(s)+'</p>').join(''):(top?'<small>Endast markerade delar får ändra färg. Orientering och ytval behålls. Utan stöd. Kontrollera själv överhäng och passform.</small>':'')+(top&&!multi&&results.length>1?why80(top,results[1],goal):'')+results.map(card80).join('')+failed.map(s=>'<p>'+esc(s)+'</p>').join('');
+  out.innerHTML=geometry?table100+compare135(results)+results.map(card80).join('')+failed.map(s=>'<p>'+esc(s)+'</p>').join(''):(top?'<small>Endast markerade delar får ändra färg. Orientering och ytval behålls. Utan stöd. Kontrollera själv överhäng och passform.</small>':'')+(top&&!multi&&results.length>1?why80(top,results[1],goal):'')+results.map(card80).join('')+failed.map(s=>'<p>'+esc(s)+'</p>').join('');
   msg.scrollIntoView({block:'center'});
   out.querySelectorAll('[data-pick80]').forEach(b=>b.onclick=()=>{
    const r=results[Number(b.dataset.pick80)];
@@ -1888,7 +1888,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.4</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.5</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -2284,9 +2284,9 @@ function review44(id){
  try{
  const r=await report85();
  const previous=(data.quality87||[]).filter(q=>q.hash&&q.hash===(j.pathHash||j.sha256));
- b.innerHTML=detail97(r.foot97)+audit93(r.audit93)+(previous.length?'<b>Identiska banor</b>'+summary87(previous):'')+spill83(r.sim85)+'<p>8.5 · '+r.sim85.frames.length+' lager · '+r.sim85.changes+' byten mellan extruderande verktyg</p><button data-play85>Spela upp hela jobbet</button>'+r.checks.map(s=>'<p class="warn43">'+esc(s)+'</p>').join('')+r.notes.map(s=>'<p>'+esc(s)+'</p>').join('')+'<small>Uppskattning från skivarens markeringar och modellnamn. Kontrollera själv spel, stöd och vidhäftning.</small>';
+ b.innerHTML=show135(r)+detail97(r.foot97)+audit93(r.audit93)+(previous.length?'<b>Identiska banor</b>'+summary87(previous):'')+spill83(r.sim85)+'<p>8.5 · '+r.sim85.frames.length+' lager · '+r.sim85.changes+' byten mellan extruderande verktyg</p><button data-play85>Spela upp hela jobbet</button>'+r.checks.map(s=>'<p class="warn43">'+esc(s)+'</p>').join('')+r.notes.map(s=>'<p>'+esc(s)+'</p>').join('')+'<small>Uppskattning från skivarens markeringar och modellnamn. Kontrollera själv spel, stöd och vidhäftning.</small>';
  b.querySelector('[data-play85]').onclick=()=>{box.querySelector('[data-mode="path"]').click();box.querySelector('#first85').click();area.scrollIntoView({block:'center'})};
- for(const n of new Set([1,...Object.values(r.marks),...Object.values(r.sim85.marks)])){
+ for(const n of new Set([1,...layers135(r),...Object.values(r.marks),...Object.values(r.sim85.marks)])){
  const btn=document.createElement('button');btn.textContent='Visa lager '+n+Object.keys(sim85.marks).filter(k=>sim85.marks[k]===n).map(k=>' · '+k).join('');
  btn.onclick=()=>{slider.value=n;box.querySelector('[data-mode="path"]').click();slider.oninput();area.scrollIntoView({block:'center'})};b.append(btn)
  }
@@ -3663,8 +3663,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.4';
-document.title='Creator 5 Pro · AlberiQ 13.4';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.5';
+document.title='Creator 5 Pro · AlberiQ 13.5';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');
@@ -4084,6 +4084,74 @@ function lessons134(job){
    (delta.length?'<ul>'+delta.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':'<p>'+l('Inga synliga skillnader i tillgängliga fält.','No differences visible in available fields.')+'</p>')+'</details>';
  }).join('')+'<small>'+l('Saknade värden jämförs inte. Kontrollera fil, rullar och platta separat.','Missing values are skipped. Verify the file, spools and plate separately.')+'</small></div>';
 }
+// Support geometry is advisory. Never change selection, settings or launch checks.
+function layers135(r){
+ const a=r.sim85?.access135;
+ return [a?.best,a?.above,a?.blocked,a?.pinched].filter(Boolean).map(p=>p.layer);
+}
+function thin135(r){
+ return (r.foot97?.patches||[]).filter(p=>Math.min(p.width,p.depth)<2&&Math.max(p.width,p.depth)>=3);
+}
+function show135(r){
+ const l=label134,a=r.sim85?.access135;
+ if(!a)return '<small>'+l('Stödanalys 13.5 saknas för den här skivningen.','Support analysis 13.5 is unavailable for this slice.')+'</small>';
+ const pos=p=>' · X '+fmt(p.x)+' Y '+fmt(p.y);
+ const row=(p,title)=>p?'<p>'+title+' <b>'+fmt(p.mm)+' mm</b> · '+l('lager ','layer ')+p.layer+' · Z '+fmt(p.z)+pos(p)+' · '+esc(p.type)+'</p>':'';
+ const thin=thin135(r),partial=a.issues.length||r.foot97?.partial||!r.foot97||r.sim85.warnings?.length;
+ return '<section class="support135"><b>'+l('Stöd och borttagning','Support and removal')+'</b>'+
+ (partial?'<p class="warn43">'+l('Ofullständig analys. Granska lagren manuellt.','Partial analysis. Inspect the layers manually.')+' '+esc(a.issues.join(', '))+'</p>':'')+
+ row(a.best,l('Utan nära underlag','No nearby base'))+row(a.above,l('Över stöd','Over support'))+
+ (a.blocked?'<p class="warn43">'+l('Möjligen instängt stöd. Granska lager ','Possibly trapped support. Inspect layer ')+a.blocked.layer+pos(a.blocked)+'</p>':'')+
+ (a.pinched?'<p>'+l('En enda rak väg från sidan vid delar av stödet på lager ','Only one straight approach to part of the support on layer ')+a.pinched.layer+'</p>':'')+
+ (thin.length?'<p>'+l('Smala fotytor under 2 mm','Narrow footprints under 2 mm')+' · '+thin.length+' · '+l('intill fästkant','near brim')+' '+thin.filter(p=>p.brim).length+'. '+l('Kontrollera grepp och rundhet efter borttagning.','Check grip and roundness after removal.')+'</p>':'')+
+ '<small>'+l('Längsta del av en rak bana. Rutnät 0,25 mm. Åtkomst med 2 mm bredd i fyra riktningar på samma lager. Kontrollera även ovanifrån. Detta avgör inte hållfasthet eller om stöd går att lossa.','Longest section of one straight move. 0.25 mm grid. Access assumes a 2 mm width in four directions on the same layer. Check from above too. This cannot establish strength or removability.')+'</small></section>';
+}
+function compare135(results){
+ const l=label134;
+ if(results.length<2)return '';
+ return '<div class="support135"><b>'+l('Jämför stöden','Compare supports')+'</b><small>'+l('Samma ordning som alternativen. Streck betyder att mått saknas.','Same order as the options. A dash means no measurement.')+'</small>'+
+ results.map((x,i)=>{
+  const s=x.info.sim85,a=s?.access135;
+  const title=x.assignment||title81(x.plan81.mode);
+  const gap=a?.best,layer=a?.blocked?.layer||a?.pinched?.layer;
+  return '<p><b>'+(i+1)+' · '+esc(title)+'</b><br>'+(a?l('Utan nära underlag ','No nearby base ')+(gap?fmt(gap.mm)+' mm':'–')+' · '+fmt(s.mass[2])+' g '+l('stöd','support')+' · '+(layer?(a.blocked?l('möjligen instängt','possibly trapped'):l('en riktning','one direction'))+' L'+layer:l('åtkomst ej bekräftad','access unconfirmed'))+(a.issues.length||s.warnings?.length?l(' · ofullständig',' · partial'):''):l('Analys saknas','No analysis'))+'</p>';
+ }).join('')+'</div>';
+}
+function measure135(box,obs,sync){
+ const l=label134,d=document.createElement('details');
+ d.className='support135';
+ d.innerHTML='<summary>'+l('Efter avsvalning · stöd och passform','After cooling · removal and fit')+'</summary>'+
+ [ [l('Borttagning','Removal'),l('För hand','By hand'),l('Med verktyg','With tools'),l('Skadad','Damaged'),l('Fast','Stuck')],
+   [l('Passform','Fit'),l('Trång','Tight'),l('Passar','Fits'),l('Glapp','Loose')]].map(([t,...opts])=>'<label>'+t+'<select><option value="">–</option>'+opts.map(x=>'<option>'+x+'</option>').join('')+'</select></label>').join('')+
+ [l('Spalt','Slot'),l('Stift Ø A','Pin Ø A'),l('Stift Ø B · 90°','Pin Ø B · 90°')].map(t=>'<label>'+t+' (mm)<input type="text" inputmode="decimal" maxlength="6"></label>').join('')+
+ '<input type="button" value="'+l('Lägg till i observation','Add to observation')+'"><small role="status"></small>';
+ box.append(d);
+ const [effort,fit]=d.querySelectorAll('select'),[slot,a,b,add]=d.querySelectorAll('input'),status=d.querySelector('small');
+ function changed(){
+  const pending=[slot,a,b,effort,fit].some(f=>f.value);
+  status.textContent=pending?l('Lägg till innan du sparar.','Add before saving.'):'';
+  slot.setCustomValidity(pending?status.textContent:'');
+ }
+ d.oninput=e=>{e.stopPropagation();changed()};
+ add.onclick=()=>{
+  const vals=[slot,a,b].map(f=>f.value.trim().replace(',','.'));
+  const [gap,x,y]=vals;
+  if(vals.some(v=>v&&(!/^\d{1,3}(\.\d{1,2})?$/.test(v)||+v>256))||!!x!==!!y||(x&&(!+x||!+y))){
+   status.textContent=l('Ange 0–256 mm med högst två decimaler och båda diametrarna över noll.','Use 0–256 mm with up to two decimals and both diameters above zero.');return;
+  }
+  const text=[effort.value,fit.value,gap&&l('spalt ','slot ')+gap+' mm',x&&'Ø '+x+'/'+y+' mm (Δ '+Math.abs(+x- +y).toFixed(2)+' mm)'].filter(Boolean).join(' · ');
+  if(!text)return;
+  const next=[obs.value.trim(),text].filter(Boolean).join(' / ');
+  if(next.length+[...box.children].filter(e=>e.tagName==='LABEL').slice(1).reduce((n,e)=>n+e.querySelector('input').value.trim().length,0)>226){
+   status.textContent=l('Korta anteckningen först.','Shorten the note first.');return;
+  }
+  obs.value=next;
+  for(const f of [a,b,effort,fit])f.value='';
+  slot.value='';slot.setCustomValidity('');sync();
+  status.textContent=l('Tillagt. Spara omdömet för att behålla det.','Added. Save the assessment to keep it.');
+ };
+}
+
 function notes134(form){
  const note=form.elements.note;
  const prior=parse134(note.value),l=label134;
@@ -4103,7 +4171,7 @@ function notes134(form){
   fields[0].setCustomValidity(n<0?l('Korta anteckningen','Shorten the note'):'');
   box.querySelector('small').textContent=n+' '+l('tecken kvar','characters left');
  }
- box.oninput=sync;sync();
+ box.oninput=sync;sync();measure135(box,fields[0],sync);
 }
 const cache133=[],samples133=[],marks133=[];
 let last133;

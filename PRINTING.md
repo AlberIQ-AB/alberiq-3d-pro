@@ -53,3 +53,11 @@ Check the live scene after clearing the bed. If two views disagree or a previous
 ## Before repeating a job
 
 Review the previous physical assessment, any recorded interruption and the available setting differences. Verify model identity for name matches. Check the planned first transition against actual installed tools. Inspect the bed and feed paths in person, especially after a jam or failed print. A time-aligned thumbnail is advisory. Default leveling and launch requirements still apply.
+
+## Support removal trial
+
+Compare two slices before spending material. A short coupon only tests that coupon. Review a full-length part separately. Use the same part, orientation, material and quality for a support comparison. For an orientation comparison keep support settings fixed and record any other changes.
+
+1. Inspect the longest marked spans, narrow bases and paths to the support. Check the first layer and tool clearance independently. Preserve physical preflight.
+2. After cooling note removal by hand, tools needed, damage or stuck material. Check the slot width and fit against its intended mate. Measure the pin across two perpendicular directions at the same height and note damage at the brim.
+3. Save observations separately from explanations and changes. Two diameters do not certify roundness. A good fit does not qualify a load-bearing part.

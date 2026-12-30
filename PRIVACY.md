@@ -30,3 +30,7 @@ The optional local publisher can leave a final JPEG in the runtime directory. Ex
 ## Temporary comparison and mobile checks
 
 The comparison buffer is off by default. When enabled on an active run, the visible feeds can provide small thumbnails roughly every two seconds. Thumbnails, status samples and manual marks expire after about 90 seconds. Hiding or leaving the page or switching off the buffer clears them. Images already archived by the primary service retain their existing policy. A mobile check keeps elapsed time and click counts in tab memory until reset or reload. Saved physical assessments remain in private history. Keep personal information out of notes.
+
+## 13.5 measurements
+
+The support screen processes existing sliced paths locally. Optional removal and fit details become text in the existing private assessment only when added and saved. They follow its existing backup and retention rules.

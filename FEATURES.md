@@ -1,4 +1,4 @@
-# What's in the 13.4 community preview
+# What's in the 13.5 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -57,3 +57,11 @@ See the [roadmap](ROADMAP.md) for experiments, limitations and the evidence requ
 ## Five mobile tasks
 
 Open Events → Mobile check or use search. Choose one task at a time, then return to the check. Open a saved job, show its first change, inspect a mounted roll, open a warning in the timeline and find an earlier assessment. Use sample records that support all five tasks. No print is required. A task records elapsed time and clicks in this tab. Count wrong taps and detours manually. Reset clears results. Repeat without guidance on phone and tablet, in both orientations, with the on-screen keyboard and after lock and wake.
+
+## Compare supports
+
+In the full panel, run a support A/B trial or compare sliced orientations for the same part. Keep material, scale and profile fixed when comparing a single change. Read each option's longest straight move section without nearby material, estimated support mass and access warning. A shorter unsupported section may require more cleanup. The ordering and selected option stay unchanged.
+
+In job review expand the path analysis. Use its layer buttons to inspect the displayed X/Y location and Z height. Check both ends of a bridge and the path above the support. A warning about limited side access calls for a look from above and below. A nearby brim can mark a small pin.
+
+After cooling, open the structured assessment and expand removal and fit. Enter only what you measured. Use **Add to observation**, check the text, then save the assessment. Both perpendicular diameters are required for a pin comparison. Their absolute difference is a screening measurement. Existing free-text assessments remain available as free text. See [the trial protocol](PRINTING.md#support-removal-trial).
