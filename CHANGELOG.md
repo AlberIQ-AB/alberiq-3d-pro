@@ -1,3 +1,10 @@
+# 13.1.0 · Community preview
+
+- **13.0** reorganizes Overview around status and the current job. Optional local JPEG input adds a second camera and a combined view. Energy remains read-only.
+- **13.1** opens Prints on My jobs, splits preparation and tools, links earlier files and adds search, roll filters and review filters. English and Swedish labels cover the new workflow. Some advanced dialogs still use Swedish.
+- Added offline checks for snapshot validation, reconnection, opt-in and navigation. The compact simulator remains separate. No changes to firmware, default leveling, start safeguards or the MCP control policy.
+- [Roadmap through 14.0](ROADMAP.md) lists planned experiments and the evidence required before release.
+
 # 12.4.0 · Community preview
 
 - **5.3–6.x** added reusable profiles, plate tools, calibration coupons, contact analysis, surface choices and interrupted-job estimates.

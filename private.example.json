@@ -6,6 +6,7 @@
   "price": null,
   "pushContact": null,
   "control": false,
+  "secondaryCamera": false,
   "name": "Creator 5 Pro",
   "language": "en",
   "currency": "SEK",

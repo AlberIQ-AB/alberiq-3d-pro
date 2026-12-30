@@ -1,4 +1,4 @@
-# 12.4 · Before a hardware trial
+# 13.1 · Before a hardware trial
 
 Read the [operator workflow](FEATURES.md) for stock firmware 2.0.2, tool mapping, previous failures and the full-leveling baseline. Earlier examples below describe individual workflows. Verify actual slot IDs, including noncontiguous slots. Use trusted local presets and supervise the first layer and tool change.
 
@@ -43,3 +43,9 @@ Save process values per preset and temperature, extrusion multiplier, maximum vo
 ## Evidence and limits
 
 [Notebookcheck](https://www.notebookcheck.net/Four-print-heads-less-waste-Creator-5-Pro-tested.1364964.0.html) found tradeoffs at fine transitions when reducing speed and layer height in PLA. [Anton Månsson](https://www.antonmansson.com/3d-printing-blog/flashforge-creator-5-breakdown) measured tower consumption in a long multicolor test. [Owner discussions on priming](https://www.reddit.com/r/FlashForge/comments/1vdv0qp/c5_pro_startup_wtf/) and [profile checks](https://www.reddit.com/r/FlashForge/comments/1xxpyp7/any_advice_with_creator_5_pro_print_quality_issues/) suggest diagnostic checks. These reports do not validate this PETG preset. Compare one variable at a time and repeat the winning sample before a long print.
+
+## Check a mixed plate
+
+Inspect each first-layer footprint, especially small pins. Compare removable tabs with a continuous brim and measure roundness after removal. Review long unsupported runs at the actual layer and verify that support can be extracted from slots. A successful short clamp sample does not establish full-length strength. Compare separate plates if a loose part could spoil the batch.
+
+Check the live scene after clearing the bed. If two views disagree or a previous job is still visible, inspect the plate in person. Record the outcome, possible cause and next change separately. Do not score a print from the completion flag alone.

@@ -5,3 +5,7 @@ Keep the service on a trusted machine and LAN. Printer and meter traffic on the 
 Report vulnerabilities privately to the maintainer using GitHub private vulnerability reporting if available. If unavailable, request a private contact without publishing sensitive details. Do not post tokens or reproductions against real systems.
 
 Keep credentials, jobs, journal databases, images, push subscriptions, private tariff feeds, device identifiers, system units and deployment notes outside Git. Inspect staged changes and author metadata before pushing. If a secret is disclosed, revoke it immediately.
+
+## Optional snapshot access
+
+Only a trusted process should write the secondary JPEG. Restrict its directory and the proxy to the owner. Never expose the runtime directory as static content. The panel checks size, age and framing but does not validate the scene or sanitize metadata. Disable the input if you cannot trust the publisher. Keep camera credentials outside the dashboard.

@@ -17,7 +17,7 @@ npm ci --ignore-scripts
 npm run demo
 ~~~
 
-3. Open [the local dashboard](http://127.0.0.1:18716/creator5/). Check for **SIMULATOR** and version **12.4**. Try the reprint scenarios and **Simulate alert**. Stop the terminal process with Ctrl+C.
+3. Open [the local dashboard](http://127.0.0.1:18716/creator5/). Check for **SIMULATOR** and version **13.1**. Try the reprint scenarios and **Simulate alert**. Stop the terminal process with Ctrl+C.
 4. For assistant access, follow the [MCP guide](MCP.md). For real hardware, continue below. Do not copy any simulator data to a live installation.
 
 If the command is missing, reopen the terminal after installation. If npm cannot find the package file, check your directory. If the port is occupied, stop your earlier demo before starting another copy.
@@ -124,3 +124,14 @@ In Alerts, review local experimental anomaly warnings. A nearest-neighbour detec
 Open Prints. The electricity planner compares the current time and upcoming quarter boundaries for a job or custom duration. Supply your own private run/tibber.json with at in epoch milliseconds and rows of from, until (epoch milliseconds, 15 minutes apart) and price in accounting currency per kWh. Refresh at least every 15 minutes. Complete power curves provide relative load weights, otherwise the planner uses a measured average. It never schedules a start.
 
 Multicolor preview accepts two to four tool slots. Use separate aligned STL or 3MF files per color, independent parts arranged side by side or virtual samples. Each input is treated as one color. Only PETG combinations receive slicer estimates. The last slot can be used for supports. Tower mass approximates extrusion on the prime tower. Other purge material is not measured separately. Mixed materials are geometry only. Exported 3MF contains colored geometry without machine code. Recheck all assignments, supports and compatibility in a slicer. See [5.1 PETG workflow](PRINTING.md) for local slicing and attended start.
+
+## Optional second camera
+
+Skip this section for a single camera. The simulator remains synthetic. Configure the live Linux panel during an idle maintenance window.
+
+1. Use a trusted local publisher to capture a **new** JPEG about once a second. Write a temporary file in the same directory and atomically rename it to `run/secondary.jpg` under the application directory. In a container use the existing runtime mount at `/app/run`. Grant the panel read access. Keep the directory private. Never update the timestamp on an old frame.
+2. Set `"secondaryCamera": true` in private.json. Keep credentials and camera URLs outside the panel. Restart the panel only when no job depends on it.
+3. In Overview check both views, switch away and back, then interrupt the publisher. Confirm the second feed stops and the primary remains accessible. Resume capture and reopen the view. Repeat after locking the phone.
+4. To disable, set the flag to false, restart when idle, stop the publisher and remove its last snapshot.
+
+The panel samples approximately every 750 ms. It accepts regular files up to 3,000,000 bytes with JPEG start and end markers and a modification time no more than five seconds old or one second in the future. File age cannot establish capture time. The publisher must discard delayed or replayed images. No camera driver or automatic intervention is included.
