@@ -2,7 +2,7 @@
 
 The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-**Current public baseline · 12.4.0 community preview**
+**Current public baseline · 13.1.0 community preview**
 [Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
 ## Available for evaluation
@@ -14,7 +14,23 @@ The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an 
 
 The public build excludes private catalogs, site-specific integrations, outlet controls and slicer profiles. Offline tests cover selected decisions. They cannot establish adhesion, mechanical strength, actual energy savings or firmware behavior on another machine.
 
-## Next milestone · qualify the public build
+## Plan through 14.0
+
+**13.0 and 13.1 are available for evaluation.** The live panel includes an optional second view, a status shortcut, queue-first navigation, search and separate assessment filters. See the [feature guide](FEATURES.md). The following milestones describe intended work. A milestone needs the evidence in its row before it can count as complete. No date or automatic printer action is implied.
+
+| Version | Operator benefit | Evidence to collect |
+| --- | --- | --- |
+| 13.2 | Use Safari on iPhone and iPad without guidance | Time five tasks on each device. Find a saved job, the first color change, the correct roll, a warning and a previous review. Record wrong taps and detours. Check both orientations, keyboard, tab changes and wake from lock. |
+| 13.3 | Reconstruct an event from two views | Align time, layer, tool and available frames. Label missing and delayed frames. Replay good and failed jobs before considering alerts. No automatic pause. |
+| 13.4 | Review the previous attempt before start | Show related reviews and setting changes for a successful repeat and an interrupted job. Separate observation, hypothesis and action. Preserve all physical checks and approval. |
+| 13.5 | Detect support and removal problems automatically | Compare orientations, unsupported paths, tool access and trapped supports. Measure removal effort and fit on a slot and a small pin after cooling. |
+| 13.6 | Decide which parts can share a plate | Compare separate and combined slices for footprint, collision clearance, tool changes, time, mass, waste and failure exposure. Explain exclusions and verify estimates against completed jobs. |
+| 13.7 | Spot tangles and detachment using both cameras | Measure time to first useful alert, false alarms per hour and missed incidents against each camera alone. Include blocked and stale views. Keep intervention manual in the pilot. |
+| 13.8 | Suggest a finish for each model and material | Compare plain, ironed and plate-facing details. Score touch, visibility, legibility, edge quality, time and mass. Require a reviewed physical sample before recommending a profile. |
+| 13.9 | Assess adaptive leveling, NoTower and OpenCreator | Research offline. Check coverage, restart quality, contamination and recovery on isolated fixtures. Retain stock firmware, full leveling and existing tower defaults. |
+| 14.0 | Compare complete plans using actual outcomes | Combine layout, support, finish, monitoring and cost. Compare predicted and actual time, energy, material, waste and accepted parts against a baseline on separate jobs. Explain uncertainty and require operator approval before control. |
+
+## Qualification gates for the public build
 
 | Priority | Work | Evidence required to close |
 | --- | --- | --- |
@@ -26,7 +42,7 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 
 **First experiment** · use one known file, an unchanged plate and the same dry spool. Record first-layer quality even when the printer reports completion. Skip the optional repeat if any condition is unclear. Never cancel probing to simulate an eligible repeat.
 
-## Then · quality and less waste
+## Quality and waste experiments
 
 - **Surface finish.** Pair plain and ironed regions on the same coupon. Record visibility under diffuse and grazing light separately from touch, legibility, edge sharpness and time. Test small lettering face up and plate down.
 - **Support and fit.** Compare orientation, bridge length, support interface and removal effort. Gauge holes, clearances and clip fatigue after cooling. Check each contact island separately on mixed plates.

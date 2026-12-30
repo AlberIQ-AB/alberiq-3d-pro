@@ -21,6 +21,8 @@ Leave pushContact blank for dashboard-only events. To remove an existing subscri
 
 Use a fresh source checkout. Stage only reviewed files and run node c5-history-check.mjs from a full clone. Check author metadata and all file paths. Inspect the final source archive independently. Pattern checks cannot classify all personal information. Report accidental disclosures privately as described in [SECURITY.md](SECURITY.md).
 
-## Data added through 12.4
+## Data added through 13.1
 
 Treat local model indexes, product revisions, supplies, inspection notes, calibration images, replay frames, idle readings and interrupted-job estimates as private. Removing a queue item preserves the underlying records. Check backups as well as the active journal when managing retention. Do not submit a real journal, customer file or camera frame in an issue. MCP clients can forward tool results to a provider. Review the [connection guide](MCP.md) before granting access.
+
+The optional local publisher can leave a final JPEG in the runtime directory. Exclude it from backups and support bundles. Limit the field of view and remove identifying metadata at capture. The dashboard streams this second image to authorized viewers without adding it to the journal, detection pipeline or MCP output. Review any recording and retention on the source system separately.

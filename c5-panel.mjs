@@ -6,6 +6,7 @@ import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {secondaryCamera} from './c5-secondary.mjs';
 import {camera} from './c5-camera.mjs';
 const dir=dirname(fileURLToPath(import.meta.url));
 const file=name=>join(dir,name);
@@ -37,14 +38,21 @@ async function readStatus(){
   })();
   try{return await pending}finally{pending=null}
 }
+function videoStream(open){
 const listeners=new Set();
 let stop;
-function stream(res){
+return function stream(res){
   if(listeners.size>=5){res.writeHead(429).end();return}
   res.writeHead(200,{'Content-Type':'application/octet-stream'});res.flushHeaders();
   listeners.add(res);
-  res.on('close',()=>{listeners.delete(res);if(!listeners.size)stop?.()});
-  if(!stop)stop=camera(jpg=>{
+  res.on('close',()=>{
+    if(listeners.delete(res)&&!listeners.size){
+      const cancel=stop;
+      stop=null;
+      cancel?.();
+    }
+  });
+  if(!stop)stop=open(jpg=>{
     const len=Buffer.alloc(4);len.writeUInt32BE(jpg.length);
     for(const client of listeners){
       if(client.writableNeedDrain)continue;
@@ -52,6 +60,9 @@ function stream(res){
     }
   },()=>{stop=null;for(const client of listeners)client.end();listeners.clear()});
 }
+}
+const stream=videoStream(camera);
+const second=settings.secondaryCamera===true ? videoStream(secondaryCamera) : null;
 const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -62,9 +73,10 @@ const server=http.createServer(async(req,res)=>{
   if(req.url.startsWith('/creator5/'))req.url=req.url.slice(9);
   if(serve(req,res))return;
   if(settings.control!==true&&['/control','/launch'].includes(req.url))return res.writeHead(403).end();
-  if(secure&&!['/','/status','/camera'].includes(req.url))return hub.route(req,res,origin);
+  if(secure&&!['/','/status','/camera','/camera-secondary'].includes(req.url))return hub.route(req,res,origin);
   if(req.method!=='GET')return res.writeHead(403).end();
   if(req.headers['x-panel']!=='tailscale')return res.writeHead(403).end();
+  if(req.url==='/camera-secondary')return second?second(res):res.writeHead(404).end();
   if(req.url==='/camera')return stream(res);
   if(req.url==='/status'){
     try{const data=await readStatus();res.writeHead(200,{'Content-Type':'application/json'}).end(data)}

@@ -22,6 +22,8 @@ try{
   try{assert.equal(await request(''),200);break}catch(e){if(i===49||child.exitCode!==null||e.code!=='ECONNREFUSED')throw e;await delay(100)}
  }
  assert.equal(await request('overview'),200);
+ assert.equal(await request('camera-secondary'),404);
+ assert.equal(await request('camera-secondary',{'tailscale-user-login':''}),403);
  for(const headers of [{host:'other.invalid'},{origin:'https://other.invalid'},{'tailscale-user-login':''}])assert.equal(await request('overview',headers),403);
  for(const path of ['control','launch'])assert.equal(await request(path,{},'POST'),403);
  console.log('Isolated panel, owner, host, origin and control checks passed');

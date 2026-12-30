@@ -43,3 +43,7 @@ The client starts this command. Expect the three read tools and `creator5_check`
 A connected client may forward tool output to its model provider. Only allow data you intend to share. Exclude the camera and journal if you do not want images, job names or inventory shared. Never paste pairing codes, serial numbers or private configuration into a prompt.
 
 If you deliberately enable control later, require explicit, job-specific human approval and an on-site operator. Check the plate, heads and free spool feed. After a timeout, inspect the display and refresh status before taking any action. Never retry a physical command automatically. See [API details](API.md).
+
+## 13.1 scope
+
+The optional second camera is exclusive to the live dashboard. The MCP camera tool still uses the primary source. Dashboard search does not add assistant permissions or new control tools.

@@ -840,6 +840,91 @@
  "Starta jobb": "Start job",
  "Starta utskrift": "Start print"
 };
+ Object.assign(words,{
+ "Nytt jobb": "New job",
+ "Mina jobb": "My jobs",
+ "Skapa": "Create",
+ "Verktyg": "Tools",
+ "Kö": "Queue",
+ "Sparade": "Saved",
+ "Tidigare filer": "Previous files",
+ "Granska lager och pris före start. Inget startas automatiskt.": "Review layers and cost before starting. Nothing starts automatically.",
+ "Granska jobb": "Review job",
+ "Inställningar och fler val": "Settings and more",
+ "Kontrollera fästet på första lagret.": "Check first-layer adhesion.",
+ "Välj kamera": "Choose camera",
+ "Kamera i skrivaren": "Printer camera",
+ "Kameravy": "Camera view",
+ "Skrivaren": "Printer",
+ "Kamera 2": "Camera 2",
+ "Visa bara Kamera 2": "Show only Camera 2",
+ "Helskärm för Kamera 2": "Full screen for Camera 2",
+ "Båda": "Both",
+ "Hitta i appen": "Find in app",
+ "Sök jobb, rulle eller funktion": "Search jobs, spools or features",
+ "Sök i appen": "Search the app",
+ "Skiva en STL eller 3MF": "Slice an STL or 3MF",
+ "Skiva en modell": "Slice a model",
+ "Produktion, material och elpris": "Production, materials and tariffs",
+ "Produkter": "Products",
+ "Ny byggplatta": "New plate",
+ "Utskriftskö": "Print queue",
+ "Sparade profiler": "Saved profiles",
+ "Fysiska prov": "Physical tests",
+ "Drift och kamerakvalitet": "Service and camera quality",
+ "Skapa nytt jobb": "Create job",
+ "Visa filament": "View filament",
+ "Helt eller delvis misslyckade": "Failed or partly successful",
+ "Ej bedömda": "Unrated",
+ "Ej bedömd": "Unrated",
+ "Godkända": "Approved",
+ "Alla resultat": "All results",
+ "Avbrutna eller osäkra": "Interrupted or uncertain",
+ "Sök jobb eller anteckning": "Search jobs or notes",
+ "Kostnader och fler val": "Costs and more",
+ "Sök färg, material eller M1–M4": "Search colour, material or M1–M4",
+ "Mina rullar": "My spools",
+ "Alla rullar": "All spools",
+ "Monterade": "Mounted",
+ "I lager": "In stock",
+ "Lågt saldo": "Low stock",
+ "Slut": "Empty",
+ "Hantera rullen": "Manage spool",
+ "Visa kön": "View queue",
+ "Kameror": "Cameras",
+ "Notiser och händelser": "Notifications and events",
+ "Senaste händelser": "Recent events",
+ "Notisinställningar": "Notification settings",
+ "Övervakningen svarar": "Monitor online",
+ "Kontrollera anslutningen": "Check connection",
+ "Inga registrerade händelser.": "No events recorded.",
+ "Inga träffar. Prova modellnamn, färg eller funktion.": "No matches. Try a model, colour or feature.",
+ "Behöver din uppmärksamhet": "Needs attention",
+ "Nästa utskrift": "Next print",
+ "Kontakt saknas": "Disconnected",
+ "Avslutat jobb": "Job ended",
+ "Skrivarstatus": "Printer status",
+ "Beräknad tid kvar": "Estimated time left",
+ "Öppna kön": "Open queue",
+ "Till historiken": "View history",
+ "Visa händelser": "View events",
+ "Planerad vikt": "Estimated weight",
+ "El hittills": "Energy so far",
+ "Inväntar mätdata": "Waiting for meter data",
+ "Elpris saknas": "Tariff unavailable",
+ "Ofullständig elmätning": "Incomplete meter data",
+ "Väntar på skrivarstatus": "Waiting for printer status",
+ "Inget aktivt jobb": "No active job",
+ "Kontrollera resultatet och registrera ditt omdöme i historiken.": "Inspect the print and record a review in History.",
+ "Kontrollera skrivarens display och jobbets status på plats.": "Check the printer display and job in person.",
+ "Kontrollera orsaken på displayen och att filamentet löper fritt innan du återupptar.": "Check the reason on the display and verify free filament feed before resuming.",
+ "Kontrollera anslutningen. Temperaturer och reglage kan visa äldre värden.": "Check the connection. Temperatures and controls may be out of date.",
+ "Sluttiden visas när utskriften har börjat.": "The finish time appears once printing starts.",
+ "Luckan rapporteras öppen.": "Door reported open.",
+ "Mätkurvor": "Charts",
+ "Utskriftsinställningar": "Print settings",
+ "Inget startas automatiskt.": "Nothing starts automatically."
+});
  const escapeRE=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const re=new RegExp('(?<![\\p{L}])('+Object.keys(words).sort((a,b)=>b.length-a.length).map(escapeRE).join('|')+')(?![\\p{L}])','gu');
  let names;
@@ -858,6 +943,7 @@
   return phrase(text)
  }
  c.translate=local;
+ c.translateLabel=local;
  function phrase(text){
   if(english)text=text.replace(re,key=>words[key]).replace(/(\d),(\d)(?!\d\d\b)/g,'$1.$2');
   return text.replace(/\bkr\b/g,english||c.currency!=='SEK'?c.currency:'kr')
@@ -894,7 +980,7 @@
  document.addEventListener('DOMContentLoaded',()=>{
   const header=document.querySelector('header');
   header.querySelector('h1').textContent=c.name;
-  header.querySelector('.title small').textContent='AlberiQ 3D Pro · 12.4';
+  header.querySelector('.title small').textContent='AlberiQ 3D Pro · 13.1';
   header.insertAdjacentHTML('afterend','<div class="mode5"><strong></strong><div>'+(c.demo?'<button id="fault5"></button>':'')+'<button id="lang5"></button></div></div>');
   const mode=document.querySelector('.mode5');
   mode.querySelector('strong').textContent=c.demo?(english?'SIMULATOR · no hardware':'SIMULATOR · ingen hårdvara'):c.control?(english?'Printer control enabled':'Skrivarstyrning aktiv'):(english?'Printer · read only':'Skrivare · endast läsning');

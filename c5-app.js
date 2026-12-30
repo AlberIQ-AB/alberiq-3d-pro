@@ -3,7 +3,7 @@ const el=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[<>&"']/g,t=>'&#'+t.charCodeAt(0)+';');
 const fmt=n=>Number(n).toLocaleString(C5.locale,{maximumFractionDigits:2}),kr=n=>n==null?'Pris saknas':fmt(n)+' kr',dt=t=>new Date(t).toLocaleString(C5.locale,{timeZone:globalThis.C5?.zone||'Europe/Stockholm',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const grid=document.querySelector('main>.grid');
-grid.insertAdjacentHTML('beforebegin','<nav id="tabs"></nav><div id="notices" hidden></div><div id="extra" hidden></div><div id="toast" role="status" hidden></div>');
+grid.insertAdjacentHTML('beforebegin','<nav id="tabs"></nav><button id="notices" hidden></button><div id="extra" hidden></div><div id="toast" role="status" hidden></div>');
 const tabs={home:'Översikt',queue:'Utskrifter',rolls:'Filament',history:'Historik',events:'Notiser'};
 const R={Speed:['Hastighet %',30,100,100],Cooling:['Modellfläkt %',0,100,60],Nozzle:['Munstycke 1 °C',230,250,240],Bed:['Byggplatta °C',65,85,75]};
 const icons={
@@ -385,15 +385,20 @@ function cooling(){
 function power(){
  cooling();
  if(!el('electric'))el('telemetry').insertAdjacentHTML('afterend','<section id="electric"></section>');
- const m=data.meter||{},r=data.active;
+ const m=data.meter||{},r=state?.printFileName&&state.printFileName===data.active?.file&&!document.body.classList.contains('stale')&&Date.now()-data.heartbeat<=75000?data.active:null;
+ const prior=el('electric').querySelector('details')?.open;
  const cell=(label,v)=>'<div class="cell"><small>'+label+'</small><span>'+v+'</span></div>';
  const incomplete=m.watts==null||m.kWh==null||m.price==null;
  el('electric').innerHTML='<div class="row"><h2>'+svg('bolt')+'El och kostnad</h2><small>'+(m.setup?'Shelly ej ansluten':incomplete?(m.price==null&&m.watts!=null&&m.kWh!=null?'Väntar på elpris':'Mätdata saknas'):new Date(m.at).toLocaleTimeString(C5.locale))+'</small></div><div class="stats">'+cell('Effekt nu',fixed(m.watts,1)+' W')+cell('Elpris · '+esc(m.source||'aktuell kvart'),fixed(m.price,4)+' kr/kWh')+cell('Shelly · mätarställning',fixed(m.kWh)+' kWh')+cell('Pågående utskrift',r?.energy?.last?fixed(r.energy.kWh)+' kWh':'–')+'</div>'+(r?'<p>'+esc(summary(r))+'</p>':'')+'<small>El från registrerad start till avslut. Kvartspriset används utan extra påslag. Totalen omfattar el och filament.</small>';
+ const energy=document.createElement('details');
+ energy.id='energy131';energy.open=!!prior;
+ const summary131=document.createElement('summary');summary131.textContent='El och kostnad';
+ const host=el('electric');energy.append(summary131,...host.children);host.append(energy);
  const idle=data.idle124;
  if(idle){
   const line=document.createElement('p'),en=C5.locale==='en-GB';
   line.textContent=(en?'Cold idle':'Kall vila')+' · '+fmt(idle.mean)+' W ('+fmt(idle.min)+'–'+fmt(idle.max)+' W) · n='+idle.count+' · '+(en?'Light ':'Lampa ')+(idle.light==='open'?(en?'on':'på'):(en?'off':'av'));
-  el('electric').append(line)
+  energy.append(line)
  }
 }
 function costLine(){
@@ -698,7 +703,7 @@ function single53(){
 function jobCard(r){
  const active=!r.outcome;
  const image=r.archived55?pic('/creator5/final55/'+r.id):r.hasImages?pic('/creator5/frames/'+r.id+'/'+(r.frames-1)):'';
- const title=item(r.name,dt(r.start)+' · '+(r.outcome||'Pågår'),image);
+ const title=item(r.name,(r.start?dt(r.start):'Starttid saknas')+' · '+(r.outcome||'Pågår'),image);
  const material=r.manual?.name??r.tools?.map(t=>'M'+t.slotId+' '+t.name+' '+fmt(t.used??t.grams)+' g'+(t.cost!=null?' · '+money(t.cost):t.approxCost!=null?' · ≈ '+money(t.approxCost):'')).join(' · ')??data.rolls.find(s=>s.id===r.spool)?.name;
  const used=r.used==null?(r.review61?'Vikt saknas · kontrollväg rullen':'Vikt saknas'):(r.debit61&&!r.manual?'Beräknat t.o.m. lager '+r.debit61.layer+' · ':'')+fmt(r.used)+' g';
  const power=r.energy?.last?fixed(r.energy.kWh)+' kWh'+(r.energy.partial?' (delmätning)':r.energy.missingPrice?' (pris saknas)':r.energy.method62?' (elkostnad beräknad från effektkurvan)':''):'Elmätning saknas';
@@ -707,7 +712,7 @@ function jobCard(r){
  '<small>'+esc(material??'Filament ej angivet')+(r.manual?' · Manuellt':'')+'</small>';
  const archived=data.jobs.find(j=>j.filename===r.file);
  const assessed=data.printResults?.[r.id];
- const verdict=active?'':'<p>'+esc(assessed?[assessed.grade,assessed.note].filter(Boolean).join(' · '):'Resultat ej bedömt')+'</p>'+(archived?'<button data-result64="'+r.id+'">Bedöm utskriften</button>':'');
+ const verdict=active?'':(assessed?.note?'<p class="verdict131">'+esc(assessed.note)+'</p>':'')+(archived?'<button data-result64="'+r.id+'">Bedöm utskriften</button>':'');
  const reuse=archived&&!active?'<button data-review="'+archived.job+'">Granska och skriv ut igen</button>':'';
  const video=(r.film55??r.hasImages)?'<button class="prime" data-movie="'+r.id+'">▶ Timelapse</button>':'';
  return '<article class="bill">'+title+info+(r.start101?'<p>'+levelLabel122(r.start101)+' · '+(r.start101.firstMs?'Start till rapporterat lager 1 ≈ '+Math.round(r.start101.firstMs/1000)+' s':'Starttid saknas')+'</p>':'')+verdict+(active?'':quality87(r.id))+(r.tower!=null?'<p>Planerat rensningstorn ≈ '+fmt(r.tower)+' g · '+r.changes+' planerade byten</p>':'')+'<div class="actions">'+video+(!active&&r.frames?'<button data-trace94="'+r.id+'">Händelser</button>':'')+reuse+(archived&&r.outcome==='Klar'&&assessed?.grade==='Godkänd'&&!archived.probe&&!archived.tower52?'<button data-save53="'+archived.job+'">Spara profil</button>':'')+(active?'':'<button data-material="'+r.id+'">'+(r.cost==null?'Ange filament':'Ändra material')+'</button>')+'</div>'+
@@ -716,7 +721,7 @@ function jobCard(r){
 function summary87(rows){
  const count=fn=>rows.filter(fn).length,sum=k=>rows.reduce((n,r)=>n+r[k],0);
  const assessed=count(r=>['Godkänd','Delvis lyckad','Misslyckad'].includes(r.grade));
- return '<details><summary>8.7 · Kvalitet · '+assessed+' av '+rows.length+' bedömda</summary><p>'+count(r=>r.grade==='Godkänd')+' godkända · '+count(r=>r.grade==='Delvis lyckad')+' delvis lyckade · '+count(r=>r.grade==='Misslyckad')+' misslyckade</p><p>Varningsbilder · '+sum('errors')+' fel · '+sum('normal')+' normala · '+sum('pending')+' obedömda · '+sum('objects')+' med objektbedömning</p><p>Missade fel rapporterade i '+count(r=>r.missed===true)+' av '+count(r=>typeof r.missed==='boolean')+' kameragranskade jobb.</p><small>Bedöm resultatet efter utskrift. Märk enskilda varningsbilder under Notiser. Flera bilder kan gälla samma händelse.</small></details>'
+ return '<details><summary>Kvalitet · '+assessed+' av '+rows.length+' bedömda</summary><p>'+count(r=>r.grade==='Godkänd')+' godkända · '+count(r=>r.grade==='Delvis lyckad')+' delvis lyckade · '+count(r=>r.grade==='Misslyckad')+' misslyckade</p><p>Varningsbilder · '+sum('errors')+' fel · '+sum('normal')+' normala · '+sum('pending')+' obedömda · '+sum('objects')+' med objektbedömning</p><p>Missade fel rapporterade i '+count(r=>r.missed===true)+' av '+count(r=>typeof r.missed==='boolean')+' kameragranskade jobb.</p><small>Bedöm resultatet efter utskrift. Märk enskilda varningsbilder under Notiser. Flera bilder kan gälla samma händelse.</small></details>'
 }
 function quality87(id){
  const all=data.quality87||[],r=all.find(x=>x.id===id);
@@ -729,12 +734,12 @@ function quality87(id){
 function historyView(x){
  const key=JSON.stringify([monthly,data.quality87,data.printResults,data.history,data.active,data.rolls]);
  if(el('costEdit')||el('report')&&key===reportKey)return;
- reportKey=key;
+ const old131=oldReport131();reportKey=key;
  const rows=data.active?[data.active,...data.history]:data.history;
- x.innerHTML='<section id="report"><h2>Utskriftskostnader</h2>'+summary87(data.quality87||[])+'<button id="manage53">★ Sparade profiler</button><button id="stats46">Statistik och mätkurvor</button><div class="segments"><button data-report="jobs" aria-pressed="'+!monthly+'">Per utskrift</button><button data-report="month" aria-pressed="'+monthly+'">Per månad</button></div>'+
- (monthly?monthlyReport():'<p>'+data.stats.completed+' maskinklara jobb · '+fmt(data.stats.used)+' g registrerat</p>'+rows.map(jobCard).join(''))+
+ x.innerHTML='<section id="report"><h2>Historik</h2>'+(data.quality87?.length?summary87(data.quality87):'')+'<div class="actions"><button id="manage53">Sparade profiler</button><button id="stats46">Statistik och mätkurvor</button></div><div class="segments"><button data-report="jobs" aria-pressed="'+!monthly+'">Per utskrift</button><button data-report="month" aria-pressed="'+monthly+'">Per månad</button></div>'+
+ (monthly?monthlyReport():'<p>'+data.stats.completed+' slutförda enligt skrivaren · '+fmt(data.stats.used)+' g registrerat</p>'+rows.map(jobCard).join(''))+
  (!(monthly?data.history:rows).length?'<p>Inga jobb att visa ännu.</p>':'')+
- '<p>Material beräknas från vikt och rullpris om du inte anger det själv. Totalen avrundas efter summering.</p></section>';
+ '<p>Material beräknas från vikt och rullpris om du inte anger det själv. Totalen avrundas efter summering.</p></section>';report131(rows,old131);
 }
 function editCost(button){
  if(el('costEdit'))return;
@@ -743,7 +748,7 @@ function editCost(button){
  const name=r.manual?.name??data.rolls.find(s=>s.id===r.spool)?.name;
  const form=document.createElement('form');form.id='costEdit';
  form.innerHTML='<h2>Filament för utskriften</h2><div class="fields"><label class="wide">Filament<input name="filament" required maxlength="70" value="'+esc(name)+'"></label><label>Vikt i gram<input type="number" step=".01" min="0" max="10000" required name="grams" value="'+(r.used??'')+'"></label><label>Kostnad i kr<input type="number" step=".01" min="0" max="50000" required name="cost" value="'+(r.cost??'')+'"></label></div><small>Ange materialkostnaden för just detta jobb. Lagervikten påverkas inte.</small><div class="actions"><button class="prime">Spara</button><button type="button" data-dismiss>Stäng</button>'+(r.manual?'<button formnovalidate name="restore">Återställ beräkning</button>':'')+'</div><p role="status"></p>';
- button.closest('article').append(form);
+ button.closest('article').append(form);form.scrollIntoView({block:'nearest'});
  form.querySelector('[data-dismiss]').onclick=()=>{form.remove();show()};
  form.onsubmit=async e=>{
   e.preventDefault();
@@ -797,7 +802,7 @@ function setTab(t){
  tab=Object.hasOwn(tabs,t)?t:'home';
  grid.hidden=tab!=='home';el('extra').hidden=!grid.hidden;
  for(const b of el('tabs').children)b.setAttribute('aria-selected',b.dataset.tab===tab);
- if(grid.hidden)stop();else if(!paused&&!ctrl)play();
+ if(grid.hidden)stop();else if(!paused&&!ctrl)play();syncCameras130();
  el('extra').innerHTML='';show()
 }
 const qualities={fast:'Snabb · 0,24 mm',standard:'Standard · 0,20 mm',fine:'Fin · 0,16 mm',premium:'Premium · 0,10 mm'};
@@ -830,7 +835,7 @@ function hint60(id){
 const qualityLabel=j=>j.finish59?(surfaces60[j.finish59.surface]?surfaces60[j.finish59.surface]+' · ':'')+({quick:'Snabb · 0,24 mm',standard:j.recipe?.options103?.zone&&j.recipe.options103.zone!=='off'?'Variabel · 0,20 → 0,10 mm':'Standard · 0,20 mm',premium:'Premium · 0,10 mm',plus:'Premium Plus · 0,10 mm'})[j.finish59.mode]:qualities[j.quality]|| (j.layer_mm===0.2?qualities.standard:fmt(j.layer_mm)+' mm');
 let folder100='queue';
 function jobList(){
- const names={queue:'Kö',later:'Sparade',removed:'Borttagna',history:'Historik'};
+ const names={queue:'Kö',later:'Sparade',removed:'Borttagna',history:'Tidigare filer'};
  const group=j=>j.folder100||'queue';
  const tabs='<div class="actions">'+Object.entries(names).map(([k,name])=>'<button data-folder100="'+k+'" aria-pressed="'+(k===folder100)+'" class="'+(k===folder100?'prime':'')+'">'+name+' ('+data.jobs.filter(j=>group(j)===k).length+')</button>').join('')+'</div>';
  const help={queue:'Granska lager och pris före start. Inget startas automatiskt.',later:'Sparade jobb kan läggas tillbaka när du vill skriva ut.',removed:'Återställ till kön eller spara till senare. Filer och historik finns kvar.',history:'Tidigare utskrifter kan granskas och kopieras.'};
@@ -840,13 +845,13 @@ function jobList(){
  const move=(to,label)=>'<button data-move100="'+to+'" data-id="'+j.job+'" data-rev="'+j.rev100+'">'+label+'</button>';
  const controls=ready||['Sparad','Borttagen'].includes(j.stage)?'<div class="actions">'+(ready?'':move('queue','Tillbaka till kön'))+(j.stage==='Sparad'?'':move('later','Spara till senare'))+(j.stage==='Borttagen'?'':move('removed','Ta bort'))+'</div>':'';
  const tools=ready?'<div class="actions"><button data-first="'+j.job+'">Flytta först</button><button data-copy="'+j.job+'">Kopiera ID</button></div>':'';
- return item(j.model,j.stage+(j.pauseLayer?' · Paus vid '+fmt(j.pauseZ)+' mm':'')+' · '+qualityLabel(j)+' · '+j.time+' · '+fmt(j.grams)+' g · '+kr(j.cost),pic('/creator5/preview/'+j.job),'<small>'+esc(j.material)+(j.tuning?' · V'+j.tuning.version:'')+' · '+j.nozzle_C+' / '+j.bed_C+' °C · '+(j.support?'Med stöd':'Utan stöd')+'</small>'+objects57(j)+dimensions+'<small>'+esc(j.job)+'</small>'+(ready&&j.placement===false?'<strong>Kontrollera rullplacering och diameter</strong>':'')+(ready&&!j.enough?'<strong>För lite filament på vald rulle</strong>':'')+controls+tools+'<button data-review="'+j.job+'">Granska jobb</button>')
+ return queueItem131(j,ready,'<small>'+esc(j.material)+(j.tuning?' · V'+j.tuning.version:'')+' · '+esc(j.nozzle_C)+' / '+esc(j.bed_C)+' °C · '+(j.support?'Med stöd':'Utan stöd')+'</small>'+objects57(j)+dimensions+'<small>'+esc(j.job)+'</small>',controls+tools)
  }).join('')||'<p>Här finns inga jobb.</p>')}
 el('extra').addEventListener('click',async e=>{
  const {first,copy}=e.target.dataset;
  try{
  const b=e.target,{move100:to,folder100:folder,id,rev}=b.dataset;
- if(b.id==='jump100'){el('jobs').scrollIntoView({block:'start'});return}
+ if(b.id==='jump100'){pane131('queue');scroller().scrollTo(0,0);return}
  if(folder){folder100=folder;el('jobs').innerHTML=jobList();return}
  if(to){
   const j=data.jobs.find(x=>x.job===id);
@@ -856,7 +861,7 @@ el('extra').addEventListener('click',async e=>{
   try{
    await api('queue100',{job:id,from:j.stage,to,rev:j.rev100});
    toast(to==='later'?'Sparad till senare.':to==='queue'?'Tillbaka i kön.':'Flyttad till Borttagna.')
-   }finally{await refresh();if(el('jobs')){el('jobs').innerHTML=jobList();const head=document.querySelector('.center59');if(head)head.outerHTML=home59()}b.disabled=false}
+   }finally{await refresh();if(el('jobs')){el('jobs').innerHTML=jobList();const head=document.querySelector('.center59');if(head){head.outerHTML=home59();pane131(el('workspace131').dataset.pane)}}b.disabled=false}
   return
  }
  if(first){await api('priority',{job:first});await refresh();if(el('jobs'))el('jobs').innerHTML=jobList()}
@@ -868,12 +873,15 @@ function show(){
  const x=el('extra'),h=data.stats;
  const warning=(!data.heartbeat||Date.now()-data.heartbeat>75000);
  const active=data.active;
- const low=data.rolls.find(r=>r.remaining<100);
- el('notices').hidden=!(warning||low);
+ const low=data.rolls.find(r=>r.remaining>0&&r.remaining<100);
+ el('notices').hidden=!(warning||low);el('notices').dataset.dest=warning?'events':'rolls';
  el('notices').textContent=warning?'Övervakningen svarar inte. Kontrollera servern.':low?'Lite kvar av '+low.name+' · '+fmt(low.remaining)+' g':'';
- if(tab==='home'){if(state)toolheads(state);power();draw();costLine();return}
+ if(tab==='home'){if(state)toolheads(state);power();draw();costLine();overview130();return}
  if(tab==='events'){
- x.innerHTML=vision47()+'<section><h2>Notiser till telefonen</h2><p>Efter en klar eller avbruten utskrift får du en separat notis när skrivaren har svalnat. Ingen automatisk avstängning sker.</p><p>På iPhone behöver du lägga till den här HTTPS-sidan på hemskärmen i Safari. Öppna sedan appen därifrån och tillåt notiser. Tailscale behövs för att visa bilder.</p><div class="actions"><button id="join" class="prime">Aktivera och testa</button><button id="leave">Stäng av här</button></div><p id="pushstatus"></p></section><section><h2>Händelser</h2><p>Kameran letar efter tecken på trassel, förskjutning och plast vid munstycket. En notis betyder att du behöver titta närmare.</p>'+data.events.map(e=>item(e.title,dt(e.time)+' · '+e.body,e.frame?pic('/creator5/frames/'+e.frame):'')).join('')+'</section>';
+ const more=el('pushDetails131')?.open;
+ x.innerHTML='<section id="activity131"><div class="row"><h2>Notiser</h2><small>'+(!warning&&data.heartbeat?'Övervakningen svarar':'Kontrollera anslutningen')+'</small></div><div class="actions"><button id="recent131">Senaste händelser</button><button id="settings131">Notisinställningar</button></div></section>'+vision47()+'<section><details id="pushDetails131"'+(more?' open':'')+'><summary>Notiser till telefonen</summary><p>Efter en klar eller avbruten utskrift får du en separat notis när skrivaren har svalnat. Ingen automatisk avstängning sker.</p><p>På iPhone behöver du lägga till den här HTTPS-sidan på hemskärmen i Safari. Öppna sedan appen därifrån och tillåt notiser. Tailscale behövs för att visa bilder.</p><div class="actions"><button id="join" class="prime">Aktivera och testa</button><button id="leave">Stäng av här</button></div><p id="pushstatus"></p></details></section><section id="eventLog131"><h2>Händelser</h2>'+(!data.events.length?'<p>Inga registrerade händelser.</p>':'')+'<p>Kameran letar efter tecken på trassel, förskjutning och plast vid munstycket. En notis betyder att du behöver titta närmare.</p>'+data.events.map(e=>item(e.title,dt(e.time)+' · '+e.body,e.frame?pic('/creator5/frames/'+e.frame):'')).join('')+'</section>';
+ el('recent131').onclick=()=>el('eventLog131').scrollIntoView({block:'start'});
+ el('settings131').onclick=()=>{el('pushDetails131').open=true;el('pushDetails131').scrollIntoView({block:'start'})};
  el('join').onclick=()=>toggle(true);el('leave').onclick=()=>toggle(false);pushStatus()
  }
  if(tab==='history')historyView(x);
@@ -1879,7 +1887,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 12.4</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.1</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -1994,8 +2002,8 @@ function studio44(x,source=null){
  const rolls=data.rolls.filter(r=>r.type==='PETG');
  const num=(id,label,value,min,max,step=1)=>'<label>'+label+'<input type="number" id="'+id+'" value="'+value+'" min="'+min+'" max="'+max+'" step="'+step+'" required></label>';
  const angle=axis=>'<label>'+axis+'-rotation<select id="r'+axis.toLowerCase()+'">'+[0,90,180,270].map(n=>'<option value="'+n+'">'+n+'°</option>').join('')+'</select></label>';
- x.innerHTML=home59()+'<section id="studio44"><div class="row"><h2>Modellverkstad</h2><small>M1 · PETG · 0,4 mm</small></div>'+
- '<button id="library55">Utskriftsbibliotek · 5.5</button><button id="lab89">8.9 · Testa Moonraker</button><button class="prime" id="benchOpen54">Ny byggplatta · Optimera 10.6</button><button id="advisor104">Materialrådgivaren · 10.4</button><button class="prime" id="products110">Produktbibliotek · 11.1</button><button id="production109">Produktion · 10.9</button><div class="actions plan49"><button id="plan48">Planera med elpris</button><button id="plan49">Flerfärg · 2–4</button></div><form id="prepare"><label class="file44">Välj STL eller 3MF · upp till 32 MB<input type="file" id="model" accept=".stl,.3mf"></label>'+
+ x.innerHTML='<section id="studio44"><div class="row"><h2>Modellverkstad</h2><small>M1 · PETG · 0,4 mm</small></div>'+
+ '<div class="actions launch130"><button class="prime" id="benchOpen54">Ny byggplatta</button><button id="library55">Utskriftsbibliotek</button><button id="products110">Produkter</button><button id="plan49">Flerfärg · 2–4</button></div><details><summary>Produktion, material och elpris</summary><div class="actions plan49"><button id="production109">Produktion</button><button id="advisor104">Materialrådgivaren</button><button id="plan48">Planera med elpris</button><button id="lab89">Testa Moonraker</button></div></details><details id="import130"><summary>Skiva en STL eller 3MF</summary><form id="prepare"><label class="file44">Välj STL eller 3MF · upp till 32 MB<input type="file" id="model" accept=".stl,.3mf"></label>'+
  '<div class="row"><small id="file44">Endast modellens geometri används.</small><button type="button" id="demo44">Prova testkloss</button></div>'+
  '<div class="stage44"><canvas width="960" height="720" id="scene44" aria-label="Vrid 3D-vyn med ett finger och zooma med två"></canvas><span id="dims44">256 × 256 mm</span><small id="tip44">Välj en modell</small></div>'+
  '<div class="actions"><button type="button" data-view="fit">Modell</button><button type="button" data-view="bed">Byggplatta</button><button type="button" data-view="top">Ovanifrån</button></div>'+
@@ -2005,9 +2013,9 @@ function studio44(x,source=null){
  '<div class="fields"><label class="wide">Material och färg<select id="spool">'+rolls.map(r=>'<option value="'+r.id+'">'+esc(r.name)+' · '+fmt(r.remaining)+' g</option>').join('')+'</select></label>'+
  '<label class="wide">Sparad profil<select id="single53"></select></label><label class="wide">Kvalitet<select id="quality">'+qualityOptions+'</select></label><label>Styrka<select id="strength"><option value="light">Lätt · 10 %</option><option selected value="normal">Normal · 15 %</option><option value="strong">Stark · 30 %</option></select></label><label>Stöd<select id="supports"><option value="auto">Automatiskt</option><option value="on">På</option><option value="off">Av</option></select></label></div>'+
  '<p id="use45"></p><details><summary>Temperaturer och profil</summary><p>Första lagret är 0,25 mm. Lätt och normal har två väggar, stark har fyra. Övriga material saknar verifierad profil.</p><div class="fields">'+num('noz','Munstycke °C',240,235,245)+num('plate','Byggplatta °C',75,70,80)+'</div></details>'+
- '<div class="actions"><button id="compareBtn" disabled>Jämför fyra lägen</button><button class="prime" id="prepareBtn" disabled>Skiva till kön</button></div><p id="sliceStatus" role="status"></p><div id="estimates"></div></form></section>'+
+ '<div class="actions"><button id="compareBtn" disabled>Jämför fyra lägen</button><button class="prime" id="prepareBtn" disabled>Skiva till kön</button></div><p id="sliceStatus" role="status"></p><div id="estimates"></div></form></details></section>'+home59()+
  '<section><h2>Utskriftskö</h2><div id="jobs">'+jobList()+'</div></section>';
- prefer43();single53();
+ queueShell131();prefer43();single53();
  const form=el('prepare'),scene=scene44(el('scene44')),msg=el('geo44'),result=el('sliceStatus'),table=el('estimates');
  let file,rev=0,waiting=false,timer,valid=false,working=false;
  const val=id=>el(id).value,n=id=>Number(val(id));
@@ -2077,14 +2085,14 @@ function studio44(x,source=null){
     line.textContent=qualityLabel(j)+' · '+j.time+' · '+fmt(j.grams)+' g'+(j.enough?'':' · För lite filament')+' · '+forecast44(j);table.append(line);if(j.contact58)line.insertAdjacentHTML("afterend",contact58(j));
     if(!compare){
      await refresh();if(!form.isConnected)return;
-     el('jobs').innerHTML=jobList();result.textContent='Sparad i kön. Inget har skickats till skrivaren.';
+     folder100='queue';el('jobs').innerHTML=jobList();result.textContent='Sparad i kön. Inget har skickats till skrivaren.';const next=document.createElement('button');next.type='button';next.textContent='Visa kön';next.onclick=()=>go131('queue','queue');result.append(' ',next);
      if(data.jobs.some(t=>t.job===j.job))review44(j.job);
     }
    }
    if(compare)result.textContent='Jämförelse klar. Välj kvalitet och skiva till kön.';
   }catch(err){result.textContent=err.message}finally{working=false;for(const field of form.elements)field.disabled=false;if(form.isConnected)update()}
  };
- if(source){select(source);el('file44').scrollIntoView({block:'center'})}
+ if(source){pane131('create');el('import130').open=true;select(source);el('file44').scrollIntoView({block:'center'})}
 }
 
 const phases95={prep:'Förberedelse',print:'Utskrift',pause:'Paus och återupptagning',gap:'Kontaktlucka'}
@@ -2238,12 +2246,12 @@ function review44(id){
  const again=['Klar','Avbruten','Avslutad – kontrollera resultatet'].includes(j.stage);
  const legend=j.tools?.map(t=>'<div class="actions"><b>M'+t.slotId+'</b>'+dot43({color:t.fileColor})+' → '+dot43({color:t.slotColor})+esc(t.name)+' · '+fmt(t.grams)+' g</div>').join('');
  chooser(j.model,'<div id="review44"><small>'+esc(j.stage)+(j.tools?' · PETG · '+j.tools.map(t=>'M'+t.slotId).join(', '):' · M1 · '+esc(spool?.name||j.material))+'</small>'+(j.tower52?'<p>Temperaturtorn · 240 → 238 → 235 °C · lager 1 / 36 / 66</p>':'')+(j.width?'<p>Rensningstorn · '+j.width+' mm · ≈ '+fmt(j.tower)+' g</p>':'')+(legend?'<p>Fil → skrivare · kontrollera färgordningen</p>'+(j.recipe?'<p>'+esc(j.recipe.mode)+' · '+j.recipe.process.bed+' °C · '+(j.probe==='speed'?125:j.recipe.process.top)+' mm/s</p>'+j.recipe.rolls.map((r,i)=>'<small>M'+(j.tools[i]?.slotId??i+1)+' · '+r.first+' → '+r.temp+' °C · '+r.flow+' × · '+r.speed+' mm³/s · '+r.fan+' %</small><br>').join(''):'')+(j.slowTop?'<p>Ovansida · max 40 mm/s</p>':'')+''+legend:'')+'<p>'+esc(qualityLabel(j))+' · '+esc(j.time)+' · '+fmt(j.grams)+' g · '+(j.support?'Med stöd':'Utan stöd')+'</p>'+
- (j.pauseLayer?'<p><b>Planerad paus före lager '+Number(j.pauseLayer)+' · '+fmt(j.pauseZ)+' mm</b><br>Invänta bekräftad paus och stillastående skrivhuvud. Återuppta manuellt.</p>':'')+details59(j)+summary76(j)+summary81(j)+'<p>Startmarginal · '+(j.tools||[j]).map(t=>'M'+(t.slotId||1)+' +'+fmt(reserve61(t.grams))+' g').join(' · ')+'<br>Marginalen dras inte från saldot.</p>'+objects57(j)+guidance71(j,spool)+'<details id="risk77"><summary>9.2 · Granskning, objektkarta och simulering</summary><div></div></details><details id="map72"><summary>7.2 · Objekt på plattan</summary><div></div></details><p>'+esc(forecast44(j))+'</p><details id="price48"><summary>Jämför starttider</summary><div id="timing48"></div></details><div class="segments"><button data-mode="plate" aria-pressed="true">Skivad modell</button><button data-mode="path" aria-pressed="false">Lagervy</button></div>'+
+ (j.pauseLayer?'<p><b>Planerad paus före lager '+Number(j.pauseLayer)+' · '+fmt(j.pauseZ)+' mm</b><br>Invänta bekräftad paus och stillastående skrivhuvud. Återuppta manuellt.</p>':'')+details59(j)+summary76(j)+summary81(j)+'<p>Startmarginal · '+(j.tools||[j]).map(t=>'M'+(t.slotId||1)+' +'+fmt(reserve61(t.grams))+' g').join(' · ')+'<br>Marginalen dras inte från saldot.</p>'+objects57(j)+guidance71(j,spool)+'<details id="risk77"><summary>Risker, objektkarta och simulering</summary><div></div></details><details id="map72"><summary>Objekt på plattan</summary><div></div></details><p>'+esc(forecast44(j))+'</p><details id="price48"><summary>Jämför starttider</summary><div id="timing48"></div></details><div class="segments"><button data-mode="plate" aria-pressed="true">Skivad modell</button><button data-mode="path" aria-pressed="false">Lagervy</button></div>'+
  '<img id="plate44" alt="Skivarens förhandsvisning" src="/creator5/preview/'+j.job+'"><div id="layer44" hidden><div class="actions"><button id="play85">Spela från valt lager</button><button id="first85">Från början</button></div><canvas width="720" height="720"></canvas><label id="count44"></label><input aria-label="Välj lager" type="range" min="1" max="'+j.layers+'" value="1"><p id="frame85"></p><small>Lager för lager · uppspelning i fri takt. Visar materialbanor, simulerar inte kollisioner, värme eller vidhäftning.</small><small>' + (j.tools?'Ovanifrån · filens färger · endast extrudering':'Ovanifrån · turkos modell · orange stöd · endast extrudering') + '</small></div>'+
  (ready&&!canStart?'<p class="warn43">Kontrollera rullplacering, diameter, saldo och pågående jobb.</p>':'')+
- '<button id="reviewTech120">Jämför G-kod · 12.0</button><div id="launch44">'+(canStart?'<button class="prime" id="check44">Kontrollera inför start</button>':again?'<button id="copy44">Förbered ny kopia i kön</button>':'')+'</div></div>');
+ '<button id="reviewTech120">Jämför G-kod</button><div id="launch44">'+(canStart?'<button class="prime" id="check44">Kontrollera inför start</button>':again?'<button id="copy44">Förbered ny kopia i kön</button>':'')+'</div></div>');
  const box=el('review44'),feedback=choose43.querySelector('[role=status]'),area=el('layer44'),slider=area.querySelector('input'),canvas=area.querySelector('canvas'),ctx=canvas.getContext('2d');
- el('reviewTech120').onclick=()=>tech120(id)
+ review131(box,j);el('reviewTech120').onclick=()=>tech120(id)
  let sim85,reading85,playing85=false,next85;
  const play=box.querySelector('#play85'),frame=box.querySelector('#frame85');
  function stop85(){playing85=false;clearTimeout(next85);play.textContent='Spela från valt lager'}
@@ -2377,13 +2385,13 @@ function inventory(x){
  const grams=list.reduce((n,r)=>n+r.remaining,0);
  const value=list.reduce((n,r)=>n+r.remaining*(r.price??0)/r.grams,0);
  const unknown=list.filter(r=>r.remaining>0&&r.price==null).length;
- x.innerHTML='<section id="stock42"><h2>Filamentlager · 5.4</h2><button class="prime" id="cal52">Kalibreringsassistent · 5.2</button><button id="journal45">Profiler och kalibrering</button><div class="splitCost"><div><small>I lager · '+count+(count===1?' rulle':' rullar')+'</small>'+fmt(grams)+' g</div><div><small>'+(unknown?'Känt värde':'Lagervärde')+'</small>'+money(value)+'</div></div>'+
+ x.innerHTML='<section id="stock42"><h2>Filamentlager</h2><div class="splitCost"><div><small>I lager · '+count+(count===1?' rulle':' rullar')+'</small>'+fmt(grams)+' g</div><div><small>'+(unknown?'Känt värde':'Lagervärde')+'</small>'+money(value)+'</div></div>'+
  (unknown?'<p>'+unknown+(unknown===1?' rulle':' rullar')+' saknar pris.</p>':'')+
- '<div class="actions"><button id="label42" class="prime">Skanna etikett</button><button id="order42">Importera order</button><button id="newroll">+ Lägg till rulle</button></div><p>Ta en bild eller välj ett foto. Bilden läses lokalt på servern och sparas inte. Kontrollera alltid förslagen.</p></section>'+
- stock54()+panel43()+'<section id="pending42"><h2>Beställt · '+pending.length+(pending.length===1?' produkt':' produkter')+'</h2>'+
+ '<div class="actions"><button id="label42" class="prime">Skanna etikett</button><button id="order42">Importera order</button><button id="newroll">+ Lägg till rulle</button></div><p>Ta en bild eller välj ett foto. Bilden läses lokalt på servern och sparas inte. Kontrollera alltid förslagen.</p><details><summary>Kalibrering och profiler</summary><div class="actions"><button id="cal52">Kalibreringsassistent</button><button id="journal45">Profiler och kalibrering</button></div></details></section>'+
+ panel43()+stock54()+'<section id="pending42"><h2>Beställt · '+pending.length+(pending.length===1?' produkt':' produkter')+'</h2>'+
  (pending.map((r,i)=>item(r.name,r.type+' · '+money(r.price)+(r.price!==r.original?' · före fördelning '+money(r.original):''),'','<div class="actions"><button data-receive="'+i+'">Ta emot</button><button data-discard="'+i+'">Ta bort</button></div>')).join('')||'<small>Inga väntande leveranser.</small>')+'</section><section id="rollform" hidden></section>'+
- '<section><h2>I lager</h2><p>Avbrutna jobb beräknas per munstycke till och med senast registrerade lager när utskriftsfilen kan verifieras. Registrera separat spill vid manuell rensning. Vid start krävs 5 % extra per rulle, minst 2 g.</p>'+list.map((s,i)=>item(s.name,s.type+' · '+fmt(s.remaining)+' av '+fmt(s.grams)+' g · '+kr(s.price)+(s.price==null?'':' · '+money(s.price*1000/s.grams)+'/kg'),'<i class="swatch" style="background:'+s.color+'"></i>','<progress max="'+s.grams+'" value="'+s.remaining+'"></progress><small>'+esc([s.diameter?s.diameter+' mm':'',s.nozzle?'Munstycke '+s.nozzle:'',s.bed?'Bädd '+s.bed:'',s.type!=='PETG'?'Endast lager · ingen utskriftsprofil':''].filter(Boolean).join(' · '))+'</small>'+rollActions(s)+'<button data-care54="'+s.id+'">Rullkort</button><button data-edit="'+i+'">Redigera</button>')).join('')+'</section>';
- x.insertAdjacentHTML('beforeend',trail43());sensors43();
+ '<section id="rollList131"><h2>I lager</h2><p>Avbrutna jobb beräknas per munstycke till och med senast registrerade lager när utskriftsfilen kan verifieras. Registrera separat spill vid manuell rensning. Vid start krävs 5 % extra per rulle, minst 2 g.</p>'+list.map((s,i)=>item(s.name,s.type+' · '+fmt(s.remaining)+' av '+fmt(s.grams)+' g · '+kr(s.price)+(s.price==null?'':' · '+money(s.price*1000/s.grams)+'/kg'),'<i class="swatch" style="background:'+s.color+'"></i>','<progress max="'+s.grams+'" value="'+s.remaining+'"></progress><small>'+esc([s.diameter?s.diameter+' mm':'',s.nozzle?'Munstycke '+s.nozzle:'',s.bed?'Bädd '+s.bed:'',s.type!=='PETG'?'Endast lager · ingen utskriftsprofil':''].filter(Boolean).join(' · '))+'</small>'+rollActions(s)+'<button data-care54="'+s.id+'">Rullkort</button><button data-edit="'+i+'">Redigera</button>')).join('')+'</section>';
+ x.insertAdjacentHTML('beforeend',trail43());sensors43();rolls131(list);
  el('newroll').onclick=()=>rollForm({});
  el('label42').onclick=()=>{rollForm({},true);el('rollform').querySelector('[data-scan]').click()};
  el('order42').onclick=()=>{orderForm();el('rollform').querySelector('[data-scan]').click()};
@@ -2537,12 +2545,13 @@ async function toggle(on){
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/creator5/sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{reg=r;pushStatus()}).catch(()=>toast('Kunde inte registrera notiser.'));
 async function refresh(){
  if(document.hidden)return;
- try{const first=!data;data=await api('overview');C5.protect(data);sample();deep43();if(first||['home','history'].includes(tab)||tab==='events'&&!el('eventsBusy'))show()}
- catch{if(el('electric'))el('electric').innerHTML='<h2>El och kostnad</h2><p>Mätvärden saknas. Försöker igen.</p>';toast('Övervakningsdata kunde inte hämtas.')}
+ try{const first=!data;data=await api('overview');C5.protect(data);overviewUnavailable=false;sample();deep43();if(first||['home','history'].includes(tab)||tab==='events'&&!el('eventsBusy'))show()}
+ catch{overviewUnavailable=true;overview130();if(el('electric'))el('electric').innerHTML='<h2>El och kostnad</h2><p>Mätvärden saknas. Försöker igen.</p>';toast('Övervakningsdata kunde inte hämtas.')}
 }
 el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){setTab(b.dataset.tab);scroller().scrollTo(0,0)}};
-el('notices').onclick=()=>{setTab('events');scroller().scrollTo(0,0)};
+el('notices').onclick=()=>{setTab(el('notices').dataset.dest||'events');scroller().scrollTo(0,0)};
 window.addEventListener('hashchange',()=>{if(choose43.open)choose43.close();if(!C5.control)el('controls').hidden=true;
+let overviewUnavailable=true;
 C5.redraw=refresh;
 setTab(location.hash.slice(1));deep43()});
 function calendar48(start,finish){
@@ -3079,12 +3088,12 @@ function stats46(mode='month'){
  })
 }
 function vision47(){
- const v=data.vision,active=data.active,fresh=active&&v?.id===active.id&&v.version===56;
+ const v=data.vision,active=data.active,fresh=!!active&&!!v&&v.id===active.id&&v.version===56;
  const stale=fresh&&Date.now()-v.at>95000;
  const title=!active?'Väntar på utskrift':!fresh?'Väntar på första bilden':active.cameraState56&&active.cameraState56!=='printing'?'Analysen vilar':stale?'Ingen färsk bild':v.reason?v.reason:v.hidden?'Sikten är begränsad':v.learning?'Lär in plattans utseende':'Inga tydliga avvikelser i synliga områden';
  const line=fresh&&!stale?(v.reason?(v.streak>=3?'Ihållande förändring':v.streak+' av 3 bilder · inväntar fler'):(v.masked?'Skrivarhuvudet skymmer en del av bilden.':'') ):'';
  const first=fresh&&v.firstFrame;
- return '<section id="camera56"><small>KAMERAÖVERVAKNING · 7.8</small><h2>'+esc(title)+'</h2>'+
+ return '<section id="camera56"><small>SKRIVARKAMERA · BILDANALYS</small><h2>'+esc(title)+'</h2>'+
  (line?'<p>'+esc(line)+'</p>':'')+
  (fresh?'<div class="pair56">'+(first?'<div>'+pic('/creator5/frames/'+v.firstFrame)+'<small>Första lagret</small></div>':'')+
  '<div>'+pic('/creator5/frames/'+v.frame)+'<small>Lager '+v.layer+' · '+dt(v.at)+'</small></div></div>':'')+
@@ -3360,9 +3369,11 @@ function tech120(id,peer){
 function home59(){
  const c=data.center59;if(!c)return '';
  const jobs=c.list.map(by59).filter(ready59);
- return `<section class="center59"><small>ALBERIQ 3D PRO · 12.4</small><h2>Planera och kalibrera</h2>
- <div class="actions"><button class="prime" data-go59="trials">Fysiska prov · 12.1</button><button data-go59="tech">Utskriftsteknik · 12.0</button><button data-go59="cal">Kalibreringscenter</button><button data-go59="compat">OpenCreator · 9.6</button><button data-go59="drift">Drift och kamerakvalitet</button><button data-go59="log">Kalibreringsjournal</button><button id="jump100">Utskriftskö</button><button data-go59="plan">Smart kö · ${jobs.length}</button><button data-go59="plate">Byggplattor</button><button data-go59="service">Underhåll ${data.service79?.due.length?' · '+data.service79.due.length+' att kontrollera':''}</button></div>
- <p>${esc(plate59(c.plate).name)} · ${jobs.length?'Nästa jobb · '+esc(jobs[0].model):'Ingen körordning vald'}</p></section>`
+ return `<section class="center59" aria-label="Verktyg">
+ <h3>Planera</h3><div class="actions"><button data-go59="plan">Smart kö · ${jobs.length}</button><button data-go59="plate">Byggplattor</button></div>
+ <p>${esc(plate59(c.plate).name)} · ${jobs.length?'Nästa jobb · '+esc(jobs[0].model):'Ingen körordning vald'}</p>
+ <h3>Kalibrera och jämför</h3><div class="actions"><button data-go59="cal">Kalibreringscenter</button><button data-go59="trials">Fysiska prov</button><button data-go59="tech">Utskriftsteknik</button><button data-go59="log">Kalibreringsjournal</button></div>
+ <h3>Sköt skrivaren</h3><div class="actions"><button data-go59="service">Underhåll${data.service79?.due.length?' · '+data.service79.due.length+' att kontrollera':''}</button><button data-go59="drift">Drift och kamerakvalitet</button><button data-go59="compat">OpenCreator</button></div></section>`
 }
 function plan59(){
  const c=data.center59,all=data.jobs.filter(ready59);
@@ -3526,6 +3537,466 @@ el('extra').addEventListener('click',e=>{
 
 
 if(!C5.control)el('controls').hidden=true;
+let overviewUnavailable=true;
 C5.redraw=refresh;
+// 13.0 · Use the panel's authenticated, same-origin feeds only.
+function cameras130(){
+ const video=el('video'),source=el('camera-source'),live=el('live'),frame=el('frame');
+ const canPair=source&&C5.secondaryCamera&&source.querySelector('option[value="camera-secondary"]')&&!el('pause').disabled;
+ const panel=document.createElement('div');
+ panel.id='cameras130';video.before(panel);panel.append(video);
+ const clearOld=()=>{
+  if(!live.classList.contains('ok'))frame.hidden=true;
+ };
+ new MutationObserver(clearOld).observe(live,{attributes:true,attributeFilter:['class'],childList:true});
+ if(!canPair)return ()=>{if(grid.hidden&&video.classList.contains('expanded'))el('expand').click()};
+ source.hidden=true;
+ panel.insertAdjacentHTML('afterbegin','<div id="views130" role="group" aria-label="Kameravy"><button data-view130="camera">Skrivaren</button><button data-view130="camera-secondary">Kamera 2</button><button data-view130="both">Båda</button></div>');
+ panel.insertAdjacentHTML('beforeend','<section class="video" id="side130" hidden><img id="image130" alt="Kamera 2" hidden><span class="badge" id="status130">Ansluter…</span><div class="tools"><button id="solo130">Visa bara Kamera 2</button><button id="expand130" aria-label="Helskärm för Kamera 2">'+el('expand').innerHTML+'</button></div></section>');
+ const side=el('side130'),image=el('image130'),status=el('status130'),buttons=[...el('views130').children];
+ const label=document.createElement('span');
+ label.className='source130';video.append(label);
+ side.insertAdjacentHTML('beforeend','<span class="source130">Kamera 2</span>');
+ let choice='camera',connection=null,url='',retryTimer,delay=1500,leaving=false;
+ function message(text,ok=false){
+  if(status.textContent!==text)status.textContent=text;
+  status.classList.toggle('ok',ok);
+  if(!ok){image.hidden=true;image.removeAttribute('src');if(url)URL.revokeObjectURL(url);url=''}
+ }
+ function wanted(){
+  return choice==='both'&&!paused&&!document.hidden&&!leaving&&!grid.hidden&&!video.classList.contains('expanded');
+ }
+ async function startSide(){
+  if(!wanted()||connection)return;
+  const c=connection=new AbortController();
+  let timer;
+  function reset(){clearTimeout(timer);timer=setTimeout(()=>c.abort(),11000)}
+  reset();message('Ansluter…');
+  try{
+   const res=await fetch('/creator5/camera-secondary',{headers,signal:c.signal,cache:'no-store'});
+   if(!res.ok)throw Error();
+   const reader=res.body.getReader(),head=new Uint8Array(4);
+   let count=0,packet=null;
+   while(wanted()&&connection===c){
+    const {value,done}=await reader.read();
+    if(done||connection!==c||c.signal.aborted)break;
+    // A chunk can split the header or contain several complete JPEGs.
+    for(let i=0;i<value.length;){
+     const out=packet||head,n=Math.min(value.length-i,out.length-count);
+     out.set(value.subarray(i,i+n),count);i+=n;count+=n;
+     if(count!==out.length)continue;
+     count=0;
+     if(!packet){
+      const size=new DataView(head.buffer).getUint32(0);
+      if(size<4||size>3000000)throw Error();
+      packet=new Uint8Array(size);continue;
+     }
+     if(packet[0]!==255||packet[1]!==216||packet.at(-2)!==255||packet.at(-1)!==217)throw Error();
+     const old=url;
+     url=URL.createObjectURL(new Blob([packet],{type:'image/jpeg'}));packet=null;
+     image.src=url;image.hidden=false;if(old)URL.revokeObjectURL(old);
+     message('Live',true);delay=1500;reset();
+    }
+   }
+  }catch{/* Independent retries keep the printer camera available. */}
+  finally{
+   clearTimeout(timer);c.abort();
+   if(connection===c){
+    connection=null;message('Ingen kontakt · försöker igen');
+    if(wanted()){retryTimer=setTimeout(()=>{retryTimer=null;startSide()},delay);delay=Math.min(delay*2,30000)}
+   }
+  }
+ }
+ image.onerror=()=>{if(url)connection?.abort()};
+ function sync(){
+  const both=choice==='both';
+  side.hidden=!both;panel.classList.toggle('dual130',both);
+  label.textContent=choice==='camera-secondary'?'Kamera 2':'Skrivaren';
+  el('pause').textContent=paused?'Visa live':both?'Pausa bilder':'Pausa bild';
+  el('pause').setAttribute('aria-label',paused?'Visa live':both?'Pausa båda kamerabilderna':'Pausa kamerabilden');
+  if(wanted()){if(!retryTimer)startSide();return}
+  clearTimeout(retryTimer);retryTimer=null;
+  connection?.abort();connection=null;delay=1500;
+  message(paused?'Bild pausad':'Ansluter…');
+ }
+ function select(value){
+  choice=buttons.some(b=>b.dataset.view130===value)?value:'camera';
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.view130===choice));
+  const primary=choice==='camera-secondary'?choice:'camera';
+  // Release the second feed before switching the main viewer to Kamera 2.
+  if(choice!=='both')sync();
+  if(source.value!==primary){source.value=primary;source.dispatchEvent(new Event('change'))}
+  if(choice==='both')sync();
+  try{localStorage.setItem('c5-view130',choice)}catch{}
+ }
+ for(const b of buttons)b.onclick=()=>select(b.dataset.view130);
+ function zoom(on){
+  side.classList.toggle('expanded',on);
+  document.body.style.overflow=on?'hidden':'';
+  el('expand130').setAttribute('aria-label',on?'Stäng helskärm':'Helskärm för Kamera 2');
+ }
+ el('expand130').onclick=()=>zoom(!side.classList.contains('expanded'));
+ el('solo130').onclick=()=>{zoom(false);select('camera-secondary');buttons[1].focus()};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&side.classList.contains('expanded'))zoom(false)});
+ el('pause').addEventListener('click',sync);
+ new MutationObserver(sync).observe(video,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pagehide',()=>{leaving=true;stop();sync()});
+ window.addEventListener('pageshow',()=>{if(leaving){leaving=false;if(!ctrl)play();sync()}});
+ try{choice=localStorage.getItem('c5-view130')||choice}catch{}
+ select(choice);
+ return ()=>{
+  if(grid.hidden){
+   if(side.classList.contains('expanded'))zoom(false);
+   if(video.classList.contains('expanded'))el('expand').click();
+  }
+  sync()
+ };
+}
+// 13.0 · Presentation only. Never infer material consumed from time or layer %.
+const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.1';
+document.title='Creator 5 Pro · AlberiQ 13.1';
+rightStack.prepend(card130);
+card130.querySelector('.timing small').textContent='Beräknad tid kvar';
+card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');
+const open130=target=>{setTab(target);scroller().scrollTo(0,0)};
+el('next130').onclick=()=>{folder100='queue';open130(el('next130').dataset.dest)};
+function fold130(node,text){
+ const d=document.createElement('details');
+ d.className='fold130';d.innerHTML='<summary>'+esc(text)+'</summary>';
+ node.prepend(d);d.append(...[...node.children].filter(child=>child!==d));
+}
+fold130(graphs,'Mätkurvor');
+fold130(el('profile'),'Utskriftsinställningar');
+function overview130(){
+ const s=state||{},st=s.status,old=document.body.classList.contains('stale')||!state;
+ const pausedJob=['pause','paused','pausing'].includes(st);
+ const printing=st==='printing'||st==='resuming';
+ const fault=!!s.errorCode&&s.errorCode!='0'||['error','failed','cancelled','canceled','cancel'].includes(st);
+ const done=['completed','done','finished','complete','finish'].includes(st);
+ const idle=['ready','idle'].includes(st);
+ const mode=old?'unknown':fault||pausedJob?'attention':printing?'working':done?'finished':idle?'idle':'other';
+ grid.dataset.mode=mode;
+ card130.classList.toggle('paused130',pausedJob);
+ const active=!old&&(printing||pausedJob);
+ card130.classList.toggle('empty',!active);
+ const file=s.printFileName;
+ const job=active&&file&&!overviewUnavailable?data?.jobs?.find(j=>j.filename===file):null;
+ const fresh=!overviewUnavailable&&data?.heartbeat&&Date.now()-data.heartbeat<=75000;
+ const run=active&&file&&fresh&&data?.active?.file===file?data.active:null;
+ const e=run?.energy,measured=e?.last&&Date.now()-e.last.at<35000&&Number.isFinite(e.kWh);
+ const priced=measured&&!e.partial&&!e.missingPrice&&Number.isFinite(run.electricity);
+ const grams=job?.grams??s.job?.grams;
+ const queue=data?.jobs?.filter(j=>!j.folder100||j.folder100==='queue').length;
+ const button=el('next130');
+ button.hidden=!data||!['idle','finished','attention'].includes(mode);
+ button.dataset.dest=idle?'queue':done&&!fault?'history':'events';
+ button.textContent=idle?'Öppna kön'+(!overviewUnavailable?' · '+queue:''):done&&!fault?'Till historiken':'Visa händelser';
+ let tip='';
+ title130.textContent=({unknown:'Kontakt saknas',working:'Pågående utskrift',attention:'Behöver din uppmärksamhet',finished:'Avslutat jobb',idle:'Nästa utskrift',other:'Skrivarstatus'})[mode];
+ if(old){
+  el('name').textContent='Väntar på skrivarstatus';el('state').textContent='Okänd';el('state').classList.remove('ok');
+  tip='Kontrollera anslutningen. Temperaturer och reglage kan visa äldre värden.';
+ }else if(fault)tip='Kontrollera skrivarens display och jobbets status på plats.';
+ else if(pausedJob)tip='Kontrollera orsaken på displayen och att filamentet löper fritt innan du återupptar.';
+ else if(done)tip='Kontrollera resultatet och registrera ditt omdöme i historiken.';
+ else if(idle){el('name').textContent='Inget aktivt jobb';tip=data?.cooldown?'Avsvalning pågår.':''}
+ else if(printing&&!s.printLayer)tip='Sluttiden visas när utskriften har börjat.';
+ if(active&&s.doorStatus==='open')tip+=' Luckan rapporteras öppen.';
+ const cell=(label,v)=>'<div><small>'+label+'</small><strong>'+esc(v)+'</strong></div>';
+ const m=el('metrics130');
+ m.hidden=!active;
+ if(active){
+  if(!printing||!Number.isFinite(s.estimatedTime)||s.estimatedTime<=0){el('left').textContent='—';el('eta').textContent='—'}
+  const markup=cell('Planerad vikt',Number.isFinite(grams)?fmt(grams)+' g':'—')+
+   cell(measured&&e.partial?'Delmätning':'El hittills',measured?fixed(e.kWh)+' kWh':'—')+
+   cell('Elkostnad',priced?fixed(run.electricity,2)+' kr':'—');
+  const foot=(!measured?'Inväntar mätdata':e.partial?'Ofullständig elmätning':!priced?'Elpris saknas':'')||
+   (Number.isFinite(job?.cost)?'Planerat material + el hittills ≈ '+fixed(job.cost+run.electricity,2)+' kr':'Materialpris saknas');
+  const html=markup+'<small>'+esc(foot)+'</small>';
+  if(m.innerHTML!==html)m.innerHTML=html;
+ }
+ const brief=el('brief130');
+ brief.hidden=!active||pausedJob||fault;
+ if(!brief.hidden)brief.textContent=[el('pct').textContent,el('left').textContent==='—'?'':el('left').textContent+' kvar',el('eta').textContent==='—'?'':'Klar ca '+el('eta').textContent].filter(v=>v&&v!=='—').join('  ·  ');
+ el('tip130').textContent=tip.trim();el('guide130').hidden=!tip&&button.hidden;
+}
+window.addEventListener('printer',()=>queueMicrotask(overview130));
+new MutationObserver(overview130).observe(document.body,{attributes:true,attributeFilter:['class']});
+const syncCameras130=cameras130();
+el('cameras130').insertAdjacentHTML('beforeend','<div id="brief130" hidden></div>');
+overview130();
+
+// 13.1 · A search result only navigates or opens a review. All machine actions
+// remain in the existing command and confirmation handlers.
+const findIcon131='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>';
+const words131=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const matches131=(text,q)=>words131(q).split(/\s+/).every(t=>words131(text).includes(t));
+const folderNames131={queue:'Kö',later:'Sparade',removed:'Borttagna',history:'Tidigare filer'};
+const lookup131=document.createElement('dialog');
+lookup131.id='lookup131';lookup131.setAttribute('aria-labelledby','lookupTitle131');
+lookup131.innerHTML='<div class="row"><h2 id="lookupTitle131">Hitta i appen</h2><button type="button" id="dismiss131">Stäng</button></div><label class="findField131">'+findIcon131+'<input type="search" id="query131" autocomplete="off" placeholder="Sök jobb, rulle eller funktion" aria-label="Sök jobb, rulle eller funktion"></label><div id="results131"></div>';
+document.body.append(lookup131);
+el('sync').insertAdjacentHTML('beforebegin','<button id="find131" title="Sök i appen (Ctrl + K)" aria-label="Sök i appen" aria-haspopup="dialog">'+findIcon131+'</button>');
+function pane131(to){
+ const pane=el('workspace131');
+ if(!pane)return;
+ pane.dataset.pane=to;
+ for(const b of pane.querySelectorAll('[data-pane131]'))b.setAttribute('aria-pressed',String(b.dataset.pane131===to));
+ for(const [selector,name] of [['#queue131','queue'],['#studio44','create'],['.center59','tools']]){
+  const target=el('extra').querySelector(selector);
+  if(target)target.hidden=to!==name;
+ }
+}
+function go131(tabName,pane,selector){
+ if(tab!==tabName||tabName==='queue'&&!el('workspace131')){
+  if((el('costEdit')||el('rollform')&&!el('rollform').hidden||el('model')?.files?.length)&&!confirm('Lämna det öppna formuläret utan att spara?'))return;
+  open130(tabName)
+ }
+ if(pane==='queue'&&folder100!=='queue'&&el('jobs')){folder100='queue';el('jobs').innerHTML=jobList()}
+ if(pane)pane131(pane);
+ scroller().scrollTo(0,0);
+ if(!selector)return;
+ const target=el('extra').querySelector(selector);
+ if(!target){toast('Vyn är inte tillgänglig just nu.');return}
+ if(target.tagName==='DETAILS'){target.open=true;target.scrollIntoView({block:'start'});target.querySelector('summary')?.focus({preventScroll:true})}
+ else {const parent=target.closest('details');if(parent)parent.open=true;target.click()}
+}
+const shortcuts131=[
+ ['Utskriftskö','jobb sparade kö lista','queue','queue'],
+ ['Skiva en modell','fil STL 3MF importera','queue','create','#import130'],
+ ['Ny byggplatta','kombinera modeller placera stöd','queue','create','#benchOpen54'],
+ ['Flerfärg','färgbyte färger verktyg M1 M2 M3 M4','queue','create','#plan49'],
+ ['Utskriftsbibliotek','modeller filer bilder','queue','create','#library55'],
+ ['Produkter','product library produktbibliotek','queue','create','#products110'],
+ ['Planera med elpris','kvart el kostnad','queue','create','#plan48'],
+ ['Produktion','tillverkning','queue','create','#production109'],
+ ['Materialrådgivaren','filament materialval','queue','create','#advisor104'],
+ ['Smart kö','planering ordning','queue','tools','[data-go59="plan"]'],
+ ['Byggplattor','PEI platta','queue','tools','[data-go59="plate"]'],
+ ['Kalibreringscenter','strykning ironing flöde finish','queue','tools','[data-go59="cal"]'],
+ ['Utskriftsteknik','G-kod acceleration hastighet temperatur','queue','tools','[data-go59="tech"]'],
+ ['Fysiska prov','prover jämför','queue','tools','[data-go59="trials"]'],
+ ['Underhåll','service','queue','tools','[data-go59="service"]'],
+ ['Drift och kamerakvalitet','felsökning','queue','tools','[data-go59="drift"]'],
+ ['OpenCreator','firmware kompatibilitet','queue','tools','[data-go59="compat"]'],
+ ['Kalibreringsjournal','kalibrera protokoll','queue','tools','[data-go59="log"]'],
+ ['Mina rullar','lager väg rulle spill saldo','rolls'],
+ ['Lägg till rulle','nytt filament registrera','rolls',null,'#newroll'],
+ ['Historik','kostnad bedöm tidigare utskrifter','history'],
+ ['Statistik och mätkurvor','elförbrukning analys','history',null,'#stats46'],
+ ['Sparade profiler','favoriter','history',null,'#manage53'],
+ ['Kameror','live Kamera 2 skrivare kamera','home'],
+ ['Notiser och händelser','trassel varningar Kamera 2 logg','events']
+];
+function results131(){
+ const q=el('query131').value.trim(),out=el('results131');out.replaceChildren();
+ const add=(name,meta,fn)=>{
+  const b=document.createElement('button');b.type='button';
+  b.innerHTML='<span>'+esc(name)+'<small>'+esc(meta)+'</small></span><span aria-hidden="true">›</span>';
+  b.onclick=()=>{lookup131.close();fn()};out.append(b)
+ };
+ if(data&&q){
+  for(const j of data.jobs.filter(j=>matches131([j.model,j.material,j.job,...(j.tools||[]).map(t=>t.name)].join(' '),q)).slice(0,12)){
+   add(j.model,(folderNames131[j.folder100||'queue']||'Utskrift')+' · '+j.stage+' · '+j.time,()=>review44(j.job))
+  }
+  for(const r of data.history.filter(r=>matches131([r.name,r.outcome,data.printResults?.[r.id]?.note].join(' '),q)).slice(0,6)){
+   add(r.name,'Historik · '+(r.start?dt(r.start)+' · ':'')+(r.outcome||'Slutstatus saknas'),()=>{
+    if(el('costEdit'))return toast('Spara eller avbryt den öppna ändringen först.');
+    go131('history');if(tab!=='history')return;
+    if(monthly)el('report').querySelector('[data-report=jobs]').click();
+    const card=[...document.querySelectorAll('#report .bill')].find(a=>a.dataset.historyId===String(r.id));
+    if(!card)return toast('Posten finns inte längre.');
+    const input=el('report').querySelector('.filter131 input');input.value=r.name;
+    el('report').querySelector('.filter131 select').value='all';input.dispatchEvent(new Event('input'));
+    card.tabIndex=-1;card.focus();card.scrollIntoView({block:'center'});
+   })
+  }
+  for(const r of data.rolls.filter(r=>matches131(r.name+' '+r.type+(position(r.id)?' M'+position(r.id):''),q)).slice(0,10)){
+   add(r.name,'Filament · '+fmt(r.remaining)+' g kvar',()=>careDialog54(r))
+  }
+ }
+ for(const [title,terms,page,pane,selector] of shortcuts131){
+  if(matches131(title+' '+terms+' '+C5.translateLabel(title),q)&&(!selector||data)&&(pane!=='tools'||data?.center59))add(title,tabs[page]+(pane==='create'?' · Skapa':pane==='tools'?' · Verktyg':''),()=>go131(page,pane,selector))
+ }
+ if(!out.children.length)out.innerHTML='<p>Inga träffar. Prova modellnamn, färg eller funktion.</p>';
+}
+el('find131').onclick=()=>{
+ el('query131').value='';results131();lookup131.showModal();el('query131').focus()
+};
+el('dismiss131').onclick=()=>lookup131.close();
+el('query131').oninput=results131;
+el('query131').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='Enter'){e.preventDefault();el('results131').querySelector('button')?.focus()}};
+lookup131.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();lookup131.close();return}
+ if(!e.target.closest('#results131')||!['ArrowDown','ArrowUp'].includes(e.key))return;
+ e.preventDefault();(e.key==='ArrowUp'?e.target.previousElementSibling||el('query131'):e.target.nextElementSibling)?.focus()
+});
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open],.video.expanded')){
+  e.preventDefault();el('find131').click()
+ }
+});
+el('extra').addEventListener('click',e=>{
+ const pane=e.target.closest('[data-pane131]')?.dataset.pane131;
+ if(pane)pane131(pane);
+});
+function queueShell131(){
+ const x=el('extra'),jobs=el('jobs').closest('section');
+ jobs.id='queue131';
+ const bar=document.createElement('div');bar.id='workspace131';
+ bar.innerHTML='<div class="row"><h2>Utskrifter</h2><button id="quickCreate131" class="prime">＋ Nytt jobb</button></div><div class="switch131" role="group" aria-label="Utskrifter"><button data-pane131="queue">Mina jobb</button><button data-pane131="create">Skapa</button><button data-pane131="tools">Verktyg</button></div>';
+ x.prepend(bar);bar.after(jobs);
+ jobs.querySelector('h2').remove();
+ const importBox=el('import130');
+ el('studio44').querySelector('.row').after(importBox);
+ el('quickCreate131').onclick=()=>{pane131('create');importBox.open=true;importBox.querySelector('summary').focus({preventScroll:true})};
+ const tools=x.querySelector('.center59');
+ if(tools){
+  tools.setAttribute('aria-label','Verktyg');
+ }else bar.querySelector('[data-pane131="tools"]').hidden=true;
+ pane131('queue');
+}
+function queueItem131(j,ready,details,actions){
+ const t=j.tools?.length?j.tools:[{slotId:j.spool?1:null,name:data.rolls.find(x=>x.id===j.spool)?.name||j.material}];
+ const color=t.map(v=>'<span>'+esc((v.slotId?'M'+v.slotId+' · ':'')+(v.name||j.material||'Filament saknas'))+'</span>').join('');
+ const issue=ready&&(!j.enough||!j.placement);
+ return '<article class="job131"><div class="top131">'+pic('/creator5/preview/'+j.job)+'<div><small class="tag131">'+esc(j.stage)+'</small><h3>'+esc(j.model)+'</h3><div class="jobNums131">'+esc(j.time)+' · '+fmt(j.grams)+' g · '+kr(j.cost)+'</div></div></div><div class="materials131">'+color+'</div>'+
+  (j.pauseLayer?'<p class="warn43">Planerad paus vid '+fmt(j.pauseZ)+' mm</p>':'')+
+  (issue?'<p class="warn43">'+[!j.placement?'Kontrollera rullplacering och diameter.':'',!j.enough?'För lite filament på vald rulle.':''].join(' ')+'</p>':'')+
+  (j.contact58?.risk?'<p class="warn43">Kontrollera fästet på första lagret.</p>':'')+
+  '<button class="prime review131" data-review="'+j.job+'">Granska jobb</button>'+
+  '<details><summary>Inställningar och fler val</summary><small>'+esc(qualityLabel(j))+'</small>'+details+actions+'</details></article>'
+}
+
+// Keep search/filter state through the existing history refresh, including focus.
+function filter131(host,items,rows,labels,prompt,key){
+ const prev=host.dataset.filterKey===key?host.querySelector('.filter131'):null;
+ if(prev)prev.remove();
+ const box=document.createElement('div');box.className='filter131';
+ box.innerHTML='<label class="findField131">'+findIcon131+'<input type="search" aria-label="'+esc(prompt)+'" placeholder="'+esc(prompt)+'"></label><select aria-label="Filtrera '+esc(key)+'">'+labels.map(([id,n])=>'<option value="'+id+'">'+esc(n)+'</option>').join('')+'</select><small aria-live="polite"></small>';
+ const input=box.querySelector('input'),select=box.querySelector('select');
+ const run=()=>{
+  let count=0;
+  items.forEach((card,i)=>{
+   const [label,flags]=rows[i];
+   const keep=card.contains(el('costEdit'))||((select.value==='all'||flags.includes(select.value))&&matches131(label,input.value));
+   card.hidden=!keep;if(keep)count++
+  });
+  box.querySelector('small').textContent=count?count+' av '+items.length+' visas':'Inga träffar. Ändra sökningen eller filtret.';
+ };
+ input.oninput=select.onchange=run;
+ items[0].before(box);host.dataset.filterKey=key;
+ return {run,input,select}
+}
+function report131(list,old){
+ if(monthly||!list.length)return;
+ const report=el('report'),articles=[...report.querySelectorAll('article.bill')];
+ if(articles.length!==list.length)return;
+ const rows=list.map((r,i)=>{
+  const outcome=data.printResults?.[r.id],grade=outcome?.grade;
+  const article=articles[i];article.dataset.historyId=r.id;
+  const info=document.createElement('div');info.className='historyHead131';
+  const assessed=['Godkänd','Misslyckad','Delvis lyckad'].includes(grade);
+  const state=!r.outcome?'active':assessed?grade==='Godkänd'?'approved':'issue':'unrated';
+  info.dataset.grade=state;info.textContent=!r.outcome?'Pågår':assessed?grade:'Ej bedömd';
+  article.prepend(info);
+  const details=document.createElement('details');details.className='moreHistory131';details.innerHTML='<summary>Kostnader och fler val</summary>';
+  const main=article.querySelector(':scope > .item');
+  const buttons=document.createElement('div');buttons.className='actions';
+  for(const node of article.querySelectorAll('[data-movie],[data-result64]'))buttons.append(node);
+  const amount=article.querySelector(':scope > .row');
+  const verdict=article.querySelector('.verdict131');
+  for(const node of [...article.children]){
+   if(![info,main,amount,verdict].includes(node))details.append(node)
+  }
+  if(buttons.children.length)article.append(buttons);
+  if(r.outcome){
+   details.open=old.open.has(String(r.id));details.dataset.record=r.id;
+   article.append(details)
+  }else article.append(...[...details.children].slice(1));
+  return [[r.name,r.file,grade,r.outcome,outcome?.note,...(r.tools||[]).map(t=>t.name)].join(' '),[state,...(r.outcome&&r.outcome!=='Klar'?['interrupted']:[])]]
+ });
+ const {input,select,run}=filter131(report,articles,rows,[['all','Alla resultat'],['unrated','Ej bedömda'],['approved','Godkända'],['issue','Helt eller delvis misslyckade'],['interrupted','Avbrutna eller osäkra']],'Sök jobb eller anteckning','historik');
+ input.value=old.query;select.value=old.choice;run();
+ if(old.focus){input.focus({preventScroll:true});input.setSelectionRange(old.start,old.end)}
+}
+function oldReport131(){
+ const q=el('report')?.querySelector('.filter131 input');
+ return {query:q?.value||'',focus:q===document.activeElement,start:q?.selectionStart,end:q?.selectionEnd,choice:el('report')?.querySelector('.filter131 select')?.value||'all',
+ open:new Set([...document.querySelectorAll('#report details[data-record][open]')].map(e=>e.dataset.record))}
+}
+function rolls131(list){
+ const base=el('rollList131'),stock=el('stock42'),slots=el('heads43');
+ const rows=[...base.querySelectorAll(':scope > .item')];
+ const heading=base.querySelector('h2');heading.textContent='Mina rullar';
+ const note=base.querySelector('p');base.append(note);
+ slots.after(base);base.before(el('rollform'));
+ const link=document.createElement('button');link.type='button';link.textContent='Visa alla rullar';link.onclick=()=>base.scrollIntoView({block:'start'});
+ stock.querySelector('.actions').append(link);
+ if(!rows.length){base.insertAdjacentHTML('beforeend','<p>Inga registrerade rullar ännu.</p>');return}
+ if(rows.length!==list.length)return;
+ const search=list.map((r,i)=>{
+  const flags=[],n=position(r.id);
+  if(n)flags.push('mounted');
+  if(r.remaining<=0)flags.push('empty');else flags.push('stock');
+  if(r.remaining>0&&info54(r).low)flags.push('low');
+  const cell=rows[i].lastElementChild,more=document.createElement('details');
+  more.innerHTML='<summary>Hantera rullen</summary>';
+  const actions=cell.querySelector('.actions'),edit=cell.querySelector('[data-edit]');
+  if(actions&&edit){more.append(actions,edit);cell.append(more)}
+  const b=cell.querySelector('[data-care54]');
+  if(b)b.className='rollInfo131';
+  return [[r.name,r.type,n?'M'+n:''].join(' '),flags]
+ });
+ const f=filter131(base,rows,search,[['all','Alla rullar'],['mounted','Monterade'],['stock','I lager'],['low','Lågt saldo'],['empty','Slut']],'Sök färg, material eller M1–M4','filament');
+ f.run()
+}
+function review131(box,j){
+ const segment=box.querySelector(':scope > .segments'),image=el('plate44'),layers=el('layer44');
+ const top=document.createElement('div');top.className='summary131';
+ top.innerHTML=[['Tid',j.time],['Material',fmt(j.grams)+' g'],['Filament',kr(j.cost)]].map(([label,v])=>'<div><small>'+label+'</small><b>'+esc(v)+'</b></div>').join('');
+ if(segment&&image&&layers){
+  const first=box.firstElementChild;
+  first.after(top,segment,image,layers);
+  const step=document.createElement('div');step.className='steps131';
+  const targets=new Set([1,...(j.timeline||[]).slice(1,5).map(t=>t[0]),j.layers]);
+  for(const k of targets){
+   if(!Number.isInteger(k)||k<1||k>j.layers)continue;
+   const b=document.createElement('button');b.type='button';b.textContent=k===1?'Första':k===j.layers?'Sista':'Byte vid '+k;
+   b.onclick=()=>{const range=layers.querySelector('input[type=range]');range.value=k;range.dispatchEvent(new Event('input'))};
+   step.append(b);
+  }
+  layers.querySelector('input[type=range]').after(step);
+ }
+ const issues=[];
+ if(data.active&&['Förberedd','Överförd'].includes(j.stage))issues.push('Skrivaren kör redan ett jobb.');
+ if(!j.placement||!j.tools&&mounted(1)?.id!==j.spool)issues.push('Kontrollera rullarnas plats och diameter.');
+ if(!j.enough)issues.push('Kontrollera mängden filament på valda rullar.');
+ const warn=el('reviewTech120')?.previousElementSibling;
+ if(warn?.classList.contains('warn43')&&issues.length){warn.textContent=issues.join(' ');top.after(warn)}
+}
+function overviewNav131(){
+ const jump=document.createElement('button');jump.id='running131';jump.hidden=true;
+ jump.onclick=()=>go131('home');el('extra').before(jump);
+ const quick=document.createElement('div');quick.id='idle131';quick.hidden=true;
+ quick.innerHTML='<button>Skapa nytt jobb</button><button>Visa filament</button>';el('guide130').append(quick);
+ quick.children[0].onclick=()=>go131('queue','create');quick.children[1].onclick=()=>go131('rolls');
+ function sync(){
+  const m=grid.dataset.mode;
+  quick.hidden=!data||m!=='idle';
+  jump.hidden=tab==='home'||!['attention','working','unknown'].includes(m);
+  if(!jump.hidden){
+   jump.dataset.mode=m;
+   const label=[el('state').textContent,m==='working'&&el('pct').textContent!=='—'?el('pct').textContent:'',m==='working'&&el('eta').textContent!=='—'?'Klar ca '+el('eta').textContent:''].filter(Boolean).join(' · ');
+   if(jump.textContent!==label)jump.textContent=label;
+  }
+ }
+ new MutationObserver(sync).observe(grid,{attributes:true,attributeFilter:['hidden','data-mode']});
+ sync();
+}
+overviewNav131();
+
 setTab(location.hash.slice(1));refresh();setInterval(refresh,10000)
 })();

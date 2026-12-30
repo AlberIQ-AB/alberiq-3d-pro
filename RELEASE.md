@@ -7,3 +7,9 @@
 3. Confirm repository owner, visibility and support contacts before publishing. Use a clean source archive when history is unnecessary. Verify the archive on a second installation and publish its SHA-256 digest alongside the release.
 4. Before inviting contributions, configure private vulnerability reporting, review requirements and read-only workflow permissions. Enable Discussions with Ideas, Q&A and Show and tell. Pin the safety and privacy guidance. Keep automation separate from printer networks.
 5. Require green CI on the chosen commit. Tag the approved revision and include tested platforms, known limitations and rollback instructions in the release notes.
+
+## 13.1 preview verification
+
+Use synthetic data first. Exercise overview, job review, both camera modes, camera loss and reconnect, search, roll filters, events and assessment filters. Check 320, 390, 768, 1024 and 1440 px layouts. Browser emulation leaves physical Safari, hardware, real camera latency and clean-install acceptance open. Track results against the [roadmap](ROADMAP.md).
+
+Before upgrading, keep the previous revision, dependencies, configuration and a verified private backup. During idle maintenance, restore the previous application and matching settings if needed. Follow [recovery](RECOVERY.md) for private data. Confirm read-only status, camera freshness and queue integrity before enabling control again.

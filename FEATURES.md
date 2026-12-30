@@ -1,6 +1,14 @@
-# What's in the 12.4 community preview
+# What's in the 13.1 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
+
+## Find your next action
+
+- **Before a print** open Prints → My jobs. Compare duration, material, file and layers. Use Create for import and Tools for preparation. Reopen earlier files from Prints. Use the magnifier or Ctrl/Cmd + K to search across jobs, history, rolls and tools.
+- **During a print** follow the status bar back to Overview. Check a warning in Events. If a local second view is enabled, switch between views or display both. Check the physical plate when an image is stale or ambiguous.
+- **After a print** filter History by assessment and search job names or notes. Record the observed result even for a completed job. Search material by color, type or slot and filter mounted, low or empty rolls.
+
+The community build keeps power readings read-only. You supply any tariff or meter integration and the optional second image source. It ships without site credentials, private product data or a camera vendor account.
 
 ## Prepare a plate
 

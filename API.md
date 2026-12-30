@@ -42,3 +42,9 @@ See [MCP setup](MCP.md) for the local client and ChatGPT transport distinction. 
 - POST /queue100 takes job, from, to and rev. Use queue, later or removed as the destination. A stale revision fails.
 - POST /review77, /tech120 and /objects72 review prepared jobs. POST /print-result records a physical result. POST /products110 and /production109 manage versions and batches.
 - Launch checks return firmware and mapping124 when available. Full leveling is the default. Never cache or reuse a nonce. The bridge checks control policy independently. The public panel has no outlet or timer route.
+
+## Dashboard 13.1
+
+The live panel exposes a boolean `secondaryCamera` in preferences. GET `/creator5/camera-secondary` has the same owner, host, origin and X-Panel checks and binary framing as the primary feed. Each JPEG has a four-byte unsigned big-endian size prefix. The route returns 404 when disabled and 429 at five concurrent viewers. A missing, old or invalid snapshot closes the stream. Display an unavailable state until new frames arrive. Do not infer the condition of the bed from a disconnected stream.
+
+Search and filters run on loaded records. Choosing a search result opens a view or job review. The existing launch and acknowledgment checks still apply.
