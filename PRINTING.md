@@ -62,6 +62,12 @@ Compare two slices before spending material. A short coupon only tests that coup
 2. After cooling note removal by hand, tools needed, damage or stuck material. Check the slot width and fit against its intended mate. Measure the pin across two perpendicular directions at the same height and note damage at the brim.
 3. Save observations separately from explanations and changes. Two diameters do not certify roundness. A good fit does not qualify a load-bearing part.
 
+## Small pins with end tabs
+
+The first-layer review checks small elongated footprints for wide ends joined to a narrow body by two thin links. A pad may stay attached when the pin itself comes loose. Inspect the first two layers, count the lines connecting each pad and check how much of the pin touches the bed. A large total contact area across the plate can hide this risk.
+
+The check uses a quarter-millimetre raster and projected widths. It looks for two links roughly 1 mm wide or less in a limited range of shapes. It cannot certify strength, resolve every angle or identify the cause of an earlier failure. Compare a separate test with removable short-end tabs before repeating a large mixed plate. Check roundness and fit after cooling.
+
 ## Shared plate acceptance
 
 Inspect both standalone and shared layers, especially paths between objects. A 6 mm layout gap is the placement rule for model bounds. It cannot certify toolhead clearance. For a controlled trial record the actual time including startup, bed changes, removal and pauses. Weigh discarded material separately and compare outcomes on every part. Do not treat an interrupted run as a completed timing reference.

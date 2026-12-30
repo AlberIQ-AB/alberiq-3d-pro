@@ -5,6 +5,7 @@
  c.locale=english?'en-GB':'sv-SE';
  document.documentElement.lang=english?'en':'sv';
  const words={
+ "Smala förbindelser till bredare ändar på lager 1. Kontrollera stiftets egen kontaktyta och granska ändfästena i lagervyn. Prova små stift separat.":"Narrow connections to wider ends on layer one. Check the pin footprint and its end tabs in the layer view. Test small pins separately.",
  "KAMERAÖVERVAKNING":"CAMERA MONITORING", "Planera och kalibrera":"Plan and calibrate", "Kvittera utskrift":"Acknowledge print",
  "bedömda":"rated", "Kvartspriset används utan extra påslag.":"The quarter-hour rate excludes additional markups.",
  "Jämför G-kod":"Compare G-code", "Nivellering":"Bed leveling",

@@ -1,3 +1,46 @@
+// Advisory shape test for short, narrow first-layer parts with end pads.
+// Align the raster to the principal axis. Widths include 0.25 mm cells.
+// This does not estimate bond strength or prove that a part has detached.
+export const pinWarning='Smala förbindelser till bredare ändar på lager 1. Kontrollera stiftets egen kontaktyta och granska ändfästena i lagervyn. Prova små stift separat.';
+function thinEnds(q,stride){
+ if(q.length<96||q.length>1800)return false
+ let x=0,y=0
+ for(const a of q){x+=a%stride;y+=Math.floor(a/stride)}
+ x/=q.length;y/=q.length
+ let xx=0,yy=0,xy=0
+ for(const a of q){
+  const u=a%stride-x,v=Math.floor(a/stride)-y
+  xx+=u*u;yy+=v*v;xy+=u*v
+ }
+ const theta=Math.atan2(2*xy,xx-yy)/2,c=Math.cos(theta),s=Math.sin(theta)
+ const spans=new Map()
+ for(const a of q){
+  const u=a%stride-x,v=Math.floor(a/stride)-y
+  const i=Math.round((c*u+s*v)/2),z=c*v-s*u
+  const pair=spans.get(i)||[z,z]
+  spans.set(i,[Math.min(pair[0],z),Math.max(pair[1],z)])
+ }
+ const keys=[...spans.keys()],lo=Math.min(...keys),hi=Math.max(...keys)
+ if(hi-lo<16||hi-lo>72||spans.size!==hi-lo+1)return false
+ const w=Array.from({length:hi-lo+1},(_,i)=>{
+  const [a,b]=spans.get(lo+i)
+  return (b-a+1)/4
+ })
+ if(Math.max(...w)>9||Math.max(...w)*2.5>(hi-lo)/2)return false
+ const third=Math.floor(w.length/3)
+ const body=w.slice(third,-third)
+ if(Math.max(...body)>3||Math.min(...body)<1.05)return false
+ function neck(side){
+  let wide=false
+  for(let i=0;i<third;i++){
+   if(side[i]>=2.25)wide=true
+   if(wide&&side[i]<=1&&side[i+1]<=1)return true
+  }
+  return false
+ }
+ return neck(w)&&neck(w.reverse())
+}
+
 // First-layer raster, millimetres. Keep model, brim and supports separate.
 // Connectivity is a toolpath estimate, not a physical bond or an object id.
 export function foot97(g){
@@ -23,6 +66,7 @@ export function foot97(g){
    }
   }
  }
+ let pairs=0
  const patches=[],steps=[-1,1,stride,-stride,stride+1,stride-1,1-stride,-1-stride]
  let support=0,brim=0,model=0
  for(let n=0;n<grid.length;n++){
@@ -44,14 +88,16 @@ export function foot97(g){
   model+=q.length
   if(q.length<16)continue
   const width=(right-left+1)/4,depth=(back-front+1)/4
+  if(thinEnds(q,stride))pairs++
   patches.push({area:q.length/16,width,depth,brim:near>=4,x:(left-6)/4,y:(front-6)/4})
  }
  if(!model)return null
- return {area:model/16,brim:brim/16,support:support/16,partial:partial||patches.length>100,count:patches.length,patches:patches.sort((a,b)=>b.area-a.area).slice(0,100)}
+ return {...(pairs?{thinEnds:pairs}:{}),area:model/16,brim:brim/16,support:support/16,partial:partial||patches.length>100,count:patches.length,patches:patches.sort((a,b)=>b.area-a.area).slice(0,100)}
 }
 export function risk97(f,height){
  if(!f)return ['Ingen säker analys av modellens första lager.']
  const lines=['9.7 · Modell '+Math.round(f.area)+' mm² · stöd '+Math.round(f.support)+' mm² · fästkant '+Math.round(f.brim)+' mm².']
+ if(f.thinEnds)lines.push(pinWarning)
  if(f.partial)lines.push('Ofullständig kontaktkarta. Kontrollera bågar och små områden i lagervyn.')
  const slim=f.patches.filter(p=>Math.min(p.width,p.depth)<5||p.area<48||height>4*Math.min(p.width,p.depth))
  if(slim.length)lines.push('Kontrollera '+slim.length+' smala eller små fotytor. Hela jobbets höjd används som övre gräns.')

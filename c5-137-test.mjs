@@ -2,6 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {foot97,pinWarning,risk97} from './c5-foot97.mjs';
+function pinFixture(turn,link,pads=true){
+ const g=[';LAYER_CHANGE',';TYPE:Outer wall'];
+ const xy=(x,y)=>turn?'X'+(30+y)+' Y'+(30+x):'X'+(30+x)+' Y'+(30+y);
+ function stroke(a,b,y,w){
+  g.push(';WIDTH:'+w,'G0 '+xy(a,y),'G1 '+xy(b,y)+' E0.03');
+ }
+ for(const y of [-.4,0,.4])stroke(-4,4,y,.45);
+ if(pads)for(const d of [-1,1]){
+  for(let n=-4;n<=4;n++)stroke(6*d,9*d,n*.4,.45);
+  if(link)stroke(4*d,6*d,0,link);
+ }
+ return g.join('\n')+'\n;LAYER_CHANGE\n';
+}
+test('narrow links between small parts and wide ends trigger first-layer review',()=>{
+ for(const turn of [true,false]){
+  const f=foot97(pinFixture(turn,.64));
+  assert.equal(f.count,1);
+  assert.equal(f.thinEnds,1);
+  assert.equal(risk97(f,4).filter(x=>x===pinWarning).length,1);
+  assert.equal(foot97(pinFixture(turn,1.6)).thinEnds,undefined);
+  assert.equal(foot97(pinFixture(turn,0)).thinEnds,undefined);
+  assert.equal(foot97(pinFixture(turn,0,false)).thinEnds,undefined);
+ }
+});
 const js=readFileSync(new URL('./c5-app.js',import.meta.url),'utf8');
 const lib=js.slice(js.indexOf('function detector137('),js.indexOf('function pilot137('));
 const {session137,detector137}=runInNewContext(lib+';({session137,detector137})');
