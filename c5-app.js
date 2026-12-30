@@ -585,7 +585,7 @@ function grade121(id,back){
   const j=data.jobs.find(x=>x.filename===r?.file),old=data.printResults?.[id];
   if(!j||!r?.outcome)return;
   chooser('Bedöm utskriften','<form class="lab47" id="result64"><b>'+esc(r.name)+'</b><label>Fysiskt resultat<select required name="grade"><option value="">Välj resultat</option>'+['Godkänd','Delvis lyckad','Misslyckad'].map(x=>'<option '+(old?.grade===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'+measures121(old,j,!!back)+'<label>Vad fungerade eller behöver ändras nästa gång?<textarea name="note" maxlength="240">'+esc(old?.note||'')+'</textarea></label><label>Missade kameran något fel?<select name="missed"><option value="">Ej granskat</option><option value="yes" '+(old?.missed===true?'selected':'')+'>Ja</option><option value="no" '+(old?.missed===false?'selected':'')+'>Nej</option></select></label><label>'+(old?.photo?'Byt resultatfoto (valfritt)':'Resultatfoto (valfritt)')+'<input type="file" accept="image/*" name="photo"></label><small>Fotot sparas i privat historik. Omdömet visas vid identiska utskriftsbanor.</small><button class="prime">Spara omdöme</button></form>');
-  const form=el('result64');
+  const form=el('result64');notes134(form);
   if(back){
    const cancel=document.createElement('button')
    cancel.type='button';cancel.textContent='Tillbaka till jämförelsen';cancel.onclick=back;form.append(cancel)
@@ -880,7 +880,7 @@ function show(){
  if(tab==='events'){
  const more=el('pushDetails131')?.open;
  x.innerHTML='<section id="activity131"><div class="row"><h2>Notiser</h2><small>'+(!warning&&data.heartbeat?'Övervakningen svarar':'Kontrollera anslutningen')+'</small></div><div class="actions"><button id="recent131">Senaste händelser</button><button id="settings131">Notisinställningar</button></div></section>'+vision47()+'<section><details id="pushDetails131"'+(more?' open':'')+'><summary>Notiser till telefonen</summary><p>Efter en klar eller avbruten utskrift får du en separat notis när skrivaren har svalnat. Ingen automatisk avstängning sker.</p><p>På iPhone behöver du lägga till den här HTTPS-sidan på hemskärmen i Safari. Öppna sedan appen därifrån och tillåt notiser. Tailscale behövs för att visa bilder.</p><div class="actions"><button id="join" class="prime">Aktivera och testa</button><button id="leave">Stäng av här</button></div><p id="pushstatus"></p></details></section><section id="eventLog131"><h2>Händelser</h2>'+(!data.events.length?'<p>Inga registrerade händelser.</p>':'')+'<p>Kameran letar efter tecken på trassel, förskjutning och plast vid munstycket. En notis betyder att du behöver titta närmare.</p>'+data.events.map(e=>item(e.title,dt(e.time)+' · '+e.body,e.frame?pic('/creator5/frames/'+e.frame):'')).join('')+'</section>';
- el('recent131').onclick=()=>el('eventLog131').scrollIntoView({block:'start'});
+ actions132();el('recent131').onclick=()=>el('eventLog131').scrollIntoView({block:'start'});
  el('settings131').onclick=()=>{el('pushDetails131').open=true;el('pushDetails131').scrollIntoView({block:'start'})};
  el('join').onclick=()=>toggle(true);el('leave').onclick=()=>toggle(false);pushStatus()
  }
@@ -895,6 +895,7 @@ function info54(r){
  return {...row,limit,low:r.remaining<=limit,rev:row.rev||0};
 }
 function careDialog54(r){
+ if(position(r.id))goal132(2);
  const c=info54(r),rows=data.prices54?.[r.id]||[];
  const prices=rows.length?rows:r.price==null?[]:[r];
  chooser(r.name,`<form id="care54" class="lab47"><p>${dot43(r)} ${stockInfo(r)}</p>
@@ -1887,7 +1888,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.1</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.4</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -2125,6 +2126,9 @@ async function timeline94(id,initial){
     (job.film55?'<button data-seek94>▶ Spela härifrån</button>':'')+
     (e?'<p>'+esc(e.reason||'Varning')+' · '+esc(e.label||'Obedömd')+(tag?.onset?' · fördröjning '+fmt((e.at-tag.onset)/1000)+' s':'')+'</p>'+(data.warnings.some(x=>x.frame===path)?'<button data-scene86="'+path+'">Möjliga objekt</button><div></div>':''):'')+
     '<button data-onset>Första synliga fel'+(onset!=null?' · #'+(onset+1):'')+'</button><div class="actions">'+(e?'<button data-mark="Fel">Verkligt fel</button><button data-mark="Normal">Falsklarm</button>':'<button data-mark="Missat">Missat fel</button>')+(tag?'<button data-mark="Ångra">Ångra markering</button>':'')+'</div>'
+    if(e&&Number.isFinite(e.at)){
+     el('focus94').insertAdjacentHTML('afterbegin',pairView133(id,e.at,f.layer||e.layer,f.tool,f.raw?path:null));
+    }
     const scene=box.querySelector('[data-scene86]')
     if(scene)scene.onclick=()=>inspect86(scene)
    }
@@ -2251,7 +2255,7 @@ function review44(id){
  (ready&&!canStart?'<p class="warn43">Kontrollera rullplacering, diameter, saldo och pågående jobb.</p>':'')+
  '<button id="reviewTech120">Jämför G-kod</button><div id="launch44">'+(canStart?'<button class="prime" id="check44">Kontrollera inför start</button>':again?'<button id="copy44">Förbered ny kopia i kön</button>':'')+'</div></div>');
  const box=el('review44'),feedback=choose43.querySelector('[role=status]'),area=el('layer44'),slider=area.querySelector('input'),canvas=area.querySelector('canvas'),ctx=canvas.getContext('2d');
- review131(box,j);el('reviewTech120').onclick=()=>tech120(id)
+ review131(box,j);review134(box,j);el('reviewTech120').onclick=()=>tech120(id)
  let sim85,reading85,playing85=false,next85;
  const play=box.querySelector('#play85'),frame=box.querySelector('#frame85');
  function stop85(){playing85=false;clearTimeout(next85);play.textContent='Spela från valt lager'}
@@ -2352,7 +2356,7 @@ function review44(id){
    const holder=el('launch44');
    if(!result.report||!result.digest)throw Error('Ladda om panelen för att granska lärdomarna.');
    const report=detail97(result.report.foot97)+audit93(result.report.audit93)+'<b>Erfarenheter och kontroller</b>'+result.report.checks.map(x=>'<p class="warn43">'+esc(x)+'</p>').join('')+result.report.notes.map(x=>'<p>'+esc(x)+'</p>').join('');
-   holder.innerHTML='<form>'+levelForm122(result)+report+'<label><input type="checkbox" required name="reviewed"> Jag har granskat punkterna för det här jobbet</label><b>Bekräfta vid skrivaren</b><p>Kontrollen gäller i 90 sekunder.</p>'+
+   holder.innerHTML='<form>'+levelForm122(result)+lessons134(j)+report+'<label><input type="checkbox" required name="reviewed"> Jag har granskat punkterna för det här jobbet</label><b>Bekräfta vid skrivaren</b><p>Kontrollen gäller i 90 sekunder.</p>'+
     ['Byggplattan sitter plant och är tom',j.tools?'Jag har kontrollerat färger och PETG i valda munstycken':'Rätt PETG-rulle är laddad i M1','Jag är vid skrivaren och övervakar starten'].map((l,i)=>'<label><input type="checkbox" required name="c'+i+'">'+l+'</label>').join('')+
     '<label>Skriv START för att bekräfta<input name="confirm" required pattern="START" autocomplete="off"></label><button class="prime">Överför och starta utskrift</button></form>';
    const f=holder.querySelector('form'),levelChoice=bindLevel122(f,result);f.scrollIntoView({block:'nearest'});
@@ -2548,7 +2552,11 @@ async function refresh(){
  try{const first=!data;data=await api('overview');C5.protect(data);overviewUnavailable=false;sample();deep43();if(first||['home','history'].includes(tab)||tab==='events'&&!el('eventsBusy'))show()}
  catch{overviewUnavailable=true;overview130();if(el('electric'))el('electric').innerHTML='<h2>El och kostnad</h2><p>Mätvärden saknas. Försöker igen.</p>';toast('Övervakningsdata kunde inte hämtas.')}
 }
-el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){setTab(b.dataset.tab);scroller().scrollTo(0,0)}};
+el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){
+  if(tab===b.dataset.tab)return;
+  if((el('costEdit')||el('rollform')&&!el('rollform').hidden||el('model')?.files?.length)&&!confirm(label134('Lämna det öppna formuläret utan att spara?','Leave this form without saving?')))return;
+  setTab(b.dataset.tab);scroller().scrollTo(0,0)
+ }};
 el('notices').onclick=()=>{setTab(el('notices').dataset.dest||'events');scroller().scrollTo(0,0)};
 window.addEventListener('hashchange',()=>{if(choose43.open)choose43.close();if(!C5.control)el('controls').hidden=true;
 let overviewUnavailable=true;
@@ -3655,8 +3663,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.1';
-document.title='Creator 5 Pro · AlberiQ 13.1';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.4';
+document.title='Creator 5 Pro · AlberiQ 13.4';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');
@@ -3810,12 +3818,17 @@ function results131(){
     if(!card)return toast('Posten finns inte längre.');
     const input=el('report').querySelector('.filter131 input');input.value=r.name;
     el('report').querySelector('.filter131 select').value='all';input.dispatchEvent(new Event('input'));
+    if(data.printResults?.[r.id])goal132(4);
     card.tabIndex=-1;card.focus();card.scrollIntoView({block:'center'});
    })
   }
   for(const r of data.rolls.filter(r=>matches131(r.name+' '+r.type+(position(r.id)?' M'+position(r.id):''),q)).slice(0,10)){
    add(r.name,'Filament · '+fmt(r.remaining)+' g kvar',()=>careDialog54(r))
   }
+ }
+ if(data){
+  if(matches131('Mobiltest Mobile check Safari',q))add(label134('Mobiltest','Mobile check'),'13.2',study132);
+  if(matches131('Bildjämförelse Camera timeline kameror',q))add(label134('Bildjämförelse','Camera timeline'),'13.3',inspect133);
  }
  for(const [title,terms,page,pane,selector] of shortcuts131){
   if(matches131(title+' '+terms+' '+C5.translateLabel(title),q)&&(!selector||data)&&(pane!=='tools'||data?.center59))add(title,tabs[page]+(pane==='create'?' · Skapa':pane==='tools'?' · Verktyg':''),()=>go131(page,pane,selector))
@@ -3997,6 +4010,275 @@ function overviewNav131(){
  sync();
 }
 overviewNav131();
+const overviewUnavailable134=()=>overviewUnavailable;
+// 13.2–13.4. The workspace only reads existing dashboard data and visible images.
+const label134=(sv,en)=>document.documentElement.lang.startsWith('en')?en:sv;
+const slot134=n=>Number.isInteger(n)&&n>=1&&n<=4?'M'+n:'—';
+function change134(j){
+ const path=j.timeline||[];
+ const i=path.findIndex(([l,t],k)=>k>0&&Number.isInteger(l)&&l>0&&l<=j.layers&&Number.isInteger(t)&&Number.isInteger(path[k-1][1])&&path[k-1][1]!==t);
+ if(i<1)return;
+ return {layer:path[i][0],slots:[path[i-1][1],path[i][1]].map(t=>slot134(j.tools?.find(x=>x.toolId===t)?.slotId))};
+}
+function pair134(frames,id,at,side){
+ if(!Number.isSafeInteger(id)||!Number.isFinite(at)||at<=0)return null;
+ const match=frames.filter(x=>x.id===id&&x.side===side&&Math.abs(at-x.at)<=15000)
+  .sort((a,b)=>Math.abs(a.at-at)-Math.abs(b.at-at)||a.at-b.at)[0];
+ return match?{...match,offset:match.at-at,late:Math.abs(match.at-at)>3000}:null;
+}
+function previous134(j,all){
+ const digest=x=>/^[0-9a-f]{64}$/.test(x?.pathHash||x?.sha256)?x.pathHash||x.sha256:null;
+ const matches=[];
+ for(const h of all.history){
+  if(!h.outcome||!h.file)continue;
+  const rows=all.jobs.filter(p=>p.filename===h.file);
+  const old=rows.length===1?rows[0]:null,r=all.printResults?.[h.id];
+  if(!old||r?.hash&&r.hash!==digest(old))continue;
+  const exact=!!digest(j)&&digest(j)===digest(old);
+  const source=j.sources55?.length&&j.sources55.every(k=>/^[0-9a-f]{64}$/.test(k))&&JSON.stringify(j.sources55)===JSON.stringify(old.sources55);
+  const name=j.model?.trim()&&j.model.trim().toLowerCase()===old.model?.trim().toLowerCase();
+  if(!exact&&!source&&!name)continue;
+  matches.push({old,h,r,rank:exact?0:source?1:2});
+ }
+ // Latest comparable run first, with previous failure and assessment independently retained.
+ const byTime=(a,b)=>(b.h.start||0)-(a.h.start||0);
+ const related=matches.sort(byTime);
+ const trusted=related.filter(m=>m.rank<2);
+ const pool=trusted.length?trusted:related;
+ return [...new Set([pool[0],pool.find(m=>m.h.outcome!=='Klar'||m.r&&m.r.grade!=='Godkänd'),pool.find(m=>m.r),pool.find(m=>!m.rank)])].filter(Boolean);
+}
+function changes134(a,b){
+ const map=j=>(j.tools?.length?j.tools:j.spool?[{slotId:1,spool:j.spool}]:[]).map(t=>[t.toolId??0,t.slotId,t.spool,t.fileColor,t.slotColor]).sort((x,y)=>x[0]-y[0]);
+ const entries=[
+ ['Lager','Layer','layer_mm',' mm'],['Munstycke','Nozzle','nozzle_C',' °C'],['Platta','Bed','bed_C',' °C'],
+ ['Stöd','Support','support'],['Profil','Profile','quality'],['Yta','Finish','surface60'],['Byten','Changes','changes'],
+ ['Lagerantal','Layers','layers'],['Torn','Tower','width',' mm'],['Fästkant','Brim','brim']];
+ const delta=[];
+ let known=0;
+ for(const [sv,en,k,u=''] of entries){
+  if(a[k]==null||b[k]==null||[a[k],b[k]].some(v=>typeof v==='object'))continue;
+  known++;
+  const fmt=v=>typeof v==='boolean'?(v?label134('Ja','Yes'):label134('Nej','No')):String(v)+u;
+  if(a[k]!==b[k])delta.push(label134(sv,en)+' '+fmt(a[k])+' → '+fmt(b[k]));
+ }
+ if(map(a).length&&map(b).length&&JSON.stringify(map(a))!==JSON.stringify(map(b)))delta.push(label134('Ändrad rulle, färg eller verktygsplacering','Roll, color or tool mapping changed'));
+ if(a.recipe&&b.recipe&&JSON.stringify(a.recipe)!==JSON.stringify(b.recipe))delta.push(label134('Ändrat recept. Jämför G-kod för detaljer.','Recipe changed. Compare G-code for details.'));
+ return {delta,known};
+}
+function parse134(value){
+ const s=value||'',m=/^\[O\] ([^\n]*)\n\[H\] ([^\n]*)\n\[A\] ([^\n]*)$/.exec(s);
+ return m?m.slice(1):null;
+}
+function lessons134(job){
+ const rows=previous134(job,data);
+ const l=label134;
+ const title=l('Tidigare försök','Previous attempts');
+ if(!rows.length)return '<p class="empty134">'+title+' · '+l('Ingen säker koppling hittades.','No linked run found.')+'</p>';
+ const names=[l('Samma banor','Same paths'),l('Samma källfiler','Same source files'),l('Endast namnträff · kontrollera modellen','Name match only · verify the model')];
+ return '<div class="lessons134"><b>'+title+'</b>'+rows.map(({old,h,r,rank},i)=>{
+  const {delta,known}=changes134(old,job),vals=parse134(r?.note);
+  const summary=names[rank]+' · '+(h.start?dt(h.start)+' · ':'')+h.outcome+' · '+(r?.grade||l('Ej bedömd','Unrated'));
+  const detail=vals?vals.map((v,k)=>'<p><b>'+['Observation',l('Hypotes','Hypothesis'),l('Åtgärd','Action')][k]+'</b> '+esc(v||'—')+'</p>').join(''):r?.note?'<p>'+l('Anteckning','Note')+' · '+esc(r.note)+'</p>':'';
+  return '<details '+(!i||h.outcome!=='Klar'||r&&r.grade!=='Godkänd'?'open':'')+'><summary>'+esc(summary)+'</summary>'+detail+
+   '<small>'+l('Jämförda fält','Fields compared')+' · '+known+'</small>'+
+   (delta.length?'<ul>'+delta.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':'<p>'+l('Inga synliga skillnader i tillgängliga fält.','No differences visible in available fields.')+'</p>')+'</details>';
+ }).join('')+'<small>'+l('Saknade värden jämförs inte. Kontrollera fil, rullar och platta separat.','Missing values are skipped. Verify the file, spools and plate separately.')+'</small></div>';
+}
+function notes134(form){
+ const note=form.elements.note;
+ const prior=parse134(note.value),l=label134;
+ // Keep existing free text untouched unless its author edits it.
+ if(note.value&&!prior)return;
+ const box=document.createElement('fieldset');
+ box.className='notes134';
+ box.innerHTML='<legend>'+l('Lärdom till nästa gång','For the next attempt')+'</legend>'+
+ [l('Observation · vad hände?','Observation · what happened?'),l('Hypotes · möjlig orsak','Hypothesis · possible cause'),l('Åtgärd · nästa ändring','Action · next change')].map((s,i)=>'<label>'+s+'<input maxlength="226" value="'+esc(prior?.[i]||'')+'"></label>').join('')+'<small></small>';
+ const host=note.closest('label');
+ host.before(box);host.hidden=true;
+ const fields=[...box.querySelectorAll('input')];
+ function sync(){
+  const v=fields.map(f=>f.value.trim());
+  note.value=v.some(Boolean)?'[O] '+v[0]+'\n[H] '+v[1]+'\n[A] '+v[2]:'';
+  const n=226-v.join('').length;
+  fields[0].setCustomValidity(n<0?l('Korta anteckningen','Shorten the note'):'');
+  box.querySelector('small').textContent=n+' '+l('tecken kvar','characters left');
+ }
+ box.oninput=sync;sync();
+}
+const cache133=[],samples133=[],marks133=[];
+let last133;
+let enabled133=false;
+function purge133(){
+ cache133.length=samples133.length=marks133.length=0;
+}
+function prune133(now){
+ for(const a of [cache133,samples133,marks133])while(a.length&&(a[0].at<now-90000||a[0].at>now||a.length>100))a.shift();
+}
+function run133(){
+ const a=data?.active;
+ if(!a?.file||!Number.isSafeInteger(a.id)||overviewUnavailable134()||!data.heartbeat||Math.abs(Date.now()-data.heartbeat)>75000)return null;
+ return a;
+}
+window.addEventListener('printer',e=>{
+ last133={s:e.detail,at:Date.now()};
+ if(enabled133)sample133();
+});
+function sample133(){
+ if(!last133||Date.now()-last133.at>6000)return;
+ const a=run133(),s=last133.s;
+ if(!a||s.printFileName!==a.file||!['printing','paused','pause'].includes(s.status))return;
+ if(last133.at<a.start)return;
+ samples133.push({at:last133.at,side:'status',id:a.id,layer:s.printLayer,slot:Number(s.currentSlot)});
+ prune133(Date.now());
+}
+function snapshot133(img,side){
+ if(!enabled133||document.hidden||grid.hidden||img.hidden||!img.src.startsWith('blob:'))return;
+ const a=run133(),at=Date.now();
+ if(!a||state?.printFileName!==a.file||document.body.classList.contains('stale')||
+    !['printing','paused','pause'].includes(state.status))return;
+ prune133(at);
+ if(cache133.some(f=>f.side===side&&f.id===a.id&&at-f.at<2000))return;
+ try{
+  const c=document.createElement('canvas');
+  c.width=240;c.height=Math.max(1,Math.min(200,Math.round(c.width*img.naturalHeight/img.naturalWidth)));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  cache133.push({side,at,id:a.id,url:c.toDataURL('image/jpeg',.65)});
+ }catch{/* Leave the image missing if decoding or canvas access fails. */}
+}
+function pairView133(id,at,layer,slot,archive){
+ const l=label134;
+ const sample=pair134(samples133,id,at,'status');
+ const info=sample&&Math.abs(sample.offset)<=6000?sample:null;
+ const active=layer||info?.layer,tool=slot134(slot||info?.slot);
+ const item=(side,name)=>{
+  const f=pair134(cache133,id,at,side);
+  const missing=l('Bild saknas','No frame');
+  const label=f?(f.late?l('Fördröjd','Delayed'):l('Mottagen','Received'))+' '+(f.offset>0?'+':'')+(f.offset/1000).toFixed(1)+' s':missing;
+  return '<div><b>'+esc(name)+'</b>'+(f?'<img data-received133="'+f.at+'" alt="'+esc(name)+'" src="'+f.url+'">':side===1&&archive?'<img alt="'+esc(name)+'" src="/creator5/frames/'+archive+'">':'')+'<small>'+(!f&&side===1&&archive?l('Arkiv · tiden är ungefärlig','Archive · approximate time'):label)+'</small></div>';
+ };
+ return '<div class="pair133"><small>'+esc(new Date(at).toLocaleTimeString())+' · '+l('Lager','Layer')+' '+esc(active||'—')+' · '+tool+(info&&(!layer||!slot)?' · ≈ '+(info.offset/1000).toFixed(1)+' s':'')+'</small><div>'+item(1,l('Skrivaren','Printer'))+item(2,l('Kamera 2','Camera 2'))+'</div></div>';
+}
+function inspect133(){
+ const l=label134;
+ prune133(Date.now());
+ const warnings=(data?.warnings||[]).flatMap(w=>{
+  const m=/^(\d+)\/(\d+)$/.exec(w.frame);
+  return m&&Number.isSafeInteger(+m[1])&&Number.isFinite(w.at)&&w.at>0?[{...w,id:+m[1],archive:w.frame}]:[];
+ });
+ const items=[...warnings,...marks133].sort((a,b)=>b.at-a.at).slice(0,20);
+ chooser(l('Bildjämförelse','Camera timeline'),'<div id="pairs133"><p>'+l('Tiderna visar när fliken tog emot bilden. Över 3 s markeras som fördröjt. Över 15 s visas ingen träff. Kontrollera alltid motivet.','Times indicate receipt by this tab. Over 3 s is delayed. Beyond 15 s there is no match. Check the scene in person.')+'</p>'+
+ (items.map(x=>'<article><b>'+esc(x.reason||x.name||l('Varning','Warning'))+'</b>'+pairView133(x.id,x.at,x.layer,x.tool,x.archive)+'</article>').join('')||'<p>'+l('Inga varningar eller egna markeringar.','No warnings or manual marks.')+'</p>')+'</div>');
+ for(const img of el('pairs133').querySelectorAll('img'))img.onerror=()=>{img.nextElementSibling.textContent=l('Bild saknas','No frame');img.remove()};
+}
+function init133(){
+ const l=label134,frame=el('frame'),second=el('image130');
+ frame.addEventListener('load',()=>snapshot133(frame,el('camera-source')?.value==='camera'?1:el('camera-source')?.selectedIndex>0?2:1));
+ second?.addEventListener('load',()=>snapshot133(second,2));
+ const box=document.createElement('details');box.id='compare133';
+ box.innerHTML='<summary>'+l('Jämför kamerabilder','Compare camera views')+'</summary><p>'+l('Valfritt under utskrift. Välj Båda för två bilder. Bara synliga kameror. Minibilder sparas i fliken i upp till 90 s. Stäng av för att rensa.','Optional during a print. Choose Both for two views. Only visible feeds are sampled. Thumbnails stay in this tab for up to 90 s. Turn off to clear.')+'</p><label><input type="checkbox"> '+l('Håll bilder i minnet','Keep frames in memory')+'</label><div class="actions"><button disabled>'+l('Markera nu','Mark now')+'</button><button>'+l('Visa händelser','View events')+'</button></div>';
+ el('cameras130').append(box);
+ if(!second)box.querySelector('p').textContent=l('Under utskrift kan du hålla minibilder från skrivaren i fliken i upp till 90 s. Stäng av för att rensa.','During a print, keep printer thumbnails in this tab for up to 90 s. Turn off to clear.');
+ const [mark,list]=box.querySelectorAll('button');
+ box.querySelector('input').onchange=e=>{
+  enabled133=e.target.checked;mark.disabled=!enabled133;
+  if(enabled133)sample133();
+  else clear();
+ };
+ mark.onclick=()=>{
+  const a=run133();
+  if(!a||a.file!==state?.printFileName)return toast(l('Vänta på aktuell jobbstatus.','Wait for current job status.'));
+  marks133.push({at:Date.now(),id:a.id,reason:l('Egen markering','Manual mark')});
+  inspect133();
+ };
+ list.onclick=inspect133;
+ const clear=()=>{last133=null;purge133();document.querySelectorAll('[data-received133]').forEach(img=>{img.nextElementSibling.textContent=l('Bild saknas','No frame');img.remove()})};
+ choose43.addEventListener('close',()=>{if(!choose43.open)el('pairs133')?.remove()});
+ window.addEventListener('pagehide',clear);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+ setInterval(()=>{
+  if(!enabled133)return;
+  prune133(Date.now());
+  for(const img of document.querySelectorAll('[data-received133]')){
+   if(Date.now()-Number(img.dataset.received133)>90000){
+    img.nextElementSibling.textContent=l('Bild saknas','No frame');img.remove();
+   }
+  }
+ },2000);
+}
+
+// Optional, in-memory usability exercise. Never stores queries, job names or images.
+const test132={results:[],index:-1,started:0,taps:0};
+function goal132(i){
+ const t=test132;
+ if(t.index!==i)return;
+ t.results.push({i,ms:Math.round(performance.now()-t.started),taps:t.taps});
+ t.index=-1;
+ toast(label134('Delprov klart · se Notiser','Task complete · see Events'));
+}
+function study132(){
+ const l=label134,t=test132;
+ const tasks=[l('Öppna ett sparat jobb','Open a saved job'),l('Visa första färgbytet','Show the first color change'),l('Öppna en monterad rulle','Inspect a mounted roll'),l('Granska en kameravarning','Review a camera warning'),l('Hitta ett tidigare omdöme','Find an earlier assessment')];
+ chooser(l('Mobiltest · fem uppgifter','Mobile check · five tasks'),'<div id="study132"><p>'+l('Välj en uppgift och lös den i panelen. Återvänd hit för tid och antal tryck. Notera feltryck och omvägar separat. Resultaten stannar i fliken.','Choose a task, complete it, then return here for time and taps. Note mistakes and detours separately. Results stay in this tab.')+'</p>'+
+ tasks.map((s,i)=>{
+  const r=t.results.findLast(x=>x.i===i);
+  return '<button data-test132="'+i+'">'+s+'<small>'+(t.index===i?l('Pågår · börja om','Active · restart'):r?fmt(r.ms/1000)+' s · '+r.taps+' '+l('tryck','taps'):l('Starta delprov','Start task'))+'</small></button>';
+ }).join('')+'<button id="clear132">'+l('Nollställ','Reset')+'</button></div>');
+ el('study132').onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.id==='clear132'){t.index=-1;t.results=[];return study132()}
+  t.index=Number(b.dataset.test132);t.taps=0;t.started=performance.now();choose43.close();
+ };
+}
+document.addEventListener('click',e=>{
+ if(test132.index===-1)return;
+ test132.taps++;
+ const b=e.target.closest('[data-result64],[data-care54],[data-jump94]');
+ if(!b)return;
+ if(b.dataset.care54&&position(b.dataset.care54))goal132(2);
+ if(b.dataset.result64&&data?.printResults?.[b.dataset.result64])goal132(4);
+ if(b.dataset.jump94)goal132(3);
+},true);
+function actions132(){
+ const l=label134;
+ const row=el('activity131').querySelector('.actions');
+ for(const [id,title,fn] of [['pairsButton133',l('Bildjämförelse','Camera timeline'),inspect133],['testButton132',l('Mobiltest','Mobile check'),study132]]){
+  const b=document.createElement('button');b.id=id;b.textContent=title;b.onclick=fn;row.append(b);
+ }
+}
+function review134(box,j){
+ if(j.folder100==='later')goal132(0);
+ const l=label134,first=change134(j),summary=box.querySelector('.summary131');
+ summary.insertAdjacentHTML('afterend',lessons134(j));
+ if(!first)return;
+ const b=document.createElement('button');
+ b.type='button';b.id='first132';
+ b.textContent=l('Första färgbyte · lager ','First color change · layer ')+first.layer+' · '+first.slots.join(' → ');
+ b.onclick=()=>{
+  const area=box.querySelector('#layer44'),slider=area.querySelector('input[type=range]');
+  slider.value=first.layer;
+  if(area.hidden)box.querySelector('[data-mode=path]').click();
+  else slider.dispatchEvent(new Event('input'));
+  area.scrollIntoView({block:'nearest'});goal132(1);
+ };
+ summary.after(b);
+}
+function init132(){
+ const vv=window.visualViewport;
+ function resize(){
+  document.documentElement.style.setProperty('--visible132',Math.round(vv?.height||innerHeight)+'px');
+  const field=document.activeElement;
+  if(field?.matches('input:not([type=checkbox]),textarea,select')&&field.closest('dialog[open]'))requestAnimationFrame(()=>field.scrollIntoView({block:'nearest'}));
+ }
+ resize();vv?.addEventListener('resize',resize);
+ window.addEventListener('pageshow',e=>{if(e.persisted){resize();refresh()}});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  resize();refresh();
+ });
+}
+init132();init133();
+
 
 setTab(location.hash.slice(1));refresh();setInterval(refresh,10000)
 })();

@@ -1,4 +1,4 @@
-# What's in the 13.1 community preview
+# What's in the 13.4 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -45,3 +45,15 @@ A restart, stale telemetry or a missed observation can invalidate the reference.
 - **Products and batches.** Start with an empty product library. Create versioned recipes from prepared plates, units, supplies, assembly and checks. Forecast quantities, time, material and costs, then compare actual outcomes. Keep assembly approval separate from plate completion.
 
 See the [roadmap](ROADMAP.md) for experiments, limitations and the evidence required before a stable release.
+
+## Follow a repeat print
+
+1. **Find a saved job.** Open Prints → My jobs → Saved. Review a job with multiple tools. The first color change button jumps to the first transition in its tool timeline. A dash means the mapping is unknown. A layer preview cannot prove which nozzle is moving.
+2. **Check the last attempt.** Under the summary, compare paths, source files and previous outcomes. A matching name alone is tentative. The dashboard keeps a previous issue visible even after a later success. Expand the details before checking the printer. Unrecorded settings are omitted. Use the existing G-code comparison for the full files.
+3. **During the job** select Both if available. Expand Compare camera views and explicitly enable the temporary buffer. Mark now records a time for review. The event view can also match recent warnings. Camera samples come from images already displayed in this tab. The browser does not open a second stream for this feature.
+4. **Read the timeline.** Each view shows the nearest same-run thumbnail, if available, with a signed offset from the event in seconds. Over three seconds counts as delayed. Beyond fifteen seconds the view has no match. Missing frames stay missing unless an existing primary archive image is identified. Layer and tool are reported or estimated from a nearby status sample within six seconds. Receipt time cannot establish capture time or confirm an empty plate.
+5. **Record a physical result.** For a new assessment, separate what happened, a possible cause and the next action. The three fields share a 226-character budget. Earlier single-note reviews stay editable. Machine completion alone remains unrated.
+
+## Five mobile tasks
+
+Open Events → Mobile check or use search. Choose one task at a time, then return to the check. Open a saved job, show its first change, inspect a mounted roll, open a warning in the timeline and find an earlier assessment. Use sample records that support all five tasks. No print is required. A task records elapsed time and clicks in this tab. Count wrong taps and detours manually. Reset clears results. Repeat without guidance on phone and tablet, in both orientations, with the on-screen keyboard and after lock and wake.

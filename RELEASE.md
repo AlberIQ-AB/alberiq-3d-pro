@@ -13,3 +13,7 @@
 Use synthetic data first. Exercise overview, job review, both camera modes, camera loss and reconnect, search, roll filters, events and assessment filters. Check 320, 390, 768, 1024 and 1440 px layouts. Browser emulation leaves physical Safari, hardware, real camera latency and clean-install acceptance open. Track results against the [roadmap](ROADMAP.md).
 
 Before upgrading, keep the previous revision, dependencies, configuration and a verified private backup. During idle maintenance, restore the previous application and matching settings if needed. Follow [recovery](RECOVERY.md) for private data. Confirm read-only status, camera freshness and queue integrity before enabling control again.
+
+## 13.4 preview verification
+
+Run the offline suite including c5-134-test.mjs. Test two camera inputs and one, exhausted or delayed snapshots, different run identifiers, a completed but unrated run, an interrupted run and an approved repeat. Confirm that existing free text and required preflight controls survive. Verify a first change with remapped slots. Follow the [five mobile tasks](FEATURES.md#five-mobile-tasks) in both orientations and after wake. Synthetic Edge and WebKit checks cannot establish hands-on Safari usability, camera latency or detection performance.

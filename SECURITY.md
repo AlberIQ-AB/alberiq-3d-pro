@@ -9,3 +9,7 @@ Keep credentials, jobs, journal databases, images, push subscriptions, private t
 ## Optional snapshot access
 
 Only a trusted process should write the secondary JPEG. Restrict its directory and the proxy to the owner. Never expose the runtime directory as static content. The panel checks size, age and framing but does not validate the scene or sanitize metadata. Disable the input if you cannot trust the publisher. Keep camera credentials outside the dashboard.
+
+## 13.4 operator checks
+
+Mobile task results, timeline images and comparison cards are advisory. None authorizes a launch or pause. The secondary view is optional. Disable temporary image retention on shared screens. Keep the existing identity proxy and manual preflight in place.
