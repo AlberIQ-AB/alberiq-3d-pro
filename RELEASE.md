@@ -21,3 +21,7 @@ Run the offline suite including c5-134-test.mjs. Test two camera inputs and one,
 ## 13.5 preview verification
 
 Run the full suite including c5-135-test.mjs. Check interleaved heights, supports and open paths, blocked directions, missing geometry and preservation of the prior replay output. Confirm that a saved assessment preserves previous observations. Compare physical removal and cooled dimensions separately before accepting this milestone.
+
+## 13.6 preview verification
+
+Run the full suite including c5-136-test.mjs. Test duplicates, mixed inputs, shared spool margin, blocked or incomplete analysis, exact history and no-room responses. Check that edits clear the result, active jobs prevent requests and trial mode cannot queue. Validate actual setup time and physical clearance separately.

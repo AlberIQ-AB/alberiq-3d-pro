@@ -1,3 +1,9 @@
+# 13.6.0 · Community preview
+
+- Compare separate trial slices with one shared slice for two to six rows. Review time, grams, changes, waste, footprint, nearest model bounds, remaining material and other work exposed to a failure.
+- Match observed elapsed time conservatively. Keep individual estimates visible if the shared layout fails.
+- Full dashboard only. No queue, launch, firmware or automatic intervention changes.
+
 # 13.5.0 · Community preview
 
 - Inspect straight sections that lack nearby material or pass above support. Compare actual trial slices in their original order and jump to flagged layers in job review.

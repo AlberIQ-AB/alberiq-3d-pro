@@ -34,3 +34,7 @@ The comparison buffer is off by default. When enabled on an active run, the visi
 ## 13.5 measurements
 
 The support screen processes existing sliced paths locally. Optional removal and fit details become text in the existing private assessment only when added and saved. They follow its existing backup and retention rules.
+
+## 13.6 trial data
+
+Selected models go to the configured slicer using the existing trial workflow. Local analysis uses source and path digests, positions and existing job history. Keep metadata private. The comparison adds no telemetry or external service.

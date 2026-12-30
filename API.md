@@ -60,3 +60,9 @@ Full job review and trial slices optionally include 'sim85.access135'. It contai
 The screen samples external bridges, walls, perimeters and bottom surfaces on a 0.25 mm grid. It considers the local extrusion height and the highest earlier model or support centre line in a 3 × 3 neighbourhood. The model allowance is 0.01 mm and the support search extends 0.35 mm below the path bottom. Each straight move is scored separately. The access check uses a nominal 2 mm strip along ±X and ±Y against model paths in the same layer. It ignores tool angle, access in Z, adjacent heights, material flex and the actual line width. Separate parts can obstruct a ray. Thin-footprint hints use the existing first-layer estimate, under 2 mm across and at least 3 mm long.
 
 Arcs, unknown deposits, missing heights, invalid positions and the work limit can cause partial results. The screen has a 12 million unit budget including 8,000 units per layer. It runs only in trial and review analysis. The compact simulator remains a separate rehearsal.
+
+## Plate comparisons in 13.6
+
+Trial responses from bench54 include parts136 in input order with source digest, slot, rotation and model bounds when known. hash136 identifies the exact sliced bytes. The browser requests one trial per row, then a combined trial. Existing idle and revision checks apply. No new endpoint.
+
+The estimate uses the replay change count and waste, the slicer total material per tool and first-layer contact analysis. Recorded elapsed time requires a unique job for the filename, an exact path digest and a complete non-manual run with valid start and end times. Conflicting assessment hashes are excluded. Split elapsed time requires all rows to match. The same reference can be used for repeated copies. Times can include operator delays and do not imply print quality.

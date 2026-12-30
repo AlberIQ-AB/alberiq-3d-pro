@@ -55,3 +55,7 @@ Mobile checks, recent comparison thumbnails and manual timeline marks stay in th
 ## 13.5 scope
 
 Support comparison and measurement entry are full-panel features. No new MCP command, automatic action or permission is introduced.
+
+## 13.6 scope
+
+Shared plate trials are a full dashboard operation. No new MCP command or permission is introduced.

@@ -408,7 +408,12 @@ export async function route(req,res,origin){
          const rawCode=fs.readFileSync(join(tmp,'plate.gcode'));
          const info=assist80(rawCode.toString(),{input,out:{...out,bindings:settings.parts.map(p=>p.id)},sources,get,jobs:queue(),stock:stock(),service:care79,hash:source55(rawCode)});
          info.sim85=simulate85(rawCode.toString(),false,true);
-         return respond({info,plan81:out.plan81,size:out.size,time:out.time,tower:out.tower,recipe:out.recipe,ids:out.ids});
+         const parts136=input.items.map(m=>({source:sources[m.file],angle:m.angle,tool:m.tool}));
+         parts136.forEach((m,i)=>{
+          const p=out.positions?.[i];
+          if(p)Object.assign(m,{left:p.left,front:p.front,w:p.w,h:p.h});
+         });
+         return respond({info,parts136,hash136:source55(rawCode),plan81:out.plan81,size:out.size,time:out.time,tower:out.tower,recipe:out.recipe,ids:out.ids});
         }
         out.key=key;
        }catch(e){out.block=e.code?'Skivningen klarade inte slutkontrollen.':e.message}

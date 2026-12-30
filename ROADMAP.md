@@ -2,7 +2,7 @@
 
 The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-**Current public baseline · 13.5.0 community preview**
+**Current public baseline · 13.6.0 community preview**
 [Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
 ## Available for evaluation
@@ -16,7 +16,7 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 
 ## Plan through 14.0
 
-**13.2–13.5 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. The [support screen](FEATURES.md#compare-supports) has offline coverage. Version 13.6 is the next development target. The remaining milestones are plans without delivery dates.
+**13.2–13.6 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. The [support screen](FEATURES.md#compare-supports) has offline coverage. The [shared plate comparison](FEATURES.md#compare-split-and-shared-plates) is available for evaluation. Version 13.7 is the next development target. The remaining milestones are plans without delivery dates.
 
 | Stage | Available | Still to validate |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 | 13.3 | Optional in-tab comparison of two visible feeds, manual marks, recent warnings, delays and missing frames | Replay good and failed runs with real paired views. Check clock drift and blocked cameras before discussing alarms |
 | 13.4 | Prior assessment, interrupted job, available setting differences and structured notes | Confirm against attended repeats and physical outcomes. Preserve human approval |
 | 13.5 | Sliced spans, support access in four directions, thin footprints and cooled measurements | Compare actual removal, slot fit and pin diameters on matched parts before making a recommendation |
+| 13.6 | Split and shared trials, closest pair, exposure, spool margin and recorded times | Compare attended physical runs including setup, cleanup and actual losses. Check head and accessory clearance by hand |
 
 ### Acceptance criteria and upcoming work
 

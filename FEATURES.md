@@ -1,4 +1,4 @@
-# What's in the 13.5 community preview
+# What's in the 13.6 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -65,3 +65,11 @@ In the full panel, run a support A/B trial or compare sliced orientations for th
 In job review expand the path analysis. Use its layer buttons to inspect the displayed X/Y location and Z height. Check both ends of a bridge and the path above the support. A warning about limited side access calls for a look from above and below. A nearby brim can mark a small pin.
 
 After cooling, open the structured assessment and expand removal and fit. Enter only what you measured. Use **Add to observation**, check the text, then save the assessment. Both perpendicular diameters are required for a pin comparison. Their absolute difference is a screening measurement. Existing free-text assessments remain available as free text. See [the trial protocol](PRINTING.md#support-removal-trial).
+
+## Compare split and shared plates
+
+In the full dashboard open Prints, Create, New build plate. Add two to six rows. Choose the material slots, quality and rotations. Choose automatic supports for all trials if appropriate. With the printer idle, select **Compare split and shared**. Each row, including a duplicate, gets a centered trial. The final trial uses the complete layout. The selected files and positions remain editable. This operation never queues a job.
+
+Read the last column as shared minus separate. Negative time means the shared slice is shorter. Footprint is model contact area, not plate occupancy. Waste follows the replay classification and includes supports, edge material and tower. The closest pair uses axis-aligned model rectangles. Review the head, support, brim, travel and tower separately. If a part comes loose, the displayed exposure is the sum of the other standalone estimates. This is a scenario, not a probability or a prediction of discarded material.
+
+The panel prioritizes review over speed when checks are incomplete, stock is marginal, geometry raises concerns or relevant history needs review. The 10 mm unsupported section and 2 mm narrow footprint are screening thresholds. Inspect each flagged layer. Confirm the final slice and follow physical preflight independently.
