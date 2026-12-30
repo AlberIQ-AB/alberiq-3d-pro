@@ -48,3 +48,7 @@ See [MCP setup](MCP.md) for the local client and ChatGPT transport distinction. 
 The live panel exposes a boolean `secondaryCamera` in preferences. GET `/creator5/camera-secondary` has the same owner, host, origin and X-Panel checks and binary framing as the primary feed. Each JPEG has a four-byte unsigned big-endian size prefix. The route returns 404 when disabled and 429 at five concurrent viewers. A missing, old or invalid snapshot closes the stream. Display an unavailable state until new frames arrive. Do not infer the condition of the bed from a disconnected stream.
 
 Search and filters run on loaded records. Choosing a search result opens a view or job review. The existing launch and acknowledgment checks still apply.
+
+## Dashboard 13.4
+
+The 13.2–13.4 workflow uses existing overview, layer, trace and review data. No new write route, launch argument or credential is needed. A structured result uses the current 240-character note field with three lines prefixed by `[O] `, `[H] ` and `[A] `. Other notes are free text. Exact path digests take precedence over names. A saved assessment whose digest conflicts with the earlier job is excluded. Ambiguous filenames are skipped. The camera comparison uses the run identifier and receipt time within one browser tab.

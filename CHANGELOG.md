@@ -1,3 +1,11 @@
+# 13.4.0 · Community preview
+
+- **13.2** adds a five-task mobile check with time and tap counts, a shortcut to the first mapped color change and dialog sizing for the visual viewport.
+- **13.3** adds a camera timeline to the live panel. An optional 90-second browser buffer lets the operator compare thumbnails around a warning or manual mark. No new camera requests, pause logic or persistent image archive.
+- **13.4** shows earlier outcomes and comparable settings in job review and preflight. New observations, hypotheses and actions fit the existing note format. Earlier free text stays editable.
+
+These changes are in the live dashboard. The compact simulator retains its separate rehearsal interface. Qualification on physical phones, tablets and printers remains open.
+
 # 13.1.0 · Community preview
 
 - **13.0** reorganizes Overview around status and the current job. Optional local JPEG input adds a second camera and a combined view. Energy remains read-only.

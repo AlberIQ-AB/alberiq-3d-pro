@@ -2,7 +2,7 @@
 
 The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-**Current public baseline · 13.1.0 community preview**
+**Current public baseline · 13.4.0 community preview**
 [Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
 ## Available for evaluation
@@ -16,7 +16,15 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 
 ## Plan through 14.0
 
-**13.0 and 13.1 are available for evaluation.** The live panel includes an optional second view, a status shortcut, queue-first navigation, search and separate assessment filters. See the [feature guide](FEATURES.md). The following milestones describe intended work. A milestone needs the evidence in its row before it can count as complete. No date or automatic printer action is implied.
+**13.2–13.4 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. Version 13.5 is the next development target. The remaining milestones are plans without delivery dates.
+
+| Stage | Available | Still to validate |
+| --- | --- | --- |
+| 13.2 | Five timed tasks, first change shortcut, visual viewport handling | Independent runs in Safari on actual iPhone and iPad, keyboard and wake, wrong taps and detours |
+| 13.3 | Optional in-tab comparison of two visible feeds, manual marks, recent warnings, delays and missing frames | Replay good and failed runs with real paired views. Check clock drift and blocked cameras before discussing alarms |
+| 13.4 | Prior assessment, interrupted job, available setting differences and structured notes | Confirm against attended repeats and physical outcomes. Preserve human approval |
+
+### Acceptance criteria and upcoming work
 
 | Version | Operator benefit | Evidence to collect |
 | --- | --- | --- |

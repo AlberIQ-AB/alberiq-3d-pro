@@ -577,7 +577,7 @@ el('extra').addEventListener('click',async e=>{
 function rehearse124(){
  if(el('trialDemo'))return
  const en=C5.locale==='en-GB'
- const title=en?'13.1 · Reprint check':'13.1 · Kontroll av omtryck'
+ const title=en?'13.4 · Reprint check':'13.4 · Kontroll av omtryck'
  const labels=en?['First layer 5/5','First layer 3/5','Monitoring gap']:['Första lagret 5/5','Första lagret 3/5','Avbrott i övervakningen']
  const info=en?'Separate example · Same plate, file and two PETG spools. Change one condition.':'Separat exempel · Samma platta, fil och två PETG-rullar. Ändra ett villkor.'
  const box=document.createElement('section')

@@ -1,4 +1,4 @@
-# 13.1 · Before a hardware trial
+# 13.4 · Before a hardware trial
 
 Read the [operator workflow](FEATURES.md) for stock firmware 2.0.2, tool mapping, previous failures and the full-leveling baseline. Earlier examples below describe individual workflows. Verify actual slot IDs, including noncontiguous slots. Use trusted local presets and supervise the first layer and tool change.
 
@@ -49,3 +49,7 @@ Save process values per preset and temperature, extrusion multiplier, maximum vo
 Inspect each first-layer footprint, especially small pins. Compare removable tabs with a continuous brim and measure roundness after removal. Review long unsupported runs at the actual layer and verify that support can be extracted from slots. A successful short clamp sample does not establish full-length strength. Compare separate plates if a loose part could spoil the batch.
 
 Check the live scene after clearing the bed. If two views disagree or a previous job is still visible, inspect the plate in person. Record the outcome, possible cause and next change separately. Do not score a print from the completion flag alone.
+
+## Before repeating a job
+
+Review the previous physical assessment, any recorded interruption and the available setting differences. Verify model identity for name matches. Check the planned first transition against actual installed tools. Inspect the bed and feed paths in person, especially after a jam or failed print. A time-aligned thumbnail is advisory. Default leveling and launch requirements still apply.

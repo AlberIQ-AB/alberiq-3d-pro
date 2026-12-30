@@ -47,3 +47,7 @@ If you deliberately enable control later, require explicit, job-specific human a
 ## 13.1 scope
 
 The optional second camera is exclusive to the live dashboard. The MCP camera tool still uses the primary source. Dashboard search does not add assistant permissions or new control tools.
+
+## 13.4 scope
+
+Mobile checks, recent comparison thumbnails and manual timeline marks stay in the dashboard. They add no MCP tools or control grants. A saved assessment still uses the existing private note field.
