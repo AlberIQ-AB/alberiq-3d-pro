@@ -17,3 +17,7 @@ Mobile task results, timeline images and comparison cards are advisory. None aut
 ## 13.5 review
 
 Treat the support screen as a limited estimate. Missing paths and partial results require inspection. No result authorizes a start or changes operator approval.
+
+## 13.6 review
+
+Plate recommendations remain advisory. Treat clearance as an estimate. Recheck the final file and all physical conditions before authorizing a start.

@@ -61,3 +61,7 @@ Compare two slices before spending material. A short coupon only tests that coup
 1. Inspect the longest marked spans, narrow bases and paths to the support. Check the first layer and tool clearance independently. Preserve physical preflight.
 2. After cooling note removal by hand, tools needed, damage or stuck material. Check the slot width and fit against its intended mate. Measure the pin across two perpendicular directions at the same height and note damage at the brim.
 3. Save observations separately from explanations and changes. Two diameters do not certify roundness. A good fit does not qualify a load-bearing part.
+
+## Shared plate acceptance
+
+Inspect both standalone and shared layers, especially paths between objects. A 6 mm layout gap is the placement rule for model bounds. It cannot certify toolhead clearance. For a controlled trial record the actual time including startup, bed changes, removal and pauses. Weigh discarded material separately and compare outcomes on every part. Do not treat an interrupted run as a completed timing reference.
