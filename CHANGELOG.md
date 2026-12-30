@@ -1,3 +1,9 @@
+# 13.7.0 · Community preview
+
+- Try a local camera comparison in the full dashboard with two configured views. Inspect possible tangles or part movement and mark incidents even when there was no alert.
+- Compare three strategies on the same timeline. Review the full session before scoring. Export relative event times and counts without pictures.
+- No changes to printer commands, background notifications or job preparation.
+
 # 13.6.0 · Community preview
 
 - Compare separate trial slices with one shared slice for two to six rows. Review time, grams, changes, waste, footprint, nearest model bounds, remaining material and other work exposed to a failure.

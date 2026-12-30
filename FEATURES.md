@@ -1,4 +1,4 @@
-# What's in the 13.6 community preview
+# What's in the 13.7 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -73,3 +73,20 @@ In the full dashboard open Prints, Create, New build plate. Add two to six rows.
 Read the last column as shared minus separate. Negative time means the shared slice is shorter. Footprint is model contact area, not plate occupancy. Waste follows the replay classification and includes supports, edge material and tower. The closest pair uses axis-aligned model rectangles. Review the head, support, brim, travel and tower separately. If a part comes loose, the displayed exposure is the sum of the other standalone estimates. This is a scenario, not a probability or a prediction of discarded material.
 
 The panel prioritizes review over speed when checks are incomplete, stock is marginal, geometry raises concerns or relevant history needs review. The 10 mm unsupported section and 2 mm narrow footprint are screening thresholds. Inspect each flagged layer. Confirm the final slice and follow physical preflight independently.
+
+## Camera pilot
+
+In the full dashboard choose **Both → Start pilot**. This optional experiment runs in the foreground. Continue supervising the machine. A quiet screen cannot establish that the print is sound. A warning calls for inspection. Dismissing it only hides the notice.
+
+1. Keep both camera views open. Allow at least five different frames per view for the initial reference. The panel samples every 1.5 seconds and shows camera quality separately. The comparison works independently of the temporary thumbnail option.
+2. Open **Compare cameras**. When you physically observe tangled filament or a detached part, enter seconds since onset and mark the corresponding incident once. Include events the system missed. Undo the last mark if needed.
+3. End the pilot. Only confirm full review if you observed the whole session, including quiet intervals. The table then shows the delay to the first matched alert, false alerts per elapsed session hour and missed incidents for each view and their combination. A blank delay means no match. Check usable time alongside rates. A camera with no usable frames can have zero false alerts and miss every incident.
+4. Save the JSON report before reloading or replacing the session. Leaving the paired view ends sampling. Return to Both to review that session. A change of observed job, a long timer interruption or the eight-hour limit also ends the pilot.
+
+### What the comparison measures
+
+The browser samples the central region of each decoded image on a 128 × 96 grid. It tracks local changes in fine edges and pairs of brightening and darkening areas. A persistent change must overlap within the same view. Matching types in both views for two observations can trigger early inspection. Four observations in one view suffice on their own. Each strategy suppresses repeated alerts of the same kind for 60 seconds. A global exposure jump, a low-contrast view or a missing frame resets that view. Identical sampled luminance cannot add votes.
+
+Scoring matches one alert per marked incident of the same type within 30 seconds from the mark, in chronological order. Unmatched alerts count as false only after full review. Each row uses the same session duration. Usable time sums intervals between consecutive usable samples. Exported durations and offsets are milliseconds. Event sources 0, 1 and 2 mean printer, second camera and agreement.
+
+The sample clock measures arrival in this tab. The camera clocks and viewpoints are not calibrated. Simultaneous changes may have unrelated causes. Carriage motion, reflections, low contrast, occlusion, slow growth and objects outside the sampled area can mislead this pilot. Delayed or replayed video may appear current. Keep the existing safeguards and inspect the physical print.

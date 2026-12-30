@@ -25,3 +25,7 @@ Run the full suite including c5-135-test.mjs. Check interleaved heights, support
 ## 13.6 preview verification
 
 Run the full suite including c5-136-test.mjs. Test duplicates, mixed inputs, shared spool margin, blocked or incomplete analysis, exact history and no-room responses. Check that edits clear the result, active jobs prevent requests and trial mode cannot queue. Validate actual setup time and physical clearance separately.
+
+## 13.7 preview verification
+
+Run npm test with Node 24 and PowerShell. Use simulated paired streams to verify that an identical frame, obscured view, brief motion and a lighting change cannot supply a second vote. Verify that changing views stops sampling, marks can be corrected and evaluation requires review. The synthetic timing fixtures use 1.5 second samples. They measure decision rules, not physical accuracy. Pending checks include synchronized, independently labelled real failures and normal runs on mobile hardware.

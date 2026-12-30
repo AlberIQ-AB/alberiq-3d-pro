@@ -38,3 +38,7 @@ The support screen processes existing sliced paths locally. Optional removal and
 ## 13.6 trial data
 
 Selected models go to the configured slicer using the existing trial workflow. Local analysis uses source and path digests, positions and existing job history. Keep metadata private. The comparison adds no telemetry or external service.
+
+## Camera pilot in 13.7
+
+On opt-in, the browser reduces already visible frames to brightness and edge statistics. It clears the sampling canvas after each measurement. The pilot opens no extra feeds, stores no frames, sends no notifications and writes no server records. Its optional local download includes relative times, quality totals, event categories, review labels and aggregate scores. Close the tab to discard the in-memory results. Existing independent camera recording and thumbnail settings still apply.
