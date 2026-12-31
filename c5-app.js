@@ -870,9 +870,8 @@ el('extra').addEventListener('click',async e=>{
 });
 function show(){
  if(!data||viewer.open)return;
- const x=el('extra'),h=data.stats;
+ const x=el('extra');
  const warning=(!data.heartbeat||Date.now()-data.heartbeat>75000);
- const active=data.active;
  const low=data.rolls.find(r=>r.remaining>0&&r.remaining<100);
  el('notices').hidden=!(warning||low);el('notices').dataset.dest=warning?'events':'rolls';
  el('notices').textContent=warning?'Övervakningen svarar inte. Kontrollera servern.':low?'Lite kvar av '+low.name+' · '+fmt(low.remaining)+' g':'';
@@ -1930,7 +1929,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.6</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.9</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -2601,7 +2600,6 @@ el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){
  }};
 el('notices').onclick=()=>{setTab(el('notices').dataset.dest||'events');scroller().scrollTo(0,0)};
 window.addEventListener('hashchange',()=>{if(choose43.open)choose43.close();if(!C5.control)el('controls').hidden=true;
-let overviewUnavailable=true;
 C5.redraw=refresh;
 setTab(location.hash.slice(1));deep43()});
 function calendar48(start,finish){
@@ -3590,6 +3588,238 @@ if(!C5.control)el('controls').hidden=true;
 let overviewUnavailable=true;
 C5.redraw=refresh;
 // 13.0 · Use the panel's authenticated, same-origin feeds only.
+// 13.7. Pure functions and bounded per-view state. No images in the session log.
+// A unit of evidence is one newly decoded, changed image per sampling tick.
+function detector137(){
+ const empty=()=>({history:[],run:0,kind:'',cells:[]});
+ const state=[empty(),empty()];
+ function features(rgba){
+  if(!rgba||rgba.length!==128*96*4)return null;
+  let hash=2166136261;
+  const y=new Uint8Array(128*96),tiles=[];
+  for(let i=0;i<y.length;i++){
+   const j=i*4;
+   y[i]=(rgba[j]+rgba[j+1]*2+rgba[j+2])>>2;
+   hash=Math.imul(hash^y[i],16777619);
+  }
+  // 14 x 9 cells. Ignore the top and the outer rim of the frame.
+  for(let by=16;by<88;by+=8)for(let bx=8;bx<120;bx+=8){
+   let sum=0,edges=0,peaks=0;
+   for(let j=by;j<by+8;j++)for(let i=bx;i<bx+8;i++){
+    const p=j*128+i,v=y[p];sum+=v;
+    if(Math.max(Math.abs(v-y[p+1]),Math.abs(v-y[p+128]))>35)edges++;
+    if((v-y[p-1])*(v-y[p+1])>1600||(v-y[p-128])*(v-y[p+128])>1600)peaks++;
+   }
+   tiles.push([sum/64,edges,peaks]);
+  }
+  return {hash,tiles};
+ }
+ function adjacent(cells){
+  const set=new Set(cells);
+  return cells.filter(i=>set.has(i-14)||set.has(i+14)||(i%14&&set.has(i-1))||(i%14<13&&set.has(i+1)));
+ }
+ const median=a=>a.sort((x,y)=>x-y)[a.length>>1];
+ function sample(index,rgba,at){
+  const s=state[index],f=rgba?.tiles?rgba:features(rgba);
+  function clear(quality){
+   state[index]=empty();return {quality};
+  }
+  if(!f||!Number.isFinite(at))return clear('missing');
+  if(s.tick!=null&&(at<=s.tick||at-s.tick>5000))Object.assign(s,empty(),{hash:null});
+  s.tick=at;
+  const t=f.tiles;
+  if(t.filter(([v])=>v>12&&v<244).length<65||t.filter(([,e])=>e>=2).length<4)return clear('blocked');
+  if(f.hash===s.hash){
+   if(at-s.at>=5000){
+    Object.assign(s,empty());return {quality:'frozen'};
+   }
+   return {quality:'repeat'};
+  }
+  s.hash=f.hash;s.at=at;
+  const learn=()=>{s.history.push(t);if(s.history.length>7)s.history.shift()};
+  if(s.history.length<5){learn();return {quality:'learning'}}
+  const delta=t.map((cell,i)=>cell.map((v,k)=>v-median(s.history.map(row=>row[i][k]))));
+  const light=median(delta.map(a=>a[0]));
+  const dark=[],bright=[],mesh=[];
+  let changed=0;
+  delta.forEach(([l,e,p],i)=>{
+   const d=l-light;
+   if(Math.abs(d)>28||Math.abs(e)>12)changed++;
+   if(d>38)bright.push(i);
+   if(d< -38)dark.push(i);
+   if(e>=13&&p>=6&&t[i][1]>=17)mesh.push(i);
+  });
+  if(Math.abs(light)>24||changed>50)return clear('unstable');
+  const knots=adjacent(mesh),loss=adjacent(dark),gain=adjacent(bright);
+  const kind=knots.length>=3?'strings':loss.length>=2&&gain.length>=2?'shift':'';
+  const cells=kind==='strings'?knots:[...loss,...gain];
+  const same=kind&&kind===s.kind&&cells.filter(i=>s.cells.includes(i)).length>=2;
+  s.run=kind?(same?s.run+1:1):0;
+  s.cells=cells;s.kind=kind;
+  if(!kind||s.run>=5)learn();
+  return {quality:'usable',kind,run:s.run};
+ }
+ sample.describe=features;
+ return sample;
+}
+// Each strategy runs on the same timeline. A second view can accelerate an
+// alert, but a blocked view cannot veto a sustained single-camera event.
+function session137(){
+ const sample=detector137(),logs=[[],[],[]],usable=[0,0,0],seen=[0,0],last=[null,null];
+ let start=null,end=null,ticks=0,previous=[false,false,false];
+ function tick(at,pixels){
+  if(!Number.isFinite(at)||at<0||end!=null&&at<=end)throw Error('clock');
+  if(start==null)start=at;
+  const gap=end==null?0:at-end;
+  end=at;ticks++;
+  const views=[0,1].map(i=>sample(i,pixels[i],at));
+  const ok=views.map(v=>v.quality==='usable');
+  ok.push(ok[0]||ok[1]);
+  ok.forEach((v,i)=>{if(v&&previous[i]&&gap<=5000)usable[i]+=gap});
+  previous=ok;
+  const alerts=[];
+  function emit(i,kind,source){
+   const log=logs[i];
+   if(log.some(e=>e.kind===kind&&at-e.at<60000))return;
+   const event={at,kind,source};
+   log.push(event);
+   if(i===2)alerts.push(event);
+  }
+  views.forEach((v,i)=>{
+   if(ok[i])seen[i]++;
+   if(!ok[i]||!v.kind){last[i]=null;return}
+   last[i]={at,kind:v.kind,run:v.run};
+   if(v.run>=4){emit(i,v.kind,i);emit(2,v.kind,i)}
+  });
+  if(last[0]&&last[1]&&last[0].kind===last[1].kind&&last.every(x=>x.run>=2)&&gap<=5000)
+   emit(2,last[0].kind,2);
+  return {views,alerts};
+ }
+ function report(truth=null){
+  const duration=end==null?0:end-start;
+  if(truth!==null&&(!Array.isArray(truth)||truth.some(t=>!['strings','shift'].includes(t.kind)||!Number.isFinite(t.at)||t.at<start||t.at>end)))throw Error('labels');
+  return {duration,ticks,seen:[...seen],reviewed:truth!==null,rows:logs.map((events,i)=>{
+   const row={usableMs:usable[i],events:events.map(e=>({...e,at:e.at-start}))};
+   if(!truth||!duration)return row;
+   const left=new Set(events),delays=[];
+   for(const incident of [...truth].sort((a,b)=>a.at-b.at)){
+    const hit=events.find(e=>left.has(e)&&e.kind===incident.kind&&e.at>=incident.at&&e.at-incident.at<=30000);
+    if(hit){left.delete(hit);delays.push(hit.at-incident.at)}
+   }
+   // Same wall-clock denominator and labels even when a camera is unavailable.
+   return {...row,delays,missed:truth.length-delays.length,falseCount:left.size,falsePerHour:left.size*3600000/duration};
+  })};
+ }
+ return {tick,report,describe:sample.describe};
+}
+
+function pilot137(panel,images,badges,visible){
+ const tr=(sv,en)=>document.documentElement.lang.startsWith('en')?en:sv;
+ const names=[tr('Skrivaren','Printer'),tr('Kamera 2','Camera 2'),tr('Båda','Both')];
+ const labels={missing:tr('Ingen ny bild','No new frame'),blocked:tr('Skymd eller för låg kontrast','Blocked or low contrast'),unstable:tr('Stor bildförändring','Scene changed'),frozen:tr('Frusen bild','Frozen frame'),repeat:tr('Upprepad bild','Repeated frame'),learning:tr('Lär in bakgrund','Learning background'),usable:tr('Analyserar','Analyzing'),strings:tr('Möjligt trassel','Possible tangle'),shift:tr('Möjlig förskjutning','Possible displacement')};
+ const box=document.createElement('section');
+ box.id='pilot137';box.hidden=true;
+ box.innerHTML='<div class="row137"><strong>'+tr('Bildanalys · prov','Camera pilot')+'</strong><button type="button" id="toggle137"></button></div>'+
+ '<small id="hint137"></small><div id="health137"></div><div role="alert" id="alarm137" hidden></div>'+
+ '<details id="stats137" hidden><summary>'+tr('Jämför kamerorna','Compare cameras')+'</summary>'+
+ '<small>'+tr('Markera när du själv såg ett fel, även om ingen varning kom. Ange antal sekunder sedan det började.','Mark observed incidents even if there was no alert. Enter seconds since onset.')+'</small>'+
+ '<div class="row137"><label>'+tr('Sekunder','Seconds')+' <input id="ago137" type="number" value="0" min="0" step="1"></label>'+
+ '<button type="button" data-mark="strings">'+tr('Trassel','Tangle')+'</button><button type="button" data-mark="shift">'+tr('Lossnat','Detached')+'</button></div>'+
+ '<div id="marks137"></div><button type="button" id="undo137">'+tr('Ångra senaste','Undo last')+'</button>'+
+ '<label class="review137"><input type="checkbox" id="review137">'+tr('Jag har granskat hela provtiden och markerat alla fel.','I reviewed this entire session and marked all incidents.')+'</label>'+
+ '<div id="table137"></div><small>'+tr('Första matchande larm inom 30 s. Frekvens per provtimme. Kort tid ger osäkra värden.','First matching alert within 30 s. Rates use elapsed session hours. Short samples are uncertain.')+'</small>'+
+ '<button type="button" id="save137">'+tr('Spara mätvärden','Save metrics')+'</button></details>';
+ panel.append(box);
+ const btn=el('toggle137'),hint=el('hint137'),stats=el('stats137'),alarm=el('alarm137'),review=el('review137');
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=96;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const loaded=[null,null],consumed=[null,null];
+ let session=null,job,timer,start,end,marks=[],lastReport=0;
+ images.forEach((img,i)=>img.addEventListener('load',()=>{
+  if(!timer||!visible()||!ctx||img.hidden||!img.naturalWidth||!badges[i].classList.contains('ok'))return;
+  const at=performance.now();
+  if(loaded[i]&&at-loaded[i].at<450)return;
+  // Sample on decode. At the timer tick the next JPEG may already be loading.
+  try{
+   ctx.drawImage(img,0,0,128,96);
+   loaded[i]={at,features:session.describe(ctx.getImageData(0,0,128,96).data)};
+  }catch{loaded[i]=null}
+  finally{ctx.clearRect(0,0,128,96)}
+ }));
+ function pixels(img,i,now){
+  const fresh=loaded[i];
+  if(!fresh||fresh===consumed[i]||now-fresh.at>1800||img.hidden||!badges[i].classList.contains('ok'))return null;
+  consumed[i]=fresh;
+  return fresh.features;
+ }
+ function report(){
+  return session.report(review.checked&&!timer?marks:null);
+ }
+ const seconds=n=>(n/1000).toFixed(1)+' s';
+ function redraw(){
+  if(!session)return;
+  const r=report();
+  el('marks137').textContent=tr('Markerade fel','Marked incidents')+' · '+marks.length+(marks.length?' · '+labels[marks.at(-1).kind]+' +'+seconds(marks.at(-1).at-start):'');
+  el('undo137').disabled=!marks.length;
+  const columns=[tr('Vy','View'),tr('Analyserad tid','Usable time'),tr('Larm','Alerts')];
+  if(r.reviewed)columns.push(tr('Första träff','First hit'),tr('Falska/h','False/h'),tr('Missade','Missed'));
+  el('table137').innerHTML='<table><caption>'+tr('Provtid','Elapsed')+' '+seconds(r.duration)+'</caption><thead><tr>'+columns.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+r.rows.map((v,i)=>{
+   const cells=[names[i],seconds(v.usableMs),v.events.length];
+   if(r.reviewed)cells.push(v.delays?.length?seconds(v.delays[0]):'—',v.falsePerHour?.toFixed(1)??'—',v.missed??'—');
+   return '<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+  }).join('')+'</tbody></table>';
+ }
+ function finish(){
+  clearInterval(timer);timer=null;
+  loaded.fill(null);consumed.fill(null);
+  btn.textContent=tr('Starta prov','Start pilot');
+  hint.textContent=session?tr('Provet avslutat. Granska mätvärdena före nästa prov.','Session ended. Review metrics before the next session.'):tr('Analyserar här när båda vyerna är öppna. Inga bilder sparas. Pausar aldrig skrivaren.','Runs here while both views are open. Saves no images. Never pauses the printer.');
+  el('health137').textContent='';review.disabled=false;
+  if(session){alarm.hidden=true;redraw()}
+ }
+ function tick(){
+  const now=performance.now();
+  if(!visible()||data?.active?.id!==job||now-end>5000||now-start>=8*3600000){finish();return}
+  end=now;
+  const r=session.tick(end,images.map((img,i)=>pixels(img,i,now)));
+  el('health137').textContent=r.views.map((v,i)=>names[i]+' · '+labels[v.quality]).join('   /   ');
+  if(r.alerts.length){
+   alarm.hidden=false;
+   alarm.textContent=r.alerts.map(a=>labels[a.kind]+' · '+names[a.source]).join(' / ')+' · '+tr('Kontrollera utskriften nu.','Inspect the print now.');
+   const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent=tr('Dölj','Dismiss');
+   dismiss.onclick=()=>alarm.hidden=true;alarm.append(dismiss);
+  }
+  if(stats.open&&now-lastReport>=3000){lastReport=now;redraw()}
+ }
+ btn.onclick=()=>{
+  if(timer){finish();return}
+  if(!visible())return;
+  if(session&&!confirm(tr('Ersätta förra provets mätvärden?','Replace the previous session metrics?')))return;
+  job=data?.active?.id;session=session137();marks=[];review.checked=false;review.disabled=true;
+  stats.hidden=false;alarm.hidden=true;start=end=performance.now();session.tick(start,[null,null]);
+  btn.textContent=tr('Avsluta prov','End pilot');
+  hint.textContent=tr('Endast lokala varningar här. Kontrollera alltid själv. Provet avslutas när du lämnar dubbelvyn.','Local notices only. Keep supervising. Leaving the dual view ends the session.');
+  timer=setInterval(tick,1500);redraw();
+ };
+ box.querySelectorAll('[data-mark]').forEach(b=>b.onclick=()=>{
+  const ago=el('ago137'),value=ago.valueAsNumber,at=end-value*1000;
+  if(!Number.isInteger(value)||value<0||at<start){ago.setCustomValidity(tr('Ange hela sekunder inom provtiden.','Use whole seconds within this session.'));ago.reportValidity();return}
+  ago.setCustomValidity('');
+  marks.push({kind:b.dataset.mark,at});ago.value='0';review.checked=false;redraw();
+ });
+ el('ago137').oninput=e=>e.target.setCustomValidity('');
+ el('undo137').onclick=()=>{marks.pop();review.checked=false;redraw()};
+ review.onchange=redraw;stats.ontoggle=redraw;
+ el('save137').onclick=()=>{
+  const payload={version:137,...report(),labels:marks.map(m=>({...m,at:m.at-start}))};
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+  link.download='camera-137.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ };
+ finish();
+ return ()=>{box.hidden=!visible();if(box.hidden&&timer)finish()};
+}
+
 function cameras130(){
  const video=el('video'),source=el('camera-source'),live=el('live'),frame=el('frame');
  const canPair=source&&C5.secondaryCamera&&source.querySelector('option[value="camera-secondary"]')&&!el('pause').disabled;
@@ -3658,7 +3888,9 @@ function cameras130(){
   }
  }
  image.onerror=()=>{if(url)connection?.abort()};
+ const pilotSync=pilot137(panel,[frame,image],[live,status],()=>wanted()&&!side.classList.contains('expanded'));
  function sync(){
+  pilotSync();
   const both=choice==='both';
   side.hidden=!both;panel.classList.toggle('dual130',both);
   label.textContent=choice==='camera-secondary'?'Kamera 2':'Skrivaren';
@@ -3681,7 +3913,7 @@ function cameras130(){
  }
  for(const b of buttons)b.onclick=()=>select(b.dataset.view130);
  function zoom(on){
-  side.classList.toggle('expanded',on);
+  side.classList.toggle('expanded',on);pilotSync();
   document.body.style.overflow=on?'hidden':'';
   el('expand130').setAttribute('aria-label',on?'Stäng helskärm':'Helskärm för Kamera 2');
  }
@@ -3705,8 +3937,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.6';
-document.title='Creator 5 Pro · AlberiQ 13.6';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.9';
+document.title='Creator 5 Pro · AlberiQ 13.9';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');

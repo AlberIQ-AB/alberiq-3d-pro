@@ -96,7 +96,7 @@ async function mcp(){
   const reply={jsonrpc:'2.0',id:null};
   try{
    const r=JSON.parse(line);if(!('id'in r))continue;reply.id=r.id;
-   if(r.method==='initialize')reply.result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'creator5-demo',title:'AlberiQ 3D Pro Demo',version:'13.6.0'}};
+   if(r.method==='initialize')reply.result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'creator5-demo',title:'AlberiQ 3D Pro Demo',version:'13.9.0'}};
    else if(r.method==='ping')reply.result={};
    else if(r.method==='tools/list')reply.result={tools};
    else if(r.method==='tools/call'&&tools.some(t=>t.name===r.params.name)){

@@ -129,7 +129,7 @@ export function inspect77(g,j,get){
  (r.grade==='Godkänd'?stats:risks).push(msg)
  }
  for(const p of j.finish59?.profile76||[]){
- const r=get('profiles76',{}),active=Object.entries(r).some(([k,l])=>{const [plate,i,id]=JSON.parse(k);return plate===j.finish59.plate&&i===p.slot&&l.find(x=>x.approved)?.id===p.id});
+ const r=get('profiles76',{}),active=Object.entries(r).some(([k,l])=>{const [plate,i]=JSON.parse(k);return plate===j.finish59.plate&&i===p.slot&&l.find(x=>x.approved)?.id===p.id});
  if(!active)risks.push('Profilen för M'+(p.slot+1)+' har ändrats. Kontrollera värdena och skiva om vid behov.')
  }
  const level=partial?'Ofullständig':failed?'Hög':good?'Tidigare godkänd · granska detaljer':risks.length>=3?'Hög':risks.length?'Förhöjd':'Inga särskilda risktecken';

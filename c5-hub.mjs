@@ -2,7 +2,7 @@ import {idleSummary} from './c5-power74.mjs';
 import {phaseTime122} from './c5-level101.mjs';
 import {archive87,parts86,scene86,save87,overview87} from './c5-quality87.mjs';
 import {metrics73} from './c5-history73.mjs';
-import {review,record,results} from './c5-lessons.mjs';
+import {review,results} from './c5-lessons.mjs';
 import {enough} from './c5-usage61.mjs';
 import {trace95} from './c5-trace95.mjs';
 import {report93,journal93} from './c5-review93.mjs';

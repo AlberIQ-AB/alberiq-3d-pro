@@ -21,3 +21,11 @@ Treat the support screen as a limited estimate. Missing paths and partial result
 ## 13.6 review
 
 Plate recommendations remain advisory. Treat clearance as an estimate. Recheck the final file and all physical conditions before authorizing a start.
+
+## 13.9 release controls
+
+Use [private reporting](https://github.com/AlberIQ-AB/alberiq-3d-pro/security/advisories/new) when enabled. If unavailable, request a private contact as described above. Keep reports free of live credentials and images.
+
+Protect the default branch with pull requests, required passing checks, no force pushes and no deletion. Verify the actual settings separately. The workflow token remains read-only. Review dependency proposals before merging. Track the PowerShell archive checksums separately from Dependabot.
+
+Full-history review ignores GitHub relay addresses only in author and committer header fields. Names, bodies, paths and source remain subject to the same checks. A pass cannot establish the absence of sensitive content.

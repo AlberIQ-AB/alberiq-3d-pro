@@ -7,7 +7,6 @@ import {camera} from './c5-camera.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {join} from 'node:path';
-import {homedir} from 'node:os';
 import fs from 'node:fs';
 
 const ps='pwsh';

@@ -1,7 +1,6 @@
 import {pages,csp} from './c5-web.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
-import {networkInterfaces,homedir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';

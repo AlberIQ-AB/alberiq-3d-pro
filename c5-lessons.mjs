@@ -1,3 +1,4 @@
+import {foot97,pinWarning} from './c5-foot97.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -43,6 +44,7 @@ export function review(j,jobs,get,root,inspect){
  if(/^;TYPE:Support/m.test(g)&&Number(val('support_object_xy_distance'))>1)checks.push('Stort XY-avstånd till stöd. Följ första överhänget över stödtaket. Granska Z-spalt och passytor separat.')
  if(multi&&j.changes>10)notes.push('Många byten. Följ återvärmning, torn och första strängen på modellen. Kontrollera om färgerna kan koncentreras till färre lager.')
  const support=j.support||val('enable_support')==='1'||/^;TYPE:Support/m.test(g);
+ if(!inspect&&foot97(g)?.thinEnds)checks.push(pinWarning);
  if(!contact||contact.partial)checks.push('Ofullständig kontaktanalys. Kontrollera första lagret i lagervyn.');
  if(contact?.risk||contact?.patches>1)checks.push('Granska separata eller smala ytor. Kontrollera att varje del och liten detalj har fäste.');
  if(support)checks.push('Skilj modellens fot från stöd och fästkant. Kontrollera orientering, överhäng och stödets avstånd i lagervyn.');

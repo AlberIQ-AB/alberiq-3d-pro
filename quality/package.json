@@ -1,0 +1,8 @@
+{
+  "name": "creator5-offline-quality",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "eslint": "10.17.0"
+  }
+}

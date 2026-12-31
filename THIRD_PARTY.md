@@ -1,4 +1,4 @@
-# AlberiQ 3D Pro · Third-party review · 13.6.0
+# AlberiQ 3D Pro · Third-party review · 13.9.0
 
 ## Source distribution
 
@@ -41,3 +41,7 @@ The Dockerfile pulls Linux base images and installs additional software. Local b
 [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) is an optional separate executable under AGPL-3.0. No slicer distribution or vendor profiles are included. Users supply their own licensed profiles. Tailscale, optional OCR engines, Python libraries, model weights, GitHub Actions and services have separate terms. The setup guide references these tools.
 
 **Release boundary.** Only share the source archive under this review. Before distributing an image, installer with dependencies or prebuilt binary, generate an inventory for the exact artifact, resolve missing notices, retain license texts and arrange any required corresponding source. Run `npm run rights` after a clean install to check the source inventory.
+
+## Development tools
+
+The separately locked quality directory uses ESLint for offline source checks. Its development dependencies are installed only for contributors and CI. They are excluded from the panel, the release package inventory above and the container build context.

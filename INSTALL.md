@@ -17,7 +17,7 @@ npm ci --ignore-scripts
 npm run demo
 ~~~
 
-3. Open [the local dashboard](http://127.0.0.1:18716/creator5/). Check for **SIMULATOR** and version **13.6**. Try the reprint scenarios and **Simulate alert**. Stop the terminal process with Ctrl+C.
+3. Open [the local dashboard](http://127.0.0.1:18716/creator5/). Check for **SIMULATOR** and version **13.9**. Try the reprint scenarios and **Simulate alert**. Stop the terminal process with Ctrl+C.
 4. For assistant access, follow the [MCP guide](MCP.md). For real hardware, continue below. Do not copy any simulator data to a live installation.
 
 If the command is missing, reopen the terminal after installation. If npm cannot find the package file, check your directory. If the port is occupied, stop your earlier demo before starting another copy.
@@ -136,10 +136,16 @@ Skip this section for a single camera. The simulator remains synthetic. Configur
 
 The panel samples approximately every 750 ms. It accepts regular files up to 3,000,000 bytes with JPEG start and end markers and a modification time no more than five seconds old or one second in the future. File age cannot establish capture time. The publisher must discard delayed or replayed images. No camera driver or automatic intervention is included.
 
-## Updating the live dashboard to 13.6
+## Updating the live dashboard to 13.9
 
 Keep the previous version and a verified backup. No database migration or camera service installation is required. For a container, rebuild and replace it in an idle maintenance window. Open the dashboard again and check the version. Test with the secondary input disabled first. Enable the temporary comparison separately in each tab. Existing installations with one feed can still inspect the primary view.
 
 For 13.6 update the panel, hub, replay parser and new support module together in that maintenance window. The running process must load the new server modules. Check one trial slice and one stored review before relying on the new fields. Restore the matching previous set if validation fails.
 
 Update the hub and assets together in idle maintenance. With the full panel, verify the busy guard first using synthetic data, then check an idle trial without adding a job. A stale hub cannot supply a valid comparison.
+
+The 13.7 camera pilot uses the existing optional second feed in the full dashboard. It requires no additional camera credentials, endpoint or database changes. Reload the panel and select Both. Starting or stopping a pilot never starts or stops a print.
+
+## 13.9 container maintenance
+
+The live target uses BuildKit and downloads a checksum-pinned PowerShell 7.6.11 archive for Linux amd64 or arm64. The demo does not need the shell. Use a supported PowerShell 7.6 LTS patch on a new standalone installation. Update only while the printer is idle. Save the previous application, configuration and data together. Verify the isolated checks in RELEASE.md before switching. Revert to the previous matched set if they fail.

@@ -5,13 +5,14 @@
  c.locale=english?'en-GB':'sv-SE';
  document.documentElement.lang=english?'en':'sv';
  const words={
+ "Smala förbindelser till bredare ändar på lager 1. Kontrollera stiftets egen kontaktyta och granska ändfästena i lagervyn. Prova små stift separat.":"Narrow connections to wider ends on layer one. Check the pin footprint and its end tabs in the layer view. Test small pins separately.",
  "KAMERAÖVERVAKNING":"CAMERA MONITORING", "Planera och kalibrera":"Plan and calibrate", "Kvittera utskrift":"Acknowledge print",
  "bedömda":"rated", "Kvartspriset används utan extra påslag.":"The quarter-hour rate excludes additional markups.",
  "Jämför G-kod":"Compare G-code", "Nivellering":"Bed leveling",
  "Väggar, skal och fyllning":"Walls, shells and infill", "Spara serie utan utskriftsstart":"Save batch without printing",
  "Produktbibliotek":"Product library", "Spara till senare":"Save for later", "Tillbaka till kön":"Return to queue",
  "Borttagna":"Removed", "Sparade till senare":"Saved for later", "Bedöm utskriften":"Rate this print",
- "Provprotokoll":"Test record", "Fysiska prov":"Physical trials", "Utskriftsteknik":"Print technique",
+ "Provprotokoll":"Test record", "Fysiska prov":"Physical tests", "Utskriftsteknik":"Print technique",
  "Kalibreringscenter":"Calibration center", "Strykning":"Ironing",
  "Nivellering begärs före utskrift.":"Bed leveling will be requested before printing.",
  "Godkänt omtryck inom två timmar.":"Approved reprint within two hours.",
@@ -447,7 +448,7 @@
  "Äldre jobb eller mätkurva saknas": "No saved readings",
  "Inga avslutade jobb ännu.": "No completed jobs yet.",
  "Kvartspris": "Quarter-hour rate",
- "El hittills": "Electricity so far",
+ "El hittills": "Energy so far",
  "Väntar på utskrift": "Waiting for print",
  "Väntar på första bilden": "Waiting for first image",
  "Ingen färsk bild": "No recent image",
@@ -838,24 +839,18 @@
  "differens": "difference",
  "Endast visning": "Read only",
  "Starta jobb": "Start job",
- "Starta utskrift": "Start print"
-};
- Object.assign(words,{
+ "Starta utskrift": "Start print",
  "Nytt jobb": "New job",
  "Mina jobb": "My jobs",
  "Skapa": "Create",
- "Verktyg": "Tools",
  "Kö": "Queue",
  "Sparade": "Saved",
  "Tidigare filer": "Previous files",
  "Granska lager och pris före start. Inget startas automatiskt.": "Review layers and cost before starting. Nothing starts automatically.",
- "Granska jobb": "Review job",
  "Inställningar och fler val": "Settings and more",
  "Kontrollera fästet på första lagret.": "Check first-layer adhesion.",
  "Välj kamera": "Choose camera",
- "Kamera i skrivaren": "Printer camera",
  "Kameravy": "Camera view",
- "Skrivaren": "Printer",
  "Kamera 2": "Camera 2",
  "Visa bara Kamera 2": "Show only Camera 2",
  "Helskärm för Kamera 2": "Full screen for Camera 2",
@@ -868,15 +863,11 @@
  "Produktion, material och elpris": "Production, materials and tariffs",
  "Produkter": "Products",
  "Ny byggplatta": "New plate",
- "Utskriftskö": "Print queue",
- "Sparade profiler": "Saved profiles",
- "Fysiska prov": "Physical tests",
  "Drift och kamerakvalitet": "Service and camera quality",
  "Skapa nytt jobb": "Create job",
  "Visa filament": "View filament",
  "Helt eller delvis misslyckade": "Failed or partly successful",
  "Ej bedömda": "Unrated",
- "Ej bedömd": "Unrated",
  "Godkända": "Approved",
  "Alla resultat": "All results",
  "Avbrutna eller osäkra": "Interrupted or uncertain",
@@ -886,7 +877,6 @@
  "Mina rullar": "My spools",
  "Alla rullar": "All spools",
  "Monterade": "Mounted",
- "I lager": "In stock",
  "Lågt saldo": "Low stock",
  "Slut": "Empty",
  "Hantera rullen": "Manage spool",
@@ -903,18 +893,15 @@
  "Nästa utskrift": "Next print",
  "Kontakt saknas": "Disconnected",
  "Avslutat jobb": "Job ended",
- "Skrivarstatus": "Printer status",
  "Beräknad tid kvar": "Estimated time left",
  "Öppna kön": "Open queue",
  "Till historiken": "View history",
  "Visa händelser": "View events",
  "Planerad vikt": "Estimated weight",
- "El hittills": "Energy so far",
  "Inväntar mätdata": "Waiting for meter data",
  "Elpris saknas": "Tariff unavailable",
  "Ofullständig elmätning": "Incomplete meter data",
  "Väntar på skrivarstatus": "Waiting for printer status",
- "Inget aktivt jobb": "No active job",
  "Kontrollera resultatet och registrera ditt omdöme i historiken.": "Inspect the print and record a review in History.",
  "Kontrollera skrivarens display och jobbets status på plats.": "Check the printer display and job in person.",
  "Kontrollera orsaken på displayen och att filamentet löper fritt innan du återupptar.": "Check the reason on the display and verify free filament feed before resuming.",
@@ -922,9 +909,8 @@
  "Sluttiden visas när utskriften har börjat.": "The finish time appears once printing starts.",
  "Luckan rapporteras öppen.": "Door reported open.",
  "Mätkurvor": "Charts",
- "Utskriftsinställningar": "Print settings",
  "Inget startas automatiskt.": "Nothing starts automatically."
-});
+};
  const escapeRE=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const re=new RegExp('(?<![\\p{L}])('+Object.keys(words).sort((a,b)=>b.length-a.length).map(escapeRE).join('|')+')(?![\\p{L}])','gu');
  let names;
@@ -980,7 +966,7 @@
  document.addEventListener('DOMContentLoaded',()=>{
   const header=document.querySelector('header');
   header.querySelector('h1').textContent=c.name;
-  header.querySelector('.title small').textContent='AlberiQ 3D Pro · 13.6';
+  header.querySelector('.title small').textContent='AlberiQ 3D Pro · 13.9';
   header.insertAdjacentHTML('afterend','<div class="mode5"><strong></strong><div>'+(c.demo?'<button id="fault5"></button>':'')+'<button id="lang5"></button></div></div>');
   const mode=document.querySelector('.mode5');
   mode.querySelector('strong').textContent=c.demo?(english?'SIMULATOR · no hardware':'SIMULATOR · ingen hårdvara'):c.control?(english?'Printer control enabled':'Skrivarstyrning aktiv'):(english?'Printer · read only':'Skrivare · endast läsning');

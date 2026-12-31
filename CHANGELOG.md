@@ -1,3 +1,20 @@
+# 13.9.0 · Community preview
+
+- Verify Linux PowerShell 7.6.11 LTS archives by architecture and check the installed version at build time.
+- Pin checkout and setup-node by commit. Include full Git history in source review and schedule dependency updates for both npm lockfiles, Actions and Docker.
+- Keep printer controls and stock firmware unchanged. Repository permissions remain a separate administrative step.
+
+# 13.8.0 · Community preview
+
+- Remove unused imports and local variables in the panel, simulator and tests. Preserve profile matching and the existing approval checks.
+- Preserve all 926 translations and their order in one dictionary. Enforce source checks in CI with a separate development lockfile.
+
+# 13.7.0 · Community preview
+
+- Try a local camera comparison in the full dashboard with two configured views. Inspect possible tangles or part movement and mark incidents even when there was no alert.
+- Compare three strategies on the same timeline. Review the full session before scoring. Export relative event times and counts without pictures.
+- No changes to printer commands, background notifications or job preparation.
+
 # 13.6.0 · Community preview
 
 - Compare separate trial slices with one shared slice for two to six rows. Review time, grams, changes, waste, footprint, nearest model bounds, remaining material and other work exposed to a failure.

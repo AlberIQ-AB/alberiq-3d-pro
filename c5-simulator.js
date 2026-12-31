@@ -603,9 +603,8 @@ function rehearse124(){
 }
 function show(){
  if(!data||viewer.open)return;
- const x=el('extra'),h=data.stats;
+ const x=el('extra');
  const warning=!data.heartbeat||Date.now()-data.heartbeat>75000;
- const active=data.active;
  const low=data.rolls.find(r=>r.remaining<100);
  el('notices').hidden=!(warning||low);
  el('notices').textContent=warning?'Övervakningen svarar inte. Kontrollera servern.':low?'Lite kvar av '+low.name+' · '+fmt(low.remaining)+' g':'';
