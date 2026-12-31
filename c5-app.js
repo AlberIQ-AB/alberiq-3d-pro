@@ -1,7 +1,6 @@
 (()=>{
 const el=id=>document.getElementById(id);
-const esc=v=>String(v??'').replace(/[<>&"']/g,t=>'&#'+t.charCodeAt(0)+';');
-const fmt=n=>Number(n).toLocaleString(C5.locale,{maximumFractionDigits:2}),kr=n=>n==null?'Pris saknas':fmt(n)+' kr',dt=t=>new Date(t).toLocaleString(C5.locale,{timeZone:globalThis.C5?.zone||'Europe/Stockholm',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const {esc,fmt,kr,dt}=globalThis.C5Display.formats(C5.locale,globalThis.C5?.zone||'Europe/Stockholm');
 const grid=document.querySelector('main>.grid');
 grid.insertAdjacentHTML('beforebegin','<nav id="tabs"></nav><button id="notices" hidden></button><div id="extra" hidden></div><div id="toast" role="status" hidden></div>');
 const tabs={home:'Översikt',queue:'Utskrifter',rolls:'Filament',history:'Historik',events:'Notiser'};
@@ -1929,7 +1928,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.9</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 14.0</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -3937,8 +3936,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.9';
-document.title='Creator 5 Pro · AlberiQ 13.9';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 14.0';
+document.title='Creator 5 Pro · AlberiQ 14.0';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');
@@ -3952,29 +3951,18 @@ function fold130(node,text){
 fold130(graphs,'Mätkurvor');
 fold130(el('profile'),'Utskriftsinställningar');
 function overview130(){
- const s=state||{},st=s.status,old=document.body.classList.contains('stale')||!state;
- const pausedJob=['pause','paused','pausing'].includes(st);
- const printing=st==='printing'||st==='resuming';
- const fault=!!s.errorCode&&s.errorCode!='0'||['error','failed','cancelled','canceled','cancel'].includes(st);
- const done=['completed','done','finished','complete','finish'].includes(st);
- const idle=['ready','idle'].includes(st);
- const mode=old?'unknown':fault||pausedJob?'attention':printing?'working':done?'finished':idle?'idle':'other';
+ const s=state||{};
+ const status=globalThis.C5Display.statusOf(state,document.body.classList.contains('stale'));
+ const {old,pausedJob,printing,fault,done,idle,active,mode}=status;
+ const {job,run,e,measured,priced,grams,queue}=globalThis.C5Display.metrics(s,data,active,overviewUnavailable,Date.now());
  grid.dataset.mode=mode;
  card130.classList.toggle('paused130',pausedJob);
- const active=!old&&(printing||pausedJob);
  card130.classList.toggle('empty',!active);
- const file=s.printFileName;
- const job=active&&file&&!overviewUnavailable?data?.jobs?.find(j=>j.filename===file):null;
- const fresh=!overviewUnavailable&&data?.heartbeat&&Date.now()-data.heartbeat<=75000;
- const run=active&&file&&fresh&&data?.active?.file===file?data.active:null;
- const e=run?.energy,measured=e?.last&&Date.now()-e.last.at<35000&&Number.isFinite(e.kWh);
- const priced=measured&&!e.partial&&!e.missingPrice&&Number.isFinite(run.electricity);
- const grams=job?.grams??s.job?.grams;
- const queue=data?.jobs?.filter(j=>!j.folder100||j.folder100==='queue').length;
  const button=el('next130');
- button.hidden=!data||!['idle','finished','attention'].includes(mode);
- button.dataset.dest=idle?'queue':done&&!fault?'history':'events';
- button.textContent=idle?'Öppna kön'+(!overviewUnavailable?' · '+queue:''):done&&!fault?'Till historiken':'Visa händelser';
+ const next=globalThis.C5Display.nextStep(status,data,queue,overviewUnavailable);
+ button.hidden=next.hidden;
+ button.dataset.dest=next.dest;
+ button.textContent=next.text;
  let tip='';
  title130.textContent=({unknown:'Kontakt saknas',working:'Pågående utskrift',attention:'Behöver din uppmärksamhet',finished:'Avslutat jobb',idle:'Nästa utskrift',other:'Skrivarstatus'})[mode];
  if(old){

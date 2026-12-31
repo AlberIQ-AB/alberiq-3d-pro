@@ -35,3 +35,7 @@ Run npm test with Node 24 and PowerShell. Use simulated paired streams to verify
 1. Install the two lockfiles separately as described in CONTRIBUTING.md. Run lint, rights, test and the full-clone history check. Verify the effective translation values as well as key uniqueness.
 2. Check both architecture digests against the [Microsoft release](https://github.com/PowerShell/PowerShell/releases/tag/v7.6.11). Recheck the [support window](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle) and build the live target on the architecture being released. Run the isolated container tests above.
 3. Review the pinned [Actions revisions](https://docs.github.com/en/actions/reference/security/secure-use), default branch rules, private reporting and Dependabot status. The public workflow cannot set repository permissions. Keep stable tags pending the physical checks.
+
+## 14.0 verification
+
+Test both generated scripts with the display library included. Exercise the read routes and the existing owner and control checks in the isolated container. Compare the queue and history before and after the panel restart. Check camera availability separately from incident-detection accuracy.

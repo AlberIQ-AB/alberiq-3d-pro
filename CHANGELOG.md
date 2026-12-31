@@ -1,3 +1,9 @@
+# 14.0.0 · Community preview
+
+- Separate display calculations and GET responses from rendering and command dispatch.
+- Prefer events on a reported error and omit unavailable queue counts. Preserve measurement freshness and matching-job checks.
+- Add regression tests for shared formatting, display states, energy data, media and read access.
+
 # 13.9.0 · Community preview
 
 - Verify Linux PowerShell 7.6.11 LTS archives by architecture and check the installed version at build time.

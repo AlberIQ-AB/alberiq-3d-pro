@@ -2,7 +2,7 @@
 
 The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-**Current public baseline · 13.9.0 community preview**
+**Current public baseline · 14.0.0 community preview**
 [Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
 ## Available for evaluation
@@ -16,7 +16,7 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 
 ## Plan through 14.3
 
-**13.2–13.7 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. The [support screen](FEATURES.md#compare-supports) has offline coverage. The [shared plate comparison](FEATURES.md#compare-split-and-shared-plates) is available for evaluation. The [camera pilot](FEATURES.md#camera-pilot) has synthetic coverage. Physical validation of paired footage remains open. 13.8 adds source quality checks. 13.9 adds pinned automation, full-history review and a PowerShell LTS build. Repository settings and deployed versions are verified separately. The remaining milestones are plans without delivery dates.
+**13.2–14.0 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. The [support screen](FEATURES.md#compare-supports) has offline coverage. The [shared plate comparison](FEATURES.md#compare-split-and-shared-plates) is available for evaluation. The [camera pilot](FEATURES.md#camera-pilot) has synthetic coverage. Physical validation of paired footage remains open. 13.8 adds source quality checks. 13.9 adds pinned automation, full-history review and a PowerShell LTS build. 14.0 separates read routes from commands and shares formatting between the simulator and live panel. Repository settings and deployed versions are verified separately. The remaining milestones are plans without delivery dates.
 
 | Stage | Available | Still to validate |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 | 13.7 | Spot tangles and detachment using both cameras | Measure time to first useful alert, false alarms per hour and missed incidents against each camera alone. Include blocked and stale views. Keep intervention manual in the pilot. |
 | 13.8 | Source cleanup and regression checks | Verify the live and demo views in both languages and reject duplicate translations in CI. |
 | 13.9 | Full Git history checks, pinned actions, scheduled dependency reviews and PowerShell 7.6 LTS | Confirm required checks and private reporting. Review the shell release digests manually with every update. |
-| 14.0 | Separate views and application logic | Extract read-only routes and shared display logic behind regression tests. Keep physical authorization separate. |
+| 14.0 | Separate GET routes, status calculations and display formatting with regression tests | Verify mobile views against an attended session. Keep physical authorization separate. |
 | 14.1 | UI regression coverage | Check language switching, touch targets, history, stale camera views and safe controls on desktop and mobile. |
 | 14.2 | Release traceability | Compare public and local manifests with exact versions and a tested rollback. Keep deployment details private. |
 | 14.3 | Repeatable release gates | Make checks, operator acceptance and release evidence visible for every build. |
