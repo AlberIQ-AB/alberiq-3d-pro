@@ -137,3 +137,5 @@
 !/quality/check.mjs
 !/quality/package.json
 !/quality/package-lock.json
+!/quality/history.mjs
+!/.github/dependabot.yml

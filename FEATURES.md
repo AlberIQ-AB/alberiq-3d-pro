@@ -1,4 +1,4 @@
-# What's in the 13.8 community preview
+# What's in the 13.9 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -93,4 +93,8 @@ The sample clock measures arrival in this tab. The camera clocks and viewpoints 
 
 ## Source quality
 
-13.8 preserves the camera pilot, moves translations into one dictionary and removes unused bindings. The development checks run separately from the dashboard. No printer action or configuration change is required.
+13.9 preserves the camera pilot, moves translations into one dictionary and removes unused bindings. The development checks run separately from the dashboard. No printer action or configuration change is required.
+
+## Release checks
+
+13.9 checks tracked content and reachable Git history, pins the build actions and schedules dependency proposals. The live container uses PowerShell 7.6 LTS. No firmware, leveling, camera behavior or operator approvals change in this release.

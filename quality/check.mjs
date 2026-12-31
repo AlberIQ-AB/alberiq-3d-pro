@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { reviewCommit } from './history.mjs';
 import { Linter } from 'eslint';
 
 const root = new URL('../', import.meta.url);
@@ -43,7 +44,7 @@ const scripts = readdirSync(root).filter(name => /\.m?js$/.test(name));
 const sources = scripts.map(name => [name, read(name)]);
 const embedded = [...read('c5-panel.html').matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 assert.equal(embedded.length, 1, 'Check telemetry extraction in c5-web.mjs');
-sources.push(['c5-panel.html', embedded[0][1]], ['quality/check.mjs', read('quality/check.mjs')]);
+sources.push(['c5-panel.html', embedded[0][1]], ...readdirSync(new URL('quality/', root)).filter(f => f.endsWith('.mjs')).map(f => ['quality/' + f, read('quality/' + f)]));
 let failures = 0;
 for (const [name, src] of sources) {
   for (const result of check(name, src)) {
@@ -53,3 +54,13 @@ for (const [name, src] of sources) {
 }
 console.log('Quality checks', sources.length, 'sources,', failures, 'errors');
 if (failures) process.exitCode = 1;
+
+const relay = ['42+sample', 'users.noreply.github.com'].join('@');
+const other = ['sample', 'invalid.local'].join('@');
+for (const kind of ['author', 'committer']) {
+  const identity = address => kind + ' Example <' + address + '> 123 +0100';
+  const commit = address => identity(address) + '\n\n' + identity(address);
+  assert.equal(reviewCommit(commit(relay)), identity('relay') + '\n\n' + identity(relay));
+  assert.equal(reviewCommit(commit(other)), commit(other));
+  assert.equal(reviewCommit(commit(relay + '.invalid')), commit(relay + '.invalid'));
+}

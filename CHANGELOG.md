@@ -1,3 +1,9 @@
+# 13.9.0 · Community preview
+
+- Verify Linux PowerShell 7.6.11 LTS archives by architecture and check the installed version at build time.
+- Pin checkout and setup-node by commit. Include full Git history in source review and schedule dependency updates for both npm lockfiles, Actions and Docker.
+- Keep printer controls and stock firmware unchanged. Repository permissions remain a separate administrative step.
+
 # 13.8.0 · Community preview
 
 - Remove unused imports and local variables in the panel, simulator and tests. Preserve profile matching and the existing approval checks.
