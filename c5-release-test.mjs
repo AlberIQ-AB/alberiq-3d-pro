@@ -41,7 +41,7 @@ try{
  const rpc=[{id:1,method:'initialize',params:{}},{id:2,method:'tools/list'},{id:3,method:'tools/call',params:{name:'creator5_start',arguments:{}}}].map(s=>JSON.stringify({...s,jsonrpc:'2.0'})).join('\n')+'\n';
  function verify(result){
   assert.equal(result.status,0,result.stderr);const [init,list,rejected]=result.stdout.trim().split(/\r?\n/).map(x=>JSON.parse(x));
-  assert.equal(init.result.serverInfo.version,'13.7.0');assert.ok(list.result.tools.length>=3&&list.result.tools.every(x=>x.annotations.readOnlyHint));assert.ok(rejected.error);
+  assert.equal(init.result.serverInfo.version,'13.8.0');assert.ok(list.result.tools.length>=3&&list.result.tools.every(x=>x.annotations.readOnlyHint));assert.ok(rejected.error);
  }
  verify(spawnSync(process.execPath,['c5-demo.mjs','--mcp'],{input:rpc,encoding:'utf8'}));
  const ps=spawnSync('pwsh',['-NoProfile','-Version']);

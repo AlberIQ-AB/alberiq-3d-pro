@@ -106,7 +106,6 @@ test('2.0.2 lamp commands write once, verify, handle ignored action and repeated
 })
 
 
-const s=fs.readFileSync(new URL('./c5-app.js',import.meta.url),'utf8')
 test('queue edits leave history intact and reject stale edits, running and launching jobs',()=>{
  const j={job:'test',stage:'Överförd',rev100:0,folder100:'queue'}
  const state={priority:['test','other'],center59:{list:['other','test'],rev:9},history:[1]}

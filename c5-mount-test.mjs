@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const dir=mkdtempSync(join(tmpdir(),'mount43-'));
 for(const f of ['c5-store.mjs','c5-usage61.mjs','c5-level101.mjs','c5-cool.mjs'])copyFileSync(new URL(f,import.meta.url),join(dir,f));
-const {get,put,db,stock,saveSpool,mounts,changeMount,placement}=await import(pathToFileURL(join(dir,'c5-store.mjs')));
+const {put,db,stock,saveSpool,mounts,changeMount,placement}=await import(pathToFileURL(join(dir,'c5-store.mjs')));
 try{
  const r=stock()[0],p=saveSpool({...r,name:'Other',id:undefined,price:200});
  const assign=(slot,id,revision=mounts().revision)=>changeMount({action:'assign',slot,id,revision});

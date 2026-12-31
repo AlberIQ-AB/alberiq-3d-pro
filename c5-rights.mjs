@@ -42,7 +42,7 @@ if(fs.existsSync('.git')){
  for(const f of files){
   assert.ok(!/(^|\/)(node_modules|vendor|dist|profiles|weights|third_party)\//i.test(f),f);
   assert.match(f,/^(?:LICENSE|NOTICE|Dockerfile|\.gitignore|\.dockerignore|.+\.(?:md|mjs|js|ps1|py|svg|html|css|service|timer|webmanifest|json|ya?ml))$/i);
-  if(f.endsWith('.json'))assert.ok(['package.json','package-lock.json','private.example.json','credential.example.json'].includes(f),f);
+  if(f.endsWith('.json'))assert.ok(['package.json','package-lock.json','private.example.json','credential.example.json','quality/package.json','quality/package-lock.json'].includes(f),f);
   if(f.endsWith('.svg'))assert.doesNotMatch(read(f),/<(?:image|script|foreignObject)\b|(?:href|src)\s*=|data:|@font-face/i);
  }
 }

@@ -1,4 +1,4 @@
-# What's in the 13.7 community preview
+# What's in the 13.8 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -90,3 +90,7 @@ The browser samples the central region of each decoded image on a 128 × 96 grid
 Scoring matches one alert per marked incident of the same type within 30 seconds from the mark, in chronological order. Unmatched alerts count as false only after full review. Each row uses the same session duration. Usable time sums intervals between consecutive usable samples. Exported durations and offsets are milliseconds. Event sources 0, 1 and 2 mean printer, second camera and agreement.
 
 The sample clock measures arrival in this tab. The camera clocks and viewpoints are not calibrated. Simultaneous changes may have unrelated causes. Carriage motion, reflections, low contrast, occlusion, slow growth and objects outside the sampled area can mislead this pilot. Delayed or replayed video may appear current. Keep the existing safeguards and inspect the physical print.
+
+## Source quality
+
+13.8 preserves the camera pilot, moves translations into one dictionary and removes unused bindings. The development checks run separately from the dashboard. No printer action or configuration change is required.

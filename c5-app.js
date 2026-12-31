@@ -870,9 +870,8 @@ el('extra').addEventListener('click',async e=>{
 });
 function show(){
  if(!data||viewer.open)return;
- const x=el('extra'),h=data.stats;
+ const x=el('extra');
  const warning=(!data.heartbeat||Date.now()-data.heartbeat>75000);
- const active=data.active;
  const low=data.rolls.find(r=>r.remaining>0&&r.remaining<100);
  el('notices').hidden=!(warning||low);el('notices').dataset.dest=warning?'events':'rolls';
  el('notices').textContent=warning?'Övervakningen svarar inte. Kontrollera servern.':low?'Lite kvar av '+low.name+' · '+fmt(low.remaining)+' g':'';
@@ -1930,7 +1929,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.7</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 13.8</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -2601,7 +2600,6 @@ el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){
  }};
 el('notices').onclick=()=>{setTab(el('notices').dataset.dest||'events');scroller().scrollTo(0,0)};
 window.addEventListener('hashchange',()=>{if(choose43.open)choose43.close();if(!C5.control)el('controls').hidden=true;
-let overviewUnavailable=true;
 C5.redraw=refresh;
 setTab(location.hash.slice(1));deep43()});
 function calendar48(start,finish){
@@ -3939,8 +3937,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.7';
-document.title='Creator 5 Pro · AlberiQ 13.7';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 13.8';
+document.title='Creator 5 Pro · AlberiQ 13.8';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');

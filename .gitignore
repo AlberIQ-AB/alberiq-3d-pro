@@ -133,3 +133,7 @@
 !/c5-135-test.mjs
 !/c5-136-test.mjs
 !/c5-137-test.mjs
+!/quality/
+!/quality/check.mjs
+!/quality/package.json
+!/quality/package-lock.json

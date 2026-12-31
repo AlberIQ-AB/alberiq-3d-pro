@@ -1,3 +1,8 @@
+# 13.8.0 · Community preview
+
+- Remove unused imports and local variables in the panel, simulator and tests. Preserve profile matching and the existing approval checks.
+- Preserve all 926 translations and their order in one dictionary. Enforce source checks in CI with a separate development lockfile.
+
 # 13.7.0 · Community preview
 
 - Try a local camera comparison in the full dashboard with two configured views. Inspect possible tangles or part movement and mark incidents even when there was no alert.
