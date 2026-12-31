@@ -1,4 +1,4 @@
-# AlberiQ 3D Pro · Third-party review · 14.1.0
+# AlberiQ 3D Pro · Third-party review · 14.2.0
 
 ## Source distribution
 

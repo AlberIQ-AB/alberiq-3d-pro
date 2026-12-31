@@ -1,4 +1,4 @@
-# What's in the 14.1 community preview
+# What's in the 14.2 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -110,3 +110,7 @@ The panel serves the display helpers and view code together at the existing app.
 Language and navigation buttons have a minimum target height of 44 CSS pixels. If printer status becomes stale, the control group also leaves the keyboard focus order. A fresh status restores the applicable controls. Read-only mode still hides them. Camera freshness is independent of printer status.
 
 The [release checks](RELEASE.md#browser-checks) exercise both languages, the simulator and synthetic live-panel data. Repeat the phone and tablet checks on actual devices before making any claim about iOS.
+
+## Release comparison in 14.2
+
+The [offline maintainer tool](RELEASE.md#release-inventories) compares two software inventories, identifies changed files, reports coverage differences and verifies a rollback in temporary storage. It never connects to a printer. An operator can distinguish an intentional local customization from an unexpected change by reviewing the differences against a trusted inventory.

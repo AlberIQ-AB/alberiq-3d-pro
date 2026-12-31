@@ -1,3 +1,9 @@
+# 14.2.0 · Community preview
+
+- Add offline version and file comparisons for the public application and a smaller panel inventory.
+- Rehearse an upgrade and rollback on temporary copies. Reject incomplete inventories, changed files and mismatched application labels.
+- Check tracked application coverage and print a manifest digest in CI. Keep deployment inventories outside the repository.
+
 # 14.1.0 · Community preview
 
 - Run [browser regression tests](RELEASE.md#browser-checks) with both Chromium and WebKit as part of the required test job.

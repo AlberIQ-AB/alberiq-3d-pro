@@ -54,3 +54,22 @@ npm run test:ui
 Both engines run the application against synthetic data at 390 × 844, 768 × 1024 and 1366 × 800. Each also covers the phone simulator and the 1024 × 768 control panel with two synthetic camera streams. The suite checks Swedish and English navigation, saved jobs, history, horizontal overflow, primary touch targets, missing readings, read-only controls, status loss and recovery, camera timeout, reconnection and pause. Unexpected browser requests fail the fixture. No printer connection or real credentials are used.
 
 On a phone and tablet, separately test the on-screen keyboard, rotation and waking from sleep. Confirm that camera timestamps and readings recover before relying on them. Record the device, browser, outcome and any mis-taps. Browser emulation cannot establish hardware safety or physical usability.
+
+## Release inventories
+
+From a clean source checkout with Node 24, run the commands below. Use a new, private output directory outside the checkout. Examples use a POSIX shell. On Windows use UTF-8 output. Protect the reference inventory separately from the copy it describes. Record the source commit or archive digest with it. An inventory made from a changed installation cannot establish trust on its own.
+
+~~~sh
+npm run test:release
+node quality/release.mjs snapshot community . > ../community.json
+node quality/release.mjs verify . ../community.json
+node quality/release.mjs snapshot panel ../local-panel 14.2.0 > ../local.json
+node quality/release.mjs compare ../community.json ../local.json
+~~~
+
+- **community** reads the package version, checks the lockfile, dashboard, simulator, setup and MCP labels, and records the exact SHA-256 of 81 application files. The tracked inventory test detects new application files that need classification. CI logs a digest of its generated JSON. Reproduce it from the same commit using LF checkout and the same output formatting.
+- **panel** covers nine selected files, including browser assets, display logic, read routes, hub, panel and review helpers. Supply the version from the local deployment record. The title confirms major and minor only. The patch number is declared. Verify against previously trusted digests to check the actual build. This scope cannot establish the version of the entire server.
+- **compare** reports version labels, changes in the intersection and names found on one side only. Full versus partial coverage always differs. Exit code 0 means equal, 2 means different, 1 means invalid input. **verify** requires an exact match and returns 1 for a mismatch.
+- Both scopes use fixed file lists. No directory walk, configuration values, journal records, camera frames, source paths or host names are included. Keep local metadata private. The manifest does not sign a release or include dependencies, environment or service state. A file digest changes with line endings.
+
+See the [rollback drill](RECOVERY.md#application-rollback-drill) for the next step.
