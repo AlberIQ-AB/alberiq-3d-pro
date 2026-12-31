@@ -55,6 +55,8 @@ async function fixture(browser, width, height, demo, control, run){
   const serve=pages({language:'sv',secondaryCamera:true,control},demo);
   await context.route('**/*',async route=>{
     const req=route.request(), url=req.url();
+    // WebKit exposes same-document camera blob reads to the route handler.
+    if(req.method()==='GET' && url.startsWith('blob:'+new URL(base).origin+'/'))return route.continue();
     if(req.method()!=='GET'||!url.startsWith(base)){
       errors.push(req.method()+' '+url);
       return route.abort();
@@ -125,6 +127,7 @@ async function connection({el,press,offline,data,page,fits}){
   await press('[data-view130=both]');
   await el('#live.ok').waitFor();
   await el('#status130.ok').waitFor();
+  await page.waitForFunction(()=>['frame','image130'].every(id=>document.getElementById(id).naturalWidth===40));
   await fits('two cameras');
   await page.evaluate(()=>{window.frozenFeed='/creator5/camera-secondary'});
   offline(true);
