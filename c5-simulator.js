@@ -1,7 +1,6 @@
 (()=>{
 const el=id=>document.getElementById(id);
-const esc=v=>String(v??'').replace(/[<>&"']/g,t=>'&#'+t.charCodeAt(0)+';');
-const fmt=n=>Number(n).toLocaleString(C5.locale,{maximumFractionDigits:2}),kr=n=>n==null?'Pris saknas':fmt(n)+' kr',dt=t=>new Date(t).toLocaleString(C5.locale,{timeZone:C5.zone,month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const {esc,fmt,kr,dt}=globalThis.C5Display.formats(C5.locale,C5.zone);
 const grid=document.querySelector('main>.grid');
 grid.insertAdjacentHTML('beforebegin','<nav id="tabs"></nav><div id="notices" hidden></div><div id="extra" hidden></div><div id="toast" role="status" hidden></div>');
 const tabs={home:'Översikt',queue:'Utskrifter',rolls:'Filament',history:'Historik',events:'Notiser'};

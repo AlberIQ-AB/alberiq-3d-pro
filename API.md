@@ -66,3 +66,7 @@ Arcs, unknown deposits, missing heights, invalid positions and the work limit ca
 Trial responses from bench54 include parts136 in input order with source digest, slot, rotation and model bounds when known. hash136 identifies the exact sliced bytes. The browser requests one trial per row, then a combined trial. Existing idle and revision checks apply. No new endpoint.
 
 The estimate uses the replay change count and waste, the slicer total material per tool and first-layer contact analysis. Recorded elapsed time requires a unique job for the filename, an exact path digest and a complete non-manual run with valid start and end times. Conflicting assessment hashes are excluded. Split elapsed time requires all rows to match. The same reference can be used for repeated copies. Times can include operator delays and do not imply print quality.
+
+## 14.0 read module
+
+The existing authenticated GET paths retain their URLs, content types and panel-header requirements. The read module receives data providers from the hub. Its interface excludes dispatch and physical controls. Request authentication still precedes routing. The POST handler remains in the hub.

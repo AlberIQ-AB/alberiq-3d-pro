@@ -1,3 +1,4 @@
+import {readPanel} from './c5-reads.mjs';
 import {idleSummary} from './c5-power74.mjs';
 import {phaseTime122} from './c5-level101.mjs';
 import {archive87,parts86,scene86,save87,overview87} from './c5-quality87.mjs';
@@ -250,42 +251,30 @@ async function body(req,limit){
  for await(const c of req){n+=c.length;if(n>limit)throw Error('Filen är för stor.');chunks.push(c)}
  return Buffer.concat(chunks)
 }
-const files={'/app.js':['c5-app.js','text/javascript'],'/app.css':['c5-app.css','text/css'],'/sw.js':['c5-sw.js','text/javascript'],'/manifest.webmanifest':['c5.webmanifest','application/manifest+json'],'/icon.svg':['creator5.svg','image/svg+xml']};
+const readServices = Object.freeze({
+  file, qrLabel, overview, scenarios: scenarios89,
+  async plateQR(path, origin) {
+    const plate=center.state().plates.find(p=>path==='/plate-qr/'+p.id);
+    if(!plate)throw Error('Okänd platta.');
+    const {stdout}=await exec(join(root,'ocr42/bin/python'),['-I','-B','-c',"import qrcode,sys; qrcode.make(sys.argv[1]).save(sys.stdout.buffer,format='PNG')",origin+'/creator5/#plate/'+plate.id],{encoding:'buffer',timeout:6000});
+    return stdout;
+  },
+  catalogFile: (id, thumbnail) => catalog.file(id, thumbnail),
+  finalImage(id) {
+    const name = catalog.media(id, false);
+    return name ? fs.readFileSync(name) : null;
+  },
+  frame: (id, number) => fs.readFileSync(join(work, id, number + '.jpg')),
+  async video(id) {
+    const name = catalog.media(id, true) || await movie(id);
+    return fs.readFileSync(name);
+  }
+});
 export async function route(req,res,origin){
  const respond=(data,type='application/json',code=200)=>res.writeHead(code,{'Content-Type':type}).end(Buffer.isBuffer(data)?data:JSON.stringify(data));
  try{
   const path=req.url;
-  if(req.method==='GET'){
-   if(path.startsWith('/plate-qr/')){
-    const plate=center.state().plates.find(p=>path==='/plate-qr/'+p.id);
-    if(!plate)throw Error('Okänd platta.');
-    const {stdout}=await exec(join(root,'ocr42/bin/python'),['-I','-B','-c',"import qrcode,sys; qrcode.make(sys.argv[1]).save(sys.stdout.buffer,format='PNG')",origin+'/creator5/#plate/'+plate.id],{encoding:'buffer',timeout:6000});
-    return respond(stdout,'image/png')
-   }
-   const qr=/^\/roll-qr\/([a-z0-9-]{1,48})$/.exec(path);
-   if(qr)return respond(await qrLabel(qr[1],origin),'image/png');
-   if(Object.hasOwn(files,path)){const [name,type]=files[path];return respond(file(name),type)}
-   if(path==='/lab89'&&req.headers['x-panel']==='tailscale')return respond(scenarios89());
-   if(path==='/overview'&&req.headers['x-panel']==='tailscale')return respond(overview());
-   const src55=/^\/catalog55\/([a-f0-9]{64})\.(png|bin)$/.exec(path);
-   if(src55){
-    const thumb=src55[2]==='png';
-    if(!thumb&&req.headers['x-panel']!=='tailscale')return res.writeHead(403).end();
-    return respond(catalog.file(src55[1],thumb),thumb?'image/png':'application/octet-stream');
-   }
-   const final55=/^\/final55\/(\d{13})$/.exec(path);
-   if(final55){
-    const f=catalog.media(final55[1],false);
-    if(!f)return res.writeHead(404).end();
-    return respond(fs.readFileSync(f),'image/jpeg');
-   }
-   let m=/^\/frames\/(\d{13})\/(\d{1,3})$/.exec(path);
-   if(m)return respond(fs.readFileSync(join(work,m[1],m[2]+'.jpg')),'image/jpeg');
-   m=/^\/movie\/(\d{13})$/.exec(path);
-   if(m){const name=catalog.media(m[1],true)||await movie(m[1]);res.setHeader('Content-Disposition','attachment; filename="Creator5-'+m[1]+'.mp4"');return respond(fs.readFileSync(name),'video/mp4')}
-   m=/^\/preview\/([0-9a-f]{16})$/.exec(path);
-   if(m)return respond(file('jobs/'+m[1]+'.png'),'image/png');
-  }
+  if(req.method==='GET')return await readPanel(req,res,origin,respond,readServices);
   if(req.method==='POST'&&req.headers.origin===origin&&req.headers['x-panel']==='tailscale'){
    if(path==='/products110'&&req.headers['content-type']==='application/json')return respond(products110(JSON.parse((await body(req,32768)).toString()),{get,put,atomic,queue}));
    if(path==='/production109'&&req.headers['content-type']==='application/json')return respond(production109(JSON.parse((await body(req,8192)).toString()),{get,put,atomic,queue,stock,costs}));
