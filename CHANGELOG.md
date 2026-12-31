@@ -1,3 +1,9 @@
+# 14.3.0 · Community preview
+
+- Report each offline gate, the tested commit, workflow attempt and inventory digest in GitHub Actions.
+- Check private operator records against the corresponding build. Keep attended acceptance pending in the dashboard.
+- Exercise the release footer in the simulator and live layout with synthetic data. Printer controls and firmware are unchanged.
+
 # 14.2.0 · Community preview
 
 - Add offline version and file comparisons for the public application and a smaller panel inventory.

@@ -67,7 +67,7 @@ test('release snapshots exclude unrelated files and reject malformed input',t=>{
 test('isolated upgrade and rollback preserve inputs and refuse drift in either copy',t=>{
   const a=fixture(t,'1.0.0'), b=fixture(t,'1.1.0');
   const before=readdirSync(a[0]);
-  assert.deepEqual(rehearse(...a,...b),{sequence:['1.0.0','1.1.0','1.0.0'],changed:['c5-app.js'],verified:true});
+  assert.deepEqual(rehearse(...a,...b),{sequence:['1.0.0','1.1.0','1.0.0'],changed:['c5-app.js','c5-display.js'],verified:true});
   assert.ok(verify(...a).match && verify(...b).match);
   assert.deepEqual(readdirSync(a[0]),before);
   assert.equal(readFileSync(join(a[0],'unlisted.txt'),'utf8'),'fixture');

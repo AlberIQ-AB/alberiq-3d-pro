@@ -7,27 +7,61 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - id: node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm ci --ignore-scripts
-      - run: npm ci --prefix quality --ignore-scripts
-      - run: npm run lint
-      - run: npm run rights
-      - run: node c5-history-check.mjs
-      - run: npm test
-      - run: npm run test:release
-      - name: Verify the release inventory
+      - id: dependencies
+        run: npm ci --ignore-scripts
+      - id: tooling
+        run: npm ci --prefix quality --ignore-scripts
+      - id: lint
+        run: npm run lint
+      - id: rights
+        run: npm run rights
+      - id: history
+        run: node c5-history-check.mjs
+      - id: offline
+        run: npm test
+      - id: release
+        run: npm run test:release
+      - id: inventory
+        name: Verify the release inventory
         run: |
           node quality/release.mjs snapshot community . > "$RUNNER_TEMP/release.json"
           node quality/release.mjs verify . "$RUNNER_TEMP/release.json"
           sha256sum "$RUNNER_TEMP/release.json"
-      - run: node quality/node_modules/playwright/cli.js install --with-deps --only-shell chromium webkit
-      - run: npm run test:ui
-      - run: python3 -I -B c5-recovery-test.py
-      - run: docker build --target live -t c5-test .
-      - run: docker run --rm --network none --cap-drop ALL c5-test node c5-live-test.mjs
+      - id: browsers
+        run: node quality/node_modules/playwright/cli.js install --with-deps --only-shell chromium webkit
+      - id: ui
+        run: npm run test:ui
+      - id: recovery
+        run: python3 -I -B c5-recovery-test.py
+      - id: image
+        run: docker build --target live -t c5-test .
+      - id: container
+        run: docker run --rm --network none --cap-drop ALL c5-test node c5-live-test.mjs
+      - name: Summarize release evidence
+        if: always()
+        env:
+          CHECK_checkout: ${{ steps.checkout.outcome }}
+          CHECK_node: ${{ steps.node.outcome }}
+          CHECK_dependencies: ${{ steps.dependencies.outcome }}
+          CHECK_tooling: ${{ steps.tooling.outcome }}
+          CHECK_lint: ${{ steps.lint.outcome }}
+          CHECK_rights: ${{ steps.rights.outcome }}
+          CHECK_history: ${{ steps.history.outcome }}
+          CHECK_offline: ${{ steps.offline.outcome }}
+          CHECK_release: ${{ steps.release.outcome }}
+          CHECK_inventory: ${{ steps.inventory.outcome }}
+          CHECK_browsers: ${{ steps.browsers.outcome }}
+          CHECK_ui: ${{ steps.ui.outcome }}
+          CHECK_recovery: ${{ steps.recovery.outcome }}
+          CHECK_image: ${{ steps.image.outcome }}
+          CHECK_container: ${{ steps.container.outcome }}
+        run: node quality/gates.mjs ci

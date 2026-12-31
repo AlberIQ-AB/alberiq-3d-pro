@@ -60,3 +60,28 @@ globalThis.C5Display = (() => {
 
   return Object.freeze({formats, statusOf, metrics, nextStep});
 })();
+
+// Keep release information outside the live refresh loop.
+if(typeof document!=='undefined') document.addEventListener('DOMContentLoaded',()=>{
+  const footer=document.querySelector('main footer');
+  if(!footer || document.getElementById('release143'))return;
+  const en=globalThis.C5?.locale==='en-GB';
+  const build143 = null;
+  const box=document.createElement('details');
+  box.id='release143';
+  function add(tag,text){
+    const node=document.createElement(tag);
+    node.textContent=text;
+    box.append(node);
+    return node;
+  }
+  add('summary',en?'14.3 · Release checks':'14.3 · Versionskontroll');
+  if(build143){
+    add('p',(en?'Public source tests passed':'Godkända tester av publik kod')+' · '+build143.count+' · '+build143.sha);
+    add('p',(en?'GitHub Actions run ':'GitHub Actions, körning ')+build143.run);
+  }else{
+    add('p',en?'No test report attached. Check the revision in GitHub Actions.':'Ingen testrapport bifogad. Kontrollera versionen i GitHub Actions.');
+  }
+  add('p',en?'Manual approval pending. Check installation, Safari, printing, recovery and rights.':'Manuellt godkännande återstår. Kontrollera installation, Safari, utskrift, återställning och rättigheter.');
+  footer.append(box);
+});

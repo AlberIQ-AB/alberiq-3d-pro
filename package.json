@@ -1,12 +1,12 @@
 {
   "name": "alberiq-3d-pro",
   "private": true,
-  "version": "14.2.0",
+  "version": "14.3.0",
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
-    "test:release": "node --test quality/release-test.mjs",
+    "test:release": "node --test quality/release-test.mjs quality/gates-test.mjs",
     "test:ui": "node --test quality/ui.mjs",
     "lint": "node quality/check.mjs",
     "rights": "node c5-rights.mjs",
