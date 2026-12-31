@@ -584,7 +584,7 @@ function grade121(id,back){
   const j=data.jobs.find(x=>x.filename===r?.file),old=data.printResults?.[id];
   if(!j||!r?.outcome)return;
   chooser('Bedöm utskriften','<form class="lab47" id="result64"><b>'+esc(r.name)+'</b><label>Fysiskt resultat<select required name="grade"><option value="">Välj resultat</option>'+['Godkänd','Delvis lyckad','Misslyckad'].map(x=>'<option '+(old?.grade===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'+measures121(old,j,!!back)+'<label>Vad fungerade eller behöver ändras nästa gång?<textarea name="note" maxlength="240">'+esc(old?.note||'')+'</textarea></label><label>Missade kameran något fel?<select name="missed"><option value="">Ej granskat</option><option value="yes" '+(old?.missed===true?'selected':'')+'>Ja</option><option value="no" '+(old?.missed===false?'selected':'')+'>Nej</option></select></label><label>'+(old?.photo?'Byt resultatfoto (valfritt)':'Resultatfoto (valfritt)')+'<input type="file" accept="image/*" name="photo"></label><small>Fotot sparas i privat historik. Omdömet visas vid identiska utskriftsbanor.</small><button class="prime">Spara omdöme</button></form>');
-  const form=el('result64');notes134(form);
+  const form=el('result64'),readScore=scores146(form);notes134(form);
   if(back){
    const cancel=document.createElement('button')
    cancel.type='button';cancel.textContent='Tillbaka till jämförelsen';cancel.onclick=back;form.append(cancel)
@@ -594,7 +594,7 @@ function grade121(id,back){
    try{
     const m=form.elements.missed.value;
     form.querySelector('button').disabled=true;
-    await api('print-result',{id,job:j.job,measure121:readMeasure121(form),grade:form.elements.grade.value,note:form.elements.note.value,missed:m?m==='yes':null,photo:await photo45(form.elements.photo.files[0])});
+    await api('print-result',{id,job:j.job,measure121:readMeasure121(form),grade:form.elements.grade.value,note:readScore(),missed:m?m==='yes':null,photo:await photo45(form.elements.photo.files[0])});
     await refresh()
     if(form.isConnected&&choose43.open){if(back)back();else choose43.close()}
    }catch(err){form.querySelector('button').disabled=false;labError(err)}
@@ -711,7 +711,7 @@ function jobCard(r){
  '<small>'+esc(material??'Filament ej angivet')+(r.manual?' · Manuellt':'')+'</small>';
  const archived=data.jobs.find(j=>j.filename===r.file);
  const assessed=data.printResults?.[r.id];
- const verdict=active?'':(assessed?.note?'<p class="verdict131">'+esc(assessed.note)+'</p>':'')+(archived?'<button data-result64="'+r.id+'">Bedöm utskriften</button>':'');
+ const verdict=active?'':(assessed?.note?'<p class="verdict131">'+esc(visible146(assessed.note))+'</p>':'')+(archived?'<button data-result64="'+r.id+'">Bedöm utskriften</button>':'');
  const reuse=archived&&!active?'<button data-review="'+archived.job+'">Granska och skriv ut igen</button>':'';
  const video=(r.film55??r.hasImages)?'<button class="prime" data-movie="'+r.id+'">▶ Timelapse</button>':'';
  return '<article class="bill">'+title+info+(r.start101?'<p>'+levelLabel122(r.start101)+' · '+(r.start101.firstMs?'Start till rapporterat lager 1 ≈ '+Math.round(r.start101.firstMs/1000)+' s':'Starttid saknas')+'</p>':'')+verdict+(active?'':quality87(r.id))+(r.tower!=null?'<p>Planerat rensningstorn ≈ '+fmt(r.tower)+' g · '+r.changes+' planerade byten</p>':'')+'<div class="actions">'+video+(!active&&r.frames?'<button data-trace94="'+r.id+'">Händelser</button>':'')+reuse+(archived&&r.outcome==='Klar'&&assessed?.grade==='Godkänd'&&!archived.probe&&!archived.tower52?'<button data-save53="'+archived.job+'">Spara profil</button>':'')+(active?'':'<button data-material="'+r.id+'">'+(r.cost==null?'Ange filament':'Ändra material')+'</button>')+'</div>'+
@@ -1928,7 +1928,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 14.3</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 14.6</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -2282,6 +2282,235 @@ function bindLevel122(f,result){
  update()
  return ()=>choice.checked?{levelTrial:true,reference:result.trial122,unchanged:ack.checked,...(result.manual123?{manual123:f.elements.manual123.checked}:{})}:{}
 }
+// 14.4–14.6. Read-only advice. Keep decisions independent of control and slicing.
+function advisor146(){
+ const hash=j=>/^[0-9a-f]{64}$/.test(j?.pathHash||j?.sha256)?j.pathHash||j.sha256:null;
+ const surface=j=>j.finish59?.values?.iron?'iron':j.finish59?.surface||j.surface60||'';
+ const plate=j=>j.finish59?.plate||j.setup92?.plate||j.coupon59?.plate;
+ const source=j=>Array.isArray(j.sources55)&&j.sources55.length&&j.sources55.every(k=>/^[a-f0-9]{64}$/.test(k))?JSON.stringify(j.sources55):null;
+ const positive=n=>Number.isFinite(n)&&n>0;
+ function tools(j){
+  const list=j.tools?.length?j.tools:j.spool?[{slotId:1,spool:j.spool}]:[];
+  if(!list.length||list.some(t=>!t.spool||!Number.isInteger(t.slotId)||t.slotId<1||t.slotId>4))return null;
+  return JSON.stringify(list.map(t=>[t.slotId,t.spool]).sort((a,b)=>a[0]-b[0]));
+ }
+ function unpack(note){
+  const m=/^\[Y146 ([0-5])([0-5])([0-5])\](?:\n|$)/.exec(note||'');
+  return m?{text:note.slice(m[0].length),scores:m.slice(1).map(Number)}:{text:note||'',scores:[0,0,0]};
+ }
+ function pack(text,scores){
+  if(scores.length!==3||scores.some(s=>!Number.isInteger(s)||s<0||s>5))throw Error('Invalid score');
+  return scores.some(Boolean)?('[Y146 '+scores.join('')+']\n'+text).trimEnd():text;
+ }
+ function delta(a,b){
+  const seconds=t=>typeof t==='string'&&/^\s*(?:\d+\s*[dhms]\s*)+$/.test(t)?seconds48(t):null;
+  const diff=(x,y)=>positive(x)&&positive(y)?y-x:null;
+  return {seconds:diff(seconds(a.time),seconds(b.time)),grams:diff(a.grams,b.grams),
+   cost:[a.cost,b.cost].every(n=>Number.isFinite(n)&&n>=0)?b.cost-a.cost:null};
+ }
+ function learn(j,db,goal){
+  const sha=hash(j),key=source(j),mapping=tools(j),bed=plate(j)||db.center59?.plate;
+  const jobs=db.jobs||[],history=db.history||[],seen=new Set(),rows=[];
+  const files=new Map();
+  for(const item of jobs)if(item.filename)files.set(item.filename,files.has(item.filename)?null:item);
+  for(const h of history){
+   if(h.id==null||!h.outcome||seen.has(String(h.id)))continue;
+   seen.add(String(h.id));
+   const old=files.get(h.file),r=db.printResults?.[h.id];
+   if(!old||!hash(old)||!sha)continue;
+   const exact=hash(old)===sha;
+   if(!exact&&(!key||source(old)!==key))continue;
+   const bound=r?.hash===hash(old);
+   const adverse=h.outcome!=='Klar'||!!h.partial||(bound&&['Misslyckad','Delvis lyckad'].includes(r.grade));
+   const match=!!bed&&!!mapping&&h.plate59===bed&&(!plate(old)||plate(old)===bed)&&
+     tools(old)===mapping&&tools(h)===mapping&&!!j.material&&j.material===old.material;
+   const approved=bound&&match&&!adverse&&!h.manual&&r.grade==='Godkänd';
+   const scores=bound?unpack(r.note).scores:[0,0,0];
+   const quality={touch:scores[0],look:scores[1],letters:scores[2],edge:r?.measure121?.edge};
+   const score=quality[goal];
+   rows.push({old,h,exact,match,approved,adverse,score:approved&&Number.isInteger(score)&&score>=1&&score<=5?score:null});
+  }
+  const peers=jobs.filter(p=>p.job!==j.job&&p.folder100!=='removed'&&hash(p)&&sha&&hash(p)!==sha&&key&&source(p)===key);
+  const candidates=[];
+  for(const p of [j,...peers]){
+   if(!['fine','texture','iron'].includes(surface(p))||candidates.some(c=>hash(c.p)===hash(p)))continue;
+   const runs=rows.filter(x=>hash(x.old)===hash(p));
+   const rated=runs.filter(x=>x.score!==null&&surface(x.old)===surface(p));
+   if(!rated.length||runs.some(x=>x.adverse)||tools(p)!==mapping||plate(p)&&plate(p)!==bed)continue;
+   const avg=rated.reduce((n,x)=>n+x.score,0)/rated.length;
+   if(avg>=4&&rated.every(x=>x.score>=3))candidates.push({p,n:rated.length,avg});
+  }
+  candidates.sort((a,b)=>b.avg-a.avg||b.n-a.n);
+  return {rows,peers,candidates,bed,failures:rows.filter(x=>x.adverse),approved:rows.filter(x=>x.approved)};
+ }
+ function risk(j,r,parts=[]){
+  const f=r?.foot97,span=r?.sim85?.access135;
+  const height=positive(j.height97)?j.height97:positive(j.layers)&&positive(j.layer_mm)?j.layers*j.layer_mm:null;
+  const regions=parts.filter(p=>Array.isArray(p?.poly)&&p.poly.length>=3).slice(0,100).map(p=>{
+   const x=p.poly.map(v=>v[0]),y=p.poly.map(v=>v[1]);
+   return {name:p.name,estimated:!!p.info,minX:Math.min(...x),maxX:Math.max(...x),minY:Math.min(...y),maxY:Math.max(...y)};
+  });
+  const patches=(f?.patches||[]).filter(p=>[p.area,p.width,p.depth].every(positive)&&[p.x,p.y].every(Number.isFinite));
+  const rows=patches.map(p=>{
+   const w=Math.min(p.width,p.depth),cx=p.x+p.width/2,cy=p.y+p.depth/2;
+   const owners=regions.filter(o=>cx>=o.minX&&cx<=o.maxX&&cy>=o.minY&&cy<=o.maxY);
+   const small=p.area<48||w<5,slim=height!=null&&height/w>4,thin=w<2;
+   return {p,owner:owners.length===1?owners[0].name:null,small,slim,thin,
+    level:thin||((small||slim)&&!p.brim)?2:small||slim?1:0};
+  }).sort((a,b)=>b.level-a.level||a.p.area-b.p.area);
+  const flagged=rows.filter(x=>x.level>0);
+  const partial=!height||!rows.length||f.partial||f.count!==rows.length||!span||!!span.issues?.length||!!r.sim85?.warnings?.length;
+  return {rows,partial,height,flagged,mixed:flagged.length>0&&rows.length>1,span,pins:f?.thinEnds||0};
+ }
+ function trial(j,r,goal){
+  if(/tpu|flex|transparent|clear/i.test(j.material||''))return 'material';
+  if(r?.marks?.thin||goal==='letters')return 'fine';
+  if(goal==='touch')return 'iron';
+  return j.tools?.length>1?'texture':'fine';
+ }
+ return {learn,risk,trial,unpack,pack,surface,delta,hash};
+}
+function visible146(note){
+ const {text,scores}=advisor146().unpack(note);
+ if(!scores.some(Boolean))return text;
+ return [text,label134('Känsla / utseende / läsbarhet','Touch / appearance / legibility')+' · '+scores.map(v=>v||'—').join(' / ')].filter(Boolean).join(' · ');
+}
+function scores146(form){
+ const l=label134,engine=advisor146(),note=form.elements.note;
+ const prior=engine.unpack(note.value);
+ note.value=prior.text;
+ const box=document.createElement('details');
+ box.className='support135';
+ box.innerHTML='<summary>'+l('Bedöm ytan','Rate the finish')+'</summary><small>'+
+ l('Valfritt · 1 dålig, 5 utmärkt. Jämför samma ljus och samma sida.','Optional · 1 poor, 5 excellent. Compare the same face and lighting.')+'</small>'+
+ [l('Känsla','Touch'),l('Utseende','Appearance'),l('Läsbarhet','Legibility')].map((k,i)=>'<label>'+k+
+ '<select data-score146><option value="0">—</option>'+[1,2,3,4,5].map(v=>'<option '+(prior.scores[i]===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>').join('');
+ note.closest('label').before(box);
+ return ()=>{
+  const value=engine.pack(note.value,Array.from(box.querySelectorAll('select'),s=>Number(s.value)));
+  if(value.length>240)throw Error(l('Korta anteckningen med ','Shorten the note by ')+(value.length-240)+l(' tecken.',' characters.'));
+  return value;
+ };
+}
+function guide146(box,j,report){
+ const l=label134,e=advisor146();
+ const panel=document.createElement('details');
+ panel.className='support135';panel.id='guide146';
+ panel.innerHTML='<summary>'+l('Yta, fäste och tidigare resultat','Finish, adhesion and past results')+'</summary>'+
+ '<label>'+l('Viktigast för den här delen','Priority for this part')+'<select id="goal146">'+
+ [['look','Utseende','Appearance'],['touch','Känsla','Touch'],['letters','Läsbarhet','Legibility'],['edge','Skarpa kanter','Sharp edges']].map(([v,s,t])=>'<option value="'+v+'">'+l(s,t)+'</option>').join('')+'</select></label>'+
+ '<div id="advice146"></div><div id="inspect146" role="status"></div><div id="map146"></div>';
+ box.querySelector('.summary131').after(panel);
+ const priorIssues=e.learn(j,data,'look').failures.length;
+ if(priorIssues)panel.querySelector('summary').textContent+=' · '+l('Tidigare avvikelser ','Prior issues ')+priorIssues;
+ const pick=panel.querySelector('select'),advice=panel.querySelector('#advice146'),map=panel.querySelector('#map146'),status=panel.querySelector('#inspect146');
+ const title=k=>({texture:l('Mot plattan','Plate facing'),fine:l('Fin ovansida','Fine top'),iron:l('Strykning','Ironing'),material:l('Separat materialprov','Separate material test')})[k]||l('Okänd yta','Unknown finish');
+ const line=(node,text,tag='p')=>{const p=document.createElement(tag);p.textContent=text;node.append(p);return p};
+ const signed=(v,u)=>v==null?'—':(v>0?'+':'')+fmt(v)+u;
+ const spoolNames=(j.tools?.length?j.tools:[{slotId:1,spool:j.spool}]).map(t=>{
+  const roll=data.rolls?.find(m=>m.id===t.spool);
+  return 'M'+(t.slotId||'?')+' '+(roll?.name||t.name||j.material||'—');
+ }).join(' · ');
+ let r,a,started=false;
+ function draw(){
+  advice.replaceChildren();
+  const learned=e.learn(j,data,pick.value),best=learned.candidates[0];
+  const test=e.trial({...j,material:[j.material,spoolNames].join(' ')},r,pick.value);
+  line(advice,spoolNames+' · '+(learned.bed||l('Platta okänd','Unknown plate')),'small');
+  const proven=best&&test!=='material';
+  line(advice,proven?l('Bäst betyg i jämförbara prov','Highest rated in comparable samples')+' · '+title(e.surface(best.p))+' · '+fmt(best.avg)+'/5 · n='+best.n:
+   l('Förslag till prov','Trial suggestion')+' · '+title(test),'b');
+  if(proven)line(advice,best.p.model+' · '+best.p.job.slice(-5)+' · '+(best.n===1?l('Endast ett prov','Single sample'):l('Kontrollera spridningen','Check variation')));
+  else line(advice,({
+   fine:l('Granska små tecken uppåt utan strykning. Jämför topp och konturer före en ändring.','Inspect small lettering face up without ironing. Compare the top and outlines first.'),
+   texture:l('Prova en plan framsida mot plattan. Kontrollera spegling och små färgfält på lager 1.','Try a flat plate-facing front. Check mirroring and small color areas on layer 1.'),
+   iron:l('Jämför en halvstruken plan provyta med samma rulle. Bedöm känslan separat.','Compare a half-ironed flat coupon on this spool. Rate touch separately.'),
+   material:l('Kontrollera matning, flöde och fäste på just den här rullen först.','Verify feed, flow and adhesion on this spool first.')
+  })[test]);
+  const privateNote146 = '';
+  if(privateNote146&&pick.value==='touch')line(advice,privateNote146,'small');
+  const motion=a?.motion?.['Top surface'],s=a?.settings;
+  if(s){
+   const cap=Number(s.top_surface_speed),acc=Number(s.top_surface_acceleration),width=Number(s.top_surface_line_width);
+   line(advice,l('Topp · farttak, acceleration, linjebredd','Top · speed limit, acceleration, line width')+' · '+[s.top_surface_speed,s.top_surface_acceleration,s.top_surface_line_width].map((v,i)=>v?v+[' mm/s',' mm/s²',' mm'][i]:'—').join(' · '));
+   if(motion?.v?.[1]>0&&cap>motion.v[1]*1.3)line(advice,l('Banornas 95:e percentil ligger under farttaket. Kontrollera flöde och kylning först.','Path speed p95 falls below the limit. Check flow and cooling first.'));
+   if(cap>20||acc>800)line(advice,l('För fin topp, jämför profilens tak på 20 mm/s och 800 mm/s². Ändra ett värde i taget och behåll lägre gränser.','For a fine top compare the profile caps of 20 mm/s and 800 mm/s². Change one value at a time and retain lower limits.'));
+   if(width>0&&r?.marks?.thin)line(advice,l('Mät minsta strecket mot ','Compare minimum stroke width with ')+fmt(width)+l(' mm. Granska om konturen är sammanhängande i lagervyn.',' mm. Check contour continuity in layer view.'));
+   line(advice,a.motion?.Ironing?l('Strykning hittad i banorna.','Ironing found in the paths.'):l('Ingen strykning identifierad i analysen.','No ironing identified in the audit.'),'small');
+  }
+  if(r?.marks?.thin)line(advice,l('Tunna banor eller spaltfyllning från lager ','Thin paths or gap fill from layer ')+r.marks.thin).className='warn43';
+  const {approved,failures,rows,peers}=learned;
+  line(advice,l('Jämförbara godkända prov','Comparable approvals')+' · '+approved.length+' / '+rows.length+' · '+l('Tidigare avvikelser','Prior issues')+' '+failures.length);
+  if(failures.length)line(advice,l('Kontrollera innan omtryck','Check before repeating')+' · '+failures.map(x=>x.old.model).slice(0,3).join(', ')).className='warn43';
+  line(advice,l('Samma banor eller källfiler. Betyg kräver matchande platta, rullar, verktyg och omdöme. Kontrollera munstyckena.','Same paths or source files. Scores require matching plate, rolls, tools and review. Verify nozzles.'),'small');
+  const measured=rows.filter(x=>x.exact&&x.match&&x.h.end>x.h.start&&!x.h.partial&&!x.h.manual&&x.h.outcome==='Klar');
+  if(measured.length){
+   const avg=k=>{
+    const v=measured.map(x=>k(x.h)).filter(n=>Number.isFinite(n)&&n>=0);
+    return v.length?fmt(v.reduce((a,b)=>a+b,0)/v.length)+' (n='+v.length+')':'—';
+   };
+   line(advice,l('Samma banor · medelvärden för registrerade körningar','Same paths · recorded averages')+' · min '+avg(h=>(h.end-h.start)/60000)+' · g '+avg(h=>h.used)+' · Wh '+avg(h=>h.energy?.last&&!h.energy.partial&&Number.isFinite(h.energy.kWh)?h.energy.kWh*1000:null),'small');
+  }
+  if(rows.length){
+   const log=document.createElement('details');advice.append(log);
+   line(log,l('Underlag per körning','Evidence by run'),'summary');
+   for(const x of rows)line(log,[x.old.model,dt(x.h.start),x.exact?l('Samma banor','Same paths'):l('Samma källa','Same source'),
+    x.adverse?l('Avvikelse','Issue'):x.approved?l('Godkänd','Approved'):l('Ej jämförbar eller ej bedömd','Unmatched or unrated'),
+    x.score?x.score+'/5':'—',x.h.used!=null?fmt(x.h.used)+' g':'—',x.h.energy?.last&&!x.h.energy.partial&&Number.isFinite(x.h.energy.kWh)?fmt(x.h.energy.kWh*1000)+' Wh':'—',data.printResults?.[x.h.id]?.missed===true?l('Rapporterad kameramiss','Reported camera miss'):''].filter(Boolean).join(' · '),'small');
+  }
+  if(peers.length){
+   const list=document.createElement('details');advice.append(list);
+   line(list,l('Jämför skivningar','Compare slices')+' · '+peers.length,'summary');
+   line(list,l('Skillnad mot valt jobb för hela plattan. Även andra inställningar kan skilja.','Whole plate difference vs selected job. Other settings may differ.'),'small');
+   for(const p of peers){
+    const d=e.delta(j,p);
+    const b=line(list,p.model+' · '+title(e.surface(p))+' · '+signed(d.seconds,' s')+' · '+signed(d.grams,' g')+' · '+signed(d.cost,' kr'),'button');
+    b.type='button';b.onclick=()=>review44(p.job);
+   }
+  }else line(advice,l('Skiva ett andra alternativ från samma källfiler för att jämföra tid, gram och kostnad.','Slice a second option from the same source files to compare time, mass and cost.'),'small');
+  line(advice,l('Endast råd. Välj och kontrollera själv innan du skivar om.','Advisory only. Review and choose before slicing again.'),'small');
+ }
+ function contact(parts){
+  map.replaceChildren();
+  const x=e.risk(j,r,parts),span=x.span;
+  line(map,l('Kontrollera fotytor','Check footprints')+' · '+x.flagged.length+' / '+x.rows.length,'b');
+  if(x.partial)line(map,l('Ofullständig analys. Granska hela första lagret.','Incomplete analysis. Review the entire first layer.')).className='warn43';
+  if(x.pins||x.mixed)line(map,l('En liten del kan lossna och störa resten. Prova stift separat eller med lokala fästöron och kontrollera rundheten.','A small part could detach and affect others. Try pins separately or with local tabs and check roundness.')).className='warn43';
+  if(span?.best)line(map,l('Längsta banavsnitt utan nära underlag','Longest path without nearby support')+' · '+fmt(span.best.mm)+' mm · '+l('lager ','layer ')+span.best.layer+l('. Jämför orientering och lokalt stöd.','. Compare orientation and local support.'));
+  if(span?.blocked||span?.pinched)line(map,l('Begränsad åtkomst. Granska hur stödet kan lossas på lager ','Restricted access. Check support removal at layer ')+(span.blocked||span.pinched).layer);
+  line(map,l('Ungefärlig koppling till objekt via omgivande rektangel. Fotytor kan höra ihop. Höjden gäller hela jobbet.','Approximate object association by bounding box. Footprints can be connected. Height covers the entire job.'),'small');
+  const list=document.createElement('details');map.append(list);
+  line(list,l('Fotytor i riskordning','Footprints by risk')+(x.height?' · Z ≈ '+fmt(x.height)+' mm':''),'summary');
+  for(const [i,t] of x.rows.entries()){
+   const p=t.p;
+   line(list,(i+1)+'. '+(t.owner||l('Område','Region'))+' · X '+fmt(p.x)+' Y '+fmt(p.y)+' · '+fmt(p.area)+' mm² · '+fmt(p.width)+' × '+fmt(p.depth)+' mm','b');
+   line(list,[t.thin?l('Mycket smal','Very narrow'):t.small?l('Liten fot','Small base'):'',t.slim?l('Kontrollera lokal höjd','Check local height'):'',
+    p.brim?l('Fästkant nära. Kontrollera grepp och borttagning.','Brim nearby. Check contact and removal.'):t.level?l('Prova lokal fästkant. Håll spalter fria.','Try a local brim. Keep slots clear.'):l('Kontrollera första lagret.','Check first layer.')].filter(Boolean).join(' · '),'small');
+  }
+ }
+ pick.onchange=draw;
+ panel.ontoggle=async()=>{
+  if(!panel.open||started)return;
+  started=true;draw();
+  status.textContent=l('Läser skivade banor…','Reading sliced paths…');
+  try{
+   r=await report();
+   if(!panel.isConnected)return;
+   const parts=await api('objects72',{job:j.job}).catch(()=>[]);
+   if(!panel.isConnected)return;
+   contact(Array.isArray(parts)?parts:[]);
+   const audit=await api('tech120',{job:j.job}).catch(()=>null);
+   if(audit?.sha===e.hash(j))a=audit;
+   draw();
+   status.textContent=a?'':l('Teknikvärden saknas. Öppna igen för nytt försök.','Technical values unavailable. Reopen to retry.');
+   if(!a)started=false;
+  }catch{
+   status.textContent=l('Bananalys saknas. Kontrollera lagren manuellt och öppna igen.','No path analysis. Review layers manually and reopen.');
+   started=false;
+  }
+ };
+}
+
 function review44(id){
  const j=data.jobs.find(t=>t.job===id);
  if(!j)return toast('Jobbet saknas.');
@@ -2295,7 +2524,7 @@ function review44(id){
  (ready&&!canStart?'<p class="warn43">Kontrollera rullplacering, diameter, saldo och pågående jobb.</p>':'')+
  '<button id="reviewTech120">Jämför G-kod</button><div id="launch44">'+(canStart?'<button class="prime" id="check44">Kontrollera inför start</button>':again?'<button id="copy44">Förbered ny kopia i kön</button>':'')+'</div></div>');
  const box=el('review44'),feedback=choose43.querySelector('[role=status]'),area=el('layer44'),slider=area.querySelector('input'),canvas=area.querySelector('canvas'),ctx=canvas.getContext('2d');
- review131(box,j);review134(box,j);el('reviewTech120').onclick=()=>tech120(id)
+ review131(box,j);review134(box,j);guide146(box,j,report85);el('reviewTech120').onclick=()=>tech120(id)
  let sim85,reading85,playing85=false,next85;
  const play=box.querySelector('#play85'),frame=box.querySelector('#frame85');
  function stop85(){playing85=false;clearTimeout(next85);play.textContent='Spela från valt lager'}
@@ -3936,8 +4165,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 14.3';
-document.title='Creator 5 Pro · AlberiQ 14.3';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 14.6';
+document.title='Creator 5 Pro · AlberiQ 14.6';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');
@@ -4339,9 +4568,9 @@ function lessons134(job){
  if(!rows.length)return '<p class="empty134">'+title+' · '+l('Ingen säker koppling hittades.','No linked run found.')+'</p>';
  const names=[l('Samma banor','Same paths'),l('Samma källfiler','Same source files'),l('Endast namnträff · kontrollera modellen','Name match only · verify the model')];
  return '<div class="lessons134"><b>'+title+'</b>'+rows.map(({old,h,r,rank},i)=>{
-  const {delta,known}=changes134(old,job),vals=parse134(r?.note);
+  const {delta,known}=changes134(old,job),vals=parse134(advisor146().unpack(r?.note).text);
   const summary=names[rank]+' · '+(h.start?dt(h.start)+' · ':'')+h.outcome+' · '+(r?.grade||l('Ej bedömd','Unrated'));
-  const detail=vals?vals.map((v,k)=>'<p><b>'+['Observation',l('Hypotes','Hypothesis'),l('Åtgärd','Action')][k]+'</b> '+esc(v||'—')+'</p>').join(''):r?.note?'<p>'+l('Anteckning','Note')+' · '+esc(r.note)+'</p>':'';
+  const detail=vals?vals.map((v,k)=>'<p><b>'+['Observation',l('Hypotes','Hypothesis'),l('Åtgärd','Action')][k]+'</b> '+esc(v||'—')+'</p>').join(''):r?.note?'<p>'+l('Anteckning','Note')+' · '+esc(visible146(r.note))+'</p>':'';
   return '<details '+(!i||h.outcome!=='Klar'||r&&r.grade!=='Godkänd'?'open':'')+'><summary>'+esc(summary)+'</summary>'+detail+
    '<small>'+l('Jämförda fält','Fields compared')+' · '+known+'</small>'+
    (delta.length?'<ul>'+delta.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':'<p>'+l('Inga synliga skillnader i tillgängliga fält.','No differences visible in available fields.')+'</p>')+'</details>';

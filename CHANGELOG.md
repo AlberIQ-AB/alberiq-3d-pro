@@ -1,3 +1,10 @@
+# 14.6.0 · Community preview
+
+- 14.4 compares finish options, motion limits and whole-plate cost deltas.
+- 14.5 prioritizes small contacts and shows support access in the job review.
+- 14.6 uses physical ratings to compare reviewed profiles by goal. Advice leaves machine controls unchanged.
+- See the [milestones through 15.0](ROADMAP.md#plan-through-150) and [operating limits](FEATURES.md#finish-and-adhesion).
+
 # 14.3.0 · Community preview
 
 - Report each offline gate, the tested commit, workflow attempt and inventory digest in GitHub Actions.
