@@ -39,3 +39,18 @@ Run npm test with Node 24 and PowerShell. Use simulated paired streams to verify
 ## 14.0 verification
 
 Test both generated scripts with the display library included. Exercise the read routes and the existing owner and control checks in the isolated container. Compare the queue and history before and after the panel restart. Check camera availability separately from incident-detection accuracy.
+
+## Browser checks
+
+Use Node 24 and run these commands from the repository root on a disposable Linux runner. Installing browser binaries and OS libraries requires network access. The UI tests intercept browser requests locally.
+
+~~~sh
+npm ci --ignore-scripts
+npm ci --prefix quality --ignore-scripts
+node quality/node_modules/playwright/cli.js install --with-deps --only-shell chromium webkit
+npm run test:ui
+~~~
+
+Both engines run the application against synthetic data at 390 × 844, 768 × 1024 and 1366 × 800. Each also covers the phone simulator and the 1024 × 768 control panel with two synthetic camera streams. The suite checks Swedish and English navigation, saved jobs, history, horizontal overflow, primary touch targets, missing readings, read-only controls, status loss and recovery, camera timeout, reconnection and pause. Unexpected browser requests fail the fixture. No printer connection or real credentials are used.
+
+On a phone and tablet, separately test the on-screen keyboard, rotation and waking from sleep. Confirm that camera timestamps and readings recover before relying on them. Record the device, browser, outcome and any mis-taps. Browser emulation cannot establish hardware safety or physical usability.

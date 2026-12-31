@@ -290,7 +290,8 @@ body.v4[data-theme=dark]{--bg:#0c141b;--card:#14202b;--well:#1c2b38;--ink:#f0f5f
 .samples59 [aria-pressed=true]{color:#10202a;background:#5ce1c3}
 
 .mode5{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-6px 0 16px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:13px}
-.mode5 strong{color:var(--accent)}.mode5 div{display:flex;gap:6px}.v4 .mode5 button{font-size:13px;padding:6px 12px;min-height:36px}
+.mode5 strong{color:var(--accent)}.mode5 div{display:flex;gap:6px}.v4 .mode5 button{font-size:13px;padding:6px 12px;min-height:44px}
+.v4 #tabs button{min-height:44px}
 .sim5 .toolhead{pointer-events:none}
 @media(max-width:600px){.mode5{font-size:11px}.v4 .mode5 button{padding:6px 8px;line-height:1.1}.v4 .title small{font-size:10px}}
 #trialDemo{margin:0 0 16px;padding:16px;border:1px solid #34786c;border-radius:16px}

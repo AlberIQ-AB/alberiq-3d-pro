@@ -1,0 +1,170 @@
+// Real browser bundles, synthetic traffic only. No listener or hardware modules.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {chromium, webkit} from 'playwright';
+import jpeg from 'jpeg-js';
+import {pages, csp} from '../c5-web.mjs';
+import {sample} from '../c5-demo.mjs';
+import {readFileSync} from 'node:fs';
+
+const version = JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version.split('.').slice(0,2).join('.');
+const base = 'https://panel.invalid/creator5/';
+const images = [0,2].map(channel => {
+  const data = Buffer.alloc(40*24*4);
+  for (let i=0;i<data.length;i+=4) data[i+channel]=255;
+  return jpeg.encode({data,width:40,height:24},80).data.toString('base64');
+});
+
+// Exercise the real frame parsers and watchdogs. A stream can stop sending
+// frames without closing. Aborting must hide that view even if the other runs.
+function cameras(images) {
+  const original=window.fetch;
+  window.frozenFeed = '';
+  window.fetch=(url,options)=>{
+    if (!['/creator5/camera','/creator5/camera-secondary'].includes(url)) return original(url,options);
+    const secondary=url.endsWith('secondary');
+    const data=Uint8Array.from(atob(images[Number(secondary)]),c=>c.charCodeAt(0));
+    const packet=new Uint8Array(4+data.length);
+    new DataView(packet.buffer).setUint32(0,data.length);
+    packet.set(data,4);
+    return Promise.resolve(new Response(new ReadableStream({start(controller){
+      function send(){
+        if(window.frozenFeed===url)return;
+        controller.enqueue(packet.slice(0,2));
+        controller.enqueue(packet.slice(2));
+      }
+      send();
+      const id=setInterval(send,450);
+      options.signal.addEventListener('abort',()=>{clearInterval(id);controller.close()},{once:true});
+    }})));
+  };
+}
+
+async function fixture(browser, width, height, demo, control, run){
+  const touch=width<1100;
+  const context=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
+  const errors=[];
+  const data=sample();
+  const o=data.overview;
+  o.center59={rev:0,list:[],plate:'pei1',plates:[{id:'pei1',name:'PEI'}]};
+  o.meter=null;
+  o.jobs=[{model:'Saved sample',job:'a'.repeat(16),filename:'Plate-'+'a'.repeat(16)+'.3mf',stage:'Sparad',folder100:'later',rev100:1,material:'PETG',grams:5,time:'12 min',spool:'demo0',cost:2}];
+  o.history[0].name='Hinge 141';
+  for(const roll of o.rolls)roll.diameter=1.75;
+  let disconnected=false;
+  const serve=pages({language:'sv',secondaryCamera:true,control},demo);
+  await context.route('**/*',async route=>{
+    const req=route.request(), url=req.url();
+    // WebKit exposes same-document camera blob reads to the route handler.
+    if(req.method()==='GET' && url.startsWith('blob:'+new URL(base).origin+'/'))return route.continue();
+    if(req.method()!=='GET'||!url.startsWith(base)){
+      errors.push(req.method()+' '+url);
+      return route.abort();
+    }
+    const path='/'+url.slice(base.length);
+    if(path==='/status')return route.fulfill(disconnected?{status:503,body:''}:{json:data.status});
+    if(path==='/overview')return route.fulfill({json:o});
+    if(path==='/preview/'+o.jobs[0].job)return route.fulfill({contentType:'image/jpeg',body:Buffer.from(images[0],'base64')});
+    let result;
+    if(serve({method:'GET',url:path},{writeHead(status,headers){
+      return {end(body){result={status,headers:{...headers,'Content-Security-Policy':csp},body}}};
+    }}))return route.fulfill(result);
+    errors.push(path);
+    return route.abort();
+  });
+  const page=await context.newPage();
+  page.setDefaultTimeout(7500);
+  page.on('pageerror',e=>errors.push(e.stack||e.message));
+  page.on('dialog',d=>{errors.push(d.type());void d.dismiss()});
+  try {
+    await page.addInitScript(cameras,images);
+    await page.goto(base);
+    const el=selector=>page.locator(selector);
+    const press=selector=>touch?el(selector).tap():el(selector).click();
+    const fits=async label=>{
+      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+      assert.ok(overflow<=1,label+' overflow '+overflow+'px');
+    };
+    await el('#tabs [data-tab=history]').waitFor();
+    assert.ok((await page.title()).includes(version),await page.title());
+    await run({page,el,press,fits,data,demo,offline:flag=>{disconnected=flag}});
+    assert.deepEqual(errors,[]);
+  } catch(e) {
+    console.error({width,height,demo,control,errors});
+    throw e;
+  } finally {await context.close()}
+}
+
+async function navigation({page,el,press,fits,demo}){
+  for(const [lang,label] of [['sv','Historik'],['en','History']]){
+    if(lang==='en')await Promise.all([page.waitForEvent('load'),press('#lang5')]);
+    await page.getByRole('button',{name:label,exact:true}).first().waitFor();
+    assert.equal(await el('html').getAttribute('lang'),lang);
+    assert.equal(await el('#controls').isVisible(),false);
+    await fits('home '+lang);
+    for(const button of await el('#tabs button, #lang5').all()){
+      const box=await button.boundingBox();
+      assert.ok(box && box.width>=44 && box.height>=44,(await button.innerText())+' '+JSON.stringify(box));
+    }
+    await press('[data-tab=history]');
+    await el('#extra').getByText('Hinge 141',{exact:false}).first().waitFor();
+    await fits('history '+lang);
+    if(!demo) {
+      await press('[data-tab=queue]');
+      await press('[data-folder100=later]');
+      await el('#extra').getByText('Saved sample',{exact:false}).first().waitFor();
+      await fits('saved '+lang);
+    }
+    await press('[data-tab=home]');
+    await el('#jobcard').waitFor();
+  }
+}
+
+async function connection({el,press,offline,data,page,fits}){
+  await el('#commands [data-act=Pause]').waitFor();
+  await el('#metrics130').getByText('Inväntar mätdata').waitFor();
+  assert.ok(!(await el('#metrics130').innerText()).includes('kWh'));
+  await press('[data-view130=both]');
+  await el('#live.ok').waitFor();
+  await el('#status130.ok').waitFor();
+  await page.waitForFunction(()=>['frame','image130'].every(id=>document.getElementById(id).naturalWidth===40));
+  await fits('two cameras');
+  await page.evaluate(()=>{window.frozenFeed='/creator5/camera-secondary'});
+  offline(true);
+  await press('#sync');
+  await el('body.stale').waitFor();
+  await el('#jobcard .eyebrow').getByText('Kontakt saknas').waitFor();
+  assert.ok(await el('#controls').evaluate(node=>node.inert || node.hidden));
+  assert.equal(await el('#commands [data-act=Pause]').evaluate(b=>{
+    b.focus();
+    return b===document.activeElement;
+  }),false);
+  data.status.status='paused';
+  offline(false);
+  await press('#sync');
+  await el('body:not(.stale) #commands [data-act=Resume]').waitFor();
+  assert.equal(await el('#controls').evaluate(node=>node.inert),false);
+  assert.equal(await el('#commands [data-act=Pause]').count(),0);
+  await el('#image130').waitFor({state:'hidden',timeout:16000});
+  assert.equal(await el('#status130.ok').count(),0);
+  assert.ok(await el('#frame').isVisible());
+  await page.evaluate(()=>{window.frozenFeed=''});
+  await el('#status130.ok').waitFor();
+  await press('#pause');
+  await el('#frame').waitFor({state:'hidden'});
+  await el('#image130').waitFor({state:'hidden'});
+}
+
+if(process.env.UI_ENGINE)assert.ok(['chromium','webkit'].includes(process.env.UI_ENGINE));
+for(const engine of [chromium,webkit]){
+  if(process.env.UI_ENGINE && process.env.UI_ENGINE!==engine.name())continue;
+  test(engine.name()+' UI',async t=>{
+    const browser=await engine.launch();
+    try{
+      for(const [w,h,demo] of [[390,844,false],[768,1024,false],[1366,800,false],[390,844,true]]){
+        await t.test(w+'x'+h+(demo?' simulator':' read only'),()=>fixture(browser,w,h,demo,false,navigation));
+      }
+      await t.test('camera stall, lost status and recovery',()=>fixture(browser,1024,768,false,true,connection));
+    }finally{await browser.close()}
+  });
+}

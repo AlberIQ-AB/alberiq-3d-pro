@@ -20,6 +20,8 @@ jobs:
       - run: npm run rights
       - run: node c5-history-check.mjs
       - run: npm test
+      - run: node quality/node_modules/playwright/cli.js install --with-deps --only-shell chromium webkit
+      - run: npm run test:ui
       - run: python3 -I -B c5-recovery-test.py
       - run: docker build --target live -t c5-test .
       - run: docker run --rm --network none --cap-drop ALL c5-test node c5-live-test.mjs

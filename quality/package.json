@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "eslint": "10.17.0"
+    "eslint": "10.17.0",
+    "playwright": "1.66.1"
   }
 }

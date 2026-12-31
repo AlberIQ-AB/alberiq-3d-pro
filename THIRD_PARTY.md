@@ -1,4 +1,4 @@
-# AlberiQ 3D Pro · Third-party review · 14.0.0
+# AlberiQ 3D Pro · Third-party review · 14.1.0
 
 ## Source distribution
 
@@ -44,4 +44,4 @@ The Dockerfile pulls Linux base images and installs additional software. Local b
 
 ## Development tools
 
-The separately locked quality directory uses ESLint for offline source checks. Its development dependencies are installed only for contributors and CI. They are excluded from the panel, the release package inventory above and the container build context.
+The separately locked quality directory uses ESLint for source checks and Playwright (Apache-2.0) for browser tests. Playwright downloads separate Chromium and WebKit binaries for local testing and CI. The repository and application image do not distribute those browsers. Its development dependencies are installed only for contributors and CI. They are excluded from the panel, the release package inventory above and the container build context.
