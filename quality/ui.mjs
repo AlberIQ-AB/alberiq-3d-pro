@@ -101,6 +101,11 @@ async function navigation({page,el,press,fits,demo}){
     await page.getByRole('button',{name:label,exact:true}).first().waitFor();
     assert.equal(await el('html').getAttribute('lang'),lang);
     assert.equal(await el('#controls').isVisible(),false);
+    const release=el('#release143');
+    await press('#release143 summary');
+    assert.match(await release.innerText(),lang==='en'?/Manual approval pending/:/Manuellt godkännande återstår/);
+    await fits('release '+lang);
+    await press('#release143 summary');
     await fits('home '+lang);
     for(const button of await el('#tabs button, #lang5').all()){
       const box=await button.boundingBox();

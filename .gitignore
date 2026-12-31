@@ -146,3 +146,6 @@
 
 !/quality/release.mjs
 !/quality/release-test.mjs
+
+!/quality/gates.mjs
+!/quality/gates-test.mjs

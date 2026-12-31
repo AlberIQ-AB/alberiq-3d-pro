@@ -2,7 +2,7 @@
 
 The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-**Current public baseline · 14.2.0 community preview**
+**Current public baseline · 14.3.0 community preview**
 [Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
 ## Available for evaluation
@@ -16,7 +16,7 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 
 ## Plan through 14.3
 
-**13.2–14.2 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. The [support screen](FEATURES.md#compare-supports) has offline coverage. The [shared plate comparison](FEATURES.md#compare-split-and-shared-plates) is available for evaluation. The [camera pilot](FEATURES.md#camera-pilot) has synthetic coverage. Physical validation of paired footage remains open. 13.8 adds source quality checks. 13.9 adds pinned automation, full-history review and a PowerShell LTS build. 14.0 separates read routes from commands and shares formatting between the simulator and live panel. 14.1 runs Chromium and WebKit against synthetic data on desktop, phone and tablet layouts. 14.2 provides [release inventories and isolated rollback drills](RELEASE.md#release-inventories). Repository settings and deployed versions are verified separately. The remaining milestones are plans without delivery dates.
+**13.2–14.3 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. The [support screen](FEATURES.md#compare-supports) has offline coverage. The [shared plate comparison](FEATURES.md#compare-split-and-shared-plates) is available for evaluation. The [camera pilot](FEATURES.md#camera-pilot) has synthetic coverage. Physical validation of paired footage remains open. 13.8 adds source quality checks. 13.9 adds pinned automation, full-history review and a PowerShell LTS build. 14.0 separates read routes from commands and shares formatting between the simulator and live panel. 14.1 runs Chromium and WebKit against synthetic data on desktop, phone and tablet layouts. 14.2 provides [release inventories and isolated rollback drills](RELEASE.md#release-inventories). 14.3 adds a [per-build report and private operator review](RELEASE.md#release-checks). Repository settings and deployed versions are verified separately. The remaining milestones are plans without delivery dates.
 
 | Stage | Available | Still to validate |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 | 14.0 | Separate GET routes, status calculations and display formatting with regression tests | Verify mobile views against an attended session. Keep physical authorization separate. |
 | 14.1 | UI regression coverage | Automated checks cover language changes, primary touch targets, history, saved jobs, a stalled camera and disconnected controls. Repeat on physical iOS devices with screen lock, rotation and the keyboard. |
 | 14.2 | Release traceability | Compare version labels and byte digests for the public application or a nine-file panel subset. Rehearse rollback on copies. Validate service recovery separately during idle maintenance. |
-| 14.3 | Repeatable release gates | Make checks, operator acceptance and release evidence visible for every build. |
+| 14.3 | Repeatable release gates | Each completed test job records the checked revision, inventory digest and outcomes. Operator acceptance stays pending until independently reviewed. |
 | Planned | Suggest a finish for each model and material | Compare plain, ironed and plate-facing details. Score touch, visibility, legibility, edge quality, time and mass. Require a reviewed physical sample before recommending a profile. |
 | Planned | Assess adaptive leveling, NoTower and OpenCreator | Research offline. Check coverage, restart quality, contamination and recovery on isolated fixtures. Retain stock firmware, full leveling and existing tower defaults. |
 | Planned | Compare complete plans using actual outcomes | Combine layout, support, finish, monitoring and cost. Compare predicted and actual time, energy, material, waste and accepted parts against a baseline on separate jobs. Explain uncertainty and require operator approval before control. |

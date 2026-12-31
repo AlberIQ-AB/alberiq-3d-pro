@@ -1,4 +1,4 @@
-# What's in the 14.2 community preview
+# What's in the 14.3 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -114,3 +114,7 @@ The [release checks](RELEASE.md#browser-checks) exercise both languages, the sim
 ## Release comparison in 14.2
 
 The [offline maintainer tool](RELEASE.md#release-inventories) compares two software inventories, identifies changed files, reports coverage differences and verifies a rollback in temporary storage. It never connects to a printer. An operator can distinguish an intentional local customization from an unexpected change by reviewing the differences against a trusted inventory.
+
+## Release checks in 14.3
+
+The dashboard footer shows whether a build report is attached. The offline workflow lists individual test outcomes in its job summary. Use the [private checklist](RELEASE.md#release-checks) to record attended results for one revision and run. The panel never sends those records to GitHub.

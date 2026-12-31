@@ -73,3 +73,18 @@ node quality/release.mjs compare ../community.json ../local.json
 - Both scopes use fixed file lists. No directory walk, configuration values, journal records, camera frames, source paths or host names are included. Keep local metadata private. The manifest does not sign a release or include dependencies, environment or service state. A file digest changes with line endings.
 
 See the [rollback drill](RECOVERY.md#application-rollback-drill) for the next step.
+
+## Release checks
+
+Open the Offline tests summary for the exact **push** to the revision under review. A pull request may test a temporary merge commit. Check the workflow itself, the successful job conclusion, commit, run, attempt and inventory digest against trusted GitHub records. Missing summaries, interrupted jobs and unsuccessful steps block promotion. If checkout or Node fails there may be no report. A successful report covers the public source only.
+
+Copy only the JSON after `RELEASE_REPORT=` from the last step into `../report.json`. Use a clean checkout of that revision with identical line endings and Node 24. Choose a new private path for each checklist.
+
+```sh
+node quality/gates.mjs template ../report.json > ../operator.json
+node quality/gates.mjs review ../report.json ../operator.json
+```
+
+Record a reviewer and calendar date (YYYY-MM-DD). Leave each decision pending until observed. Set it to approved or rejected and add a private evidence reference. Cover the clean second installation, real iPhone and iPad Safari, supervised stock firmware print and physical result, service recovery from backup, and contribution rights and privacy review. Follow the [attended tests](ROADMAP.md) and [recovery procedure](RECOVERY.md). Keep identifying data and logs out of the repository.
+
+Review exits 0 for complete approval, 2 for pending or blocked, and 1 for invalid inputs. It compares HEAD and the community inventory and ties the record to the run and attempt. The inputs are unsigned. The reviewer must verify provenance and evidence. The command never tags, deploys or controls hardware. The dashboard displays pending manual approval because it has no access to the private record. Verify private panel inventories independently.

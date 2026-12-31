@@ -16,7 +16,7 @@ python3 -I -B -c "import runpy,pathlib,sys; p=pathlib.Path; target=p(sys.argv[2]
 
 ## Application rollback drill
 
-Use verified offline copies and trusted [release inventories](RELEASE.md#release-inventories) for two distinct versions of the same scope. Run from the 14.2 source checkout.
+Use verified offline copies and trusted [release inventories](RELEASE.md#release-inventories) for two distinct versions of the same scope. Run from the 14.3 source checkout.
 
 ~~~sh
 node quality/release.mjs rehearse ../previous ../previous.json ../candidate ../candidate.json
