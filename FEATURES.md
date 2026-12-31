@@ -1,4 +1,4 @@
-# What's in the 14.0 community preview
+# What's in the 14.1 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -104,3 +104,9 @@ The sample clock measures arrival in this tab. The camera clocks and viewpoints 
 In 14.0 the simulator and live panel share formatting for numbers, dates, currency and escaped labels. The overview computes connection status, job identity, current energy and navigation from a snapshot. On an error the next step opens events even if the device also reports ready. With no queue count the button omits the number. A stale connection hides the shortcut.
 
 The panel serves the display helpers and view code together at the existing app.js URL. Refresh open tabs after updating. The server separates GET responses from the existing command handler. No additional device permissions are needed.
+
+## Browser checks in 14.1
+
+Language and navigation buttons have a minimum target height of 44 CSS pixels. If printer status becomes stale, the control group also leaves the keyboard focus order. A fresh status restores the applicable controls. Read-only mode still hides them. Camera freshness is independent of printer status.
+
+The [release checks](RELEASE.md#browser-checks) exercise both languages, the simulator and synthetic live-panel data. Repeat the phone and tablet checks on actual devices before making any claim about iOS.

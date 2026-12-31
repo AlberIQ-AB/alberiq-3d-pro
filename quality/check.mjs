@@ -56,6 +56,13 @@ console.log('Quality checks', sources.length, 'sources,', failures, 'errors');
 if (failures) process.exitCode = 1;
 
 const relay = ['42+sample', 'users.noreply.github.com'].join('@');
+const bot = 'author dependabot[bot] <49699333+dependabot[bot]'+'@'+'users.noreply.github.com> 123 +0000';
+const signature = 'Signed-off-by: dependabot[bot] <' + ['support','github.com'].join('@') + '>';
+const trailer = bot + '\n\nUpdate\n\n' + signature;
+assert.equal(reviewCommit(trailer).includes(signature),false);
+assert.ok(reviewCommit(trailer+'\nMore text').includes(signature));
+assert.ok(reviewCommit(trailer.replace('49699333','42')).includes(signature));
+assert.ok(reviewCommit(trailer.replace('support','other')).includes('other@'));
 const other = ['sample', 'invalid.local'].join('@');
 for (const kind of ['author', 'committer']) {
   const identity = address => kind + ' Example <' + address + '> 123 +0100';

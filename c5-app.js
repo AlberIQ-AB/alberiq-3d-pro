@@ -1928,7 +1928,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 14.0</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 14.1</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -3936,8 +3936,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 14.0';
-document.title='Creator 5 Pro · AlberiQ 14.0';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 14.1';
+document.title='Creator 5 Pro · AlberiQ 14.1';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');
@@ -3951,6 +3951,7 @@ function fold130(node,text){
 fold130(graphs,'Mätkurvor');
 fold130(el('profile'),'Utskriftsinställningar');
 function overview130(){
+ el('controls').inert=!C5.control||!state||document.body.classList.contains('stale');
  const s=state||{};
  const status=globalThis.C5Display.statusOf(state,document.body.classList.contains('stale'));
  const {old,pausedJob,printing,fault,done,idle,active,mode}=status;

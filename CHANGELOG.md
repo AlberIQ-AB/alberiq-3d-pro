@@ -1,3 +1,9 @@
+# 14.1.0 · Community preview
+
+- Run [browser regression tests](RELEASE.md#browser-checks) with both Chromium and WebKit as part of the required test job.
+- Increase language and navigation target heights, include the version in the simulator title and remove focus from stale controls.
+- Recognize the standard final public support trailer on commits carrying the exact Dependabot author header. Keep checking all other text, paths and branches.
+
 # 14.0.0 · Community preview
 
 - Separate display calculations and GET responses from rendering and command dispatch.

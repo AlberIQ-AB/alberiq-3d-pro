@@ -135,6 +135,7 @@
 !/c5-137-test.mjs
 !/quality/
 !/quality/check.mjs
+!/quality/ui.mjs
 !/quality/package.json
 !/quality/package-lock.json
 !/quality/history.mjs
