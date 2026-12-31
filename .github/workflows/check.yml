@@ -20,6 +20,12 @@ jobs:
       - run: npm run rights
       - run: node c5-history-check.mjs
       - run: npm test
+      - run: npm run test:release
+      - name: Verify the release inventory
+        run: |
+          node quality/release.mjs snapshot community . > "$RUNNER_TEMP/release.json"
+          node quality/release.mjs verify . "$RUNNER_TEMP/release.json"
+          sha256sum "$RUNNER_TEMP/release.json"
       - run: node quality/node_modules/playwright/cli.js install --with-deps --only-shell chromium webkit
       - run: npm run test:ui
       - run: python3 -I -B c5-recovery-test.py
