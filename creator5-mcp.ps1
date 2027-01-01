@@ -42,7 +42,7 @@ while ($null -ne ($line=[Console]::ReadLine())) {
             'initialize' {
                 $v=$req.params.protocolVersion
                 if ($v -notin @('2024-11-05','2025-03-26','2025-06-18','2025-11-25')) {$v='2025-06-18'}
-                $out.result=@{protocolVersion=$v;serverInfo=@{name='creator5pro';title='AlberiQ 3D Pro';version='15.0.0'};capabilities=@{tools=@{}}}
+                $out.result=@{protocolVersion=$v;serverInfo=@{name='creator5pro';title='AlberiQ 3D Pro';version='15.1.0'};capabilities=@{tools=@{}}}
             }
             'ping' {$out.result=@{}}
             'tools/list' {$out.result=@{tools=$tools}}

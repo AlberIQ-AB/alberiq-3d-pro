@@ -1,4 +1,4 @@
-# What's in the 15.0 community preview
+# What's in the 15.1 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -150,3 +150,7 @@ In the workshop select one to six parts with mounted PETG. Choose support settin
 Only comparable results compete. Inspect rejected trials, risks, source assignments, rotations and positions. Gaps under 6 mm, incomplete coverage, review flags, constrained support removal and stock shortages exclude results. Premium prioritizes profile class. Balanced minimizes time relative to fastest plus mass relative to lightest, with penalties of 0.02 per change and 0.5 per risk type. Fast minimizes time. Economy minimizes material plus electricity now, and abstains if a candidate lacks a price. Conservative counts risk categories first, then changes with a five-point discount for splits. Ties prefer shorter jobs. Different goals can choose the same trial. Scores are heuristics.
 
 Latest complete matching runs supply elapsed time, recorded material and metered energy when available. Elapsed time can include pauses. Recorded grams may be estimates. Recreate the preferred settings, re-slice and inspect the layers. Trials neither enqueue nor start jobs. Physical review and normal start checks still apply.
+
+## Feedback and privacy
+
+Open the footer to suggest a feature or report a bug. GitHub opens in a new tab. Your draft is public only if you submit it. The live panel can also show the optional reporting destination, payload and switch. The simulator never sends reports. See [privacy](PRIVACY.md#optional-version-counts).

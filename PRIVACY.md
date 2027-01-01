@@ -8,6 +8,8 @@ The journal can contain print names, material purchases, costs, notes, calibrati
 
 ## What leaves the installation
 
+- [Optional version counts and manual feedback](#optional-version-counts) are described below.
+
 - Live printer and meter traffic crosses the local network. Use a trusted LAN and a dedicated host. Remote dashboard access depends on your private proxy and devices.
 - Web Push is optional. The provider receives the dedicated contact address, subscription destination, timing and transport metadata. The encrypted notification payload uses fixed titles and instructions plus a timestamp. It omits free text, job names, spool names, temperatures and camera images. Anyone who can see lock-screen notifications might still learn printer status. Review the phone's preview settings.
 - A connected MCP client can receive status, private records and images on request. Check where that client processes data. Calendar exports can sync with a calendar provider.
@@ -42,3 +44,15 @@ Selected models go to the configured slicer using the existing trial workflow. L
 ## Camera pilot in 13.7
 
 On opt-in, the browser reduces already visible frames to brightness and edge statistics. It clears the sampling canvas after each measurement. The pilot opens no extra feeds, stores no frames, sends no notifications and writes no server records. Its optional local download includes relative times, quality totals, event categories, review labels and aggregate scores. Close the tab to discard the in-memory results. Existing independent camera recording and thumbnail settings still apply.
+
+## Optional version counts
+
+Reporting is off by default. The live panel suggests the [AlberIQ AB receiver](https://alberiq-3d-counts.vercel.app/). Opening the settings alone sends no report. The installation owner can disable the option or configure a separate trusted receiver. Read its policy and check the exact destination and payload under Feedback and privacy. Turning reporting on immediately attempts a post. Subsequent visits to the authenticated dashboard can trigger one attempt per installation per UTC day. The panel server sends only the JSON body `{"version":"15.1.0"}` with ordinary HTTP headers. There is no persistent identifier, printer address, job, camera or account field. The receiver and network intermediaries can see connection metadata including the server IP and time. A third party could retain that information.
+
+Consent, destination, last attempted day and outcome stay in the local journal. The switch affects all browsers for that installation. Turn it off to prevent future attempts. A changed destination requires consent for that destination. A request already in flight can finish. Recheck consent after restoring backups.
+
+The hosted service stores daily totals per version with a daily cleanup after 90 UTC dates. Its Stockholm function and private store are separate from all printer installations. Vercel processes connection metadata, including IP addresses. Its network and operational logs can involve other regions and retention periods. For throttling, each function instance uses an in-memory digest of the connection address with a fresh random key per active minute. The shared store holds a global minute counter. [Vercel privacy information](https://vercel.com/legal/privacy-policy).
+
+The reference receiver retains daily counts by version for 90 UTC dates while running, purging on write, report and daily maintenance. It keeps no address log. Configure proxies and backups separately. A previous contribution cannot be identified for individual deletion. Totals can include fraudulent requests or restored installations and omit offline or declining users. Do not sum days as distinct installations.
+
+Opening either issue link contacts GitHub. Posting is manual and public. Remove sensitive information and follow [SECURITY.md](SECURITY.md) for private disclosures.

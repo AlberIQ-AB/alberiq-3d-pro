@@ -1,3 +1,5 @@
+import {community151,destination151} from './c5-community.mjs';
+import {get,put,atomic} from './c5-store.mjs';
 import {pages,csp} from './c5-web.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -12,6 +14,7 @@ const file=name=>join(dir,name);
 const settings=JSON.parse(fs.readFileSync(file('private.json'),'utf8'));
 const {hostName,login}=settings;
 const serve=pages(settings);
+const usage=community151({get,put,atomic,endpoint:destination151(settings)});
 const owner=login?.trim().toLowerCase();
 if(!owner||!hostName||!/^[a-z0-9.-]+$/.test(hostName))throw Error('Set hostName and login in private.json');
 const secure=true;
@@ -70,6 +73,8 @@ const server=http.createServer(async(req,res)=>{
   const allowed=req.socket.remoteAddress===host && req.headers['tailscale-user-login']?.toLowerCase()===owner;
   if(!allowed||req.headers.host!==authority||(req.headers.origin&&req.headers.origin!==origin))return res.writeHead(403).end();
   if(req.url.startsWith('/creator5/'))req.url=req.url.slice(9);
+  if(req.url==='/community151')return usage.route(req,res,origin);
+  if(req.url==='/'&&req.method==='GET')void usage.visit().catch(()=>{});
   if(serve(req,res))return;
   if(settings.control!==true&&['/control','/launch'].includes(req.url))return res.writeHead(403).end();
   if(secure&&!['/','/status','/camera','/camera-secondary'].includes(req.url))return hub.route(req,res,origin);

@@ -61,6 +61,59 @@ globalThis.C5Display = (() => {
   return Object.freeze({formats, statusOf, metrics, nextStep});
 })();
 
+function participation151(footer,en,admin){
+ const tr=(sv,english)=>en?english:sv;
+ function node(host,tag,text){
+  const n=document.createElement(tag);n.textContent=text;host.append(n);return n;
+ }
+ const pane=node(footer,'details','');pane.id='community151';pane.style.cssText='text-align:left;overflow-wrap:anywhere;margin:12px 0';
+ node(pane,'summary',tr('Feedback och integritet','Feedback and privacy'));
+ node(pane,'p',tr('Feedback på GitHub är offentlig. Utelämna personuppgifter, adresser, loggar, bilder och koder. Du väljer själv om du vill publicera.','GitHub feedback is public. Omit personal data, addresses, logs, images and codes. You decide whether to post.'));
+ for(const [name,file] of [[tr('Föreslå en förbättring','Suggest an improvement'),'idea'],[tr('Rapportera ett fel','Report a bug'),'bug']]){
+  const a=node(pane,'a',name+' ↗');a.target='_blank';a.rel='noopener noreferrer';
+  a.style.cssText='display:inline-block;padding:12px 8px;color:inherit;text-decoration:underline';
+  a.href='https://github.com/AlberIQ-AB/alberiq-3d-pro/issues/new?template='+file+'.md';
+ }
+ footer.append(pane);
+ if(admin||globalThis.C5?.demo){
+  node(pane,'p',tr('Inga versionsrapporter skickas från denna panel.','This panel sends no version reports.'));return;
+ }
+ const state=node(pane,'section','');state.setAttribute('aria-live','polite');
+ let busy=false;
+ async function load(change){
+  if(busy)return;
+  busy=true;
+  const headers={'X-Panel':'tailscale'};
+  const opts={headers,cache:'no-store'};
+  if(change){opts.method='POST';headers['Content-Type']='application/json';opts.body=JSON.stringify(change)}
+  state.textContent=tr('Läser inställningen…','Checking preference…');
+  try{
+   const res=await fetch('/creator5/community151',opts);
+   if(!res.ok)throw Error();
+   const v=await res.json();
+   state.replaceChildren();
+   node(state,'h3',tr('Frivillig versionsstatistik','Optional version counts'));
+   if(!v.destination){
+    node(state,'p',tr('Av. Ingen mottagare har konfigurerats.','Off. No collector configured.'));return;
+   }
+   node(state,'b',v.enabled?tr('På för denna installation','On for this installation'):tr('Av för denna installation','Off for this installation'));
+   node(state,'p',tr('Vid aktivering och därefter när panelen öppnas skickas bara appversionen, högst en gång per UTC-dygn. Ingen enhetskod, skrivardata eller bild skickas. Mottagaren ser anslutningens IP-adress.','On activation and later panel visits, only the app version is sent, at most once per UTC day. No device ID, printer data or images. The receiver sees the connection IP address.'));
+   node(state,'code',JSON.stringify({version:v.version}));node(state,'p',v.destination);
+   if(v.destination==='https://alberiq-3d-counts.vercel.app/v1/active'){
+    node(state,'p',tr('AlberIQ AB sparar dagssummor per version i 90 dagar. Vercel hanterar anslutningsdata för drift och anropsgränser.','AlberIQ AB keeps daily totals per version for 90 days. Vercel processes connection data for operations and rate limits.'));
+    const policy=node(state,'a',tr('Så behandlas uppgifterna ↗','Read the privacy notice ↗'));
+    policy.href='https://alberiq-3d-counts.vercel.app/';policy.target='_blank';policy.rel='noopener noreferrer';
+   }
+   node(state,'small',tr('Du kan när som helst stoppa kommande försök. Tidigare summeringar ligger kvar.','Turn off future attempts at any time. Prior totals remain.'));
+   if(v.last==='failed')node(state,'p',tr('Senaste rapporten kunde inte bekräftas.','Latest report was not confirmed.'));
+   const button=node(state,'button',v.enabled?tr('Stäng av rapportering','Turn reporting off'):tr('Godkänn och skicka version','Allow and send version'));
+   button.type='button';button.onclick=()=>load({enabled:!v.enabled,target:v.destination});
+  }catch{state.textContent=tr('Inställningen kunde inte verifieras. Öppna igen.','Could not verify preference. Reopen to check.')}
+  finally{busy=false}
+ }
+ pane.ontoggle=()=>{if(pane.open)void load()};
+}
+
 // Keep release information outside the live refresh loop.
 if(typeof document!=='undefined') document.addEventListener('DOMContentLoaded',()=>{
   const footer=document.querySelector('main footer');
@@ -75,7 +128,7 @@ if(typeof document!=='undefined') document.addEventListener('DOMContentLoaded',(
     box.append(node);
     return node;
   }
-  add('summary',en?'15.0 · Release checks':'15.0 · Versionskontroll');
+  add('summary',en?'15.1 · Release checks':'15.1 · Versionskontroll');
   if(build143){
     add('p',(en?'Public source tests passed':'Godkända tester av publik kod')+' · '+build143.count+' · '+build143.sha);
     add('p',(en?'GitHub Actions run ':'GitHub Actions, körning ')+build143.run);
@@ -84,4 +137,5 @@ if(typeof document!=='undefined') document.addEventListener('DOMContentLoaded',(
   }
   add('p',en?'Manual approval pending. Check installation, Safari, printing, recovery and rights.':'Manuellt godkännande återstår. Kontrollera installation, Safari, utskrift, återställning och rättigheter.');
   footer.append(box);
+  participation151(footer,en,false);
 });
