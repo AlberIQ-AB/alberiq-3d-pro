@@ -75,7 +75,7 @@ if(typeof document!=='undefined') document.addEventListener('DOMContentLoaded',(
     box.append(node);
     return node;
   }
-  add('summary',en?'14.6 · Release checks':'14.6 · Versionskontroll');
+  add('summary',en?'15.0 · Release checks':'15.0 · Versionskontroll');
   if(build143){
     add('p',(en?'Public source tests passed':'Godkända tester av publik kod')+' · '+build143.count+' · '+build143.sha);
     add('p',(en?'GitHub Actions run ':'GitHub Actions, körning ')+build143.run);

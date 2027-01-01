@@ -1463,6 +1463,8 @@ function bench54(initial=[],batch=null){
  <article class="plan136"><h3>13.6 · ${label134('En eller flera plattor?','One plate or several?')}</h3>
  <small>${label134('2–6 delar. En skivning per rad och en gemensam. Behåller färg och rotation. Varje enskild del centreras. Väntar på ledig skrivare.','2–6 parts. One trial per row, then a shared plate. Keeps color and rotation. Individual parts are centered. Requires idle.')}</small>
  <label><input id="support136" type="checkbox"> ${label134('Automatiska stöd på alla prov','Automatic supports for all trials')}</label>
+ <button type="button" id="suite150">${label134('15.0 · Jämför fem mål','15.0 · Compare five goals')}</button>
+ <small>${label134('1–6 delar · upp till 12 provskivningar. Behåller rullarna. Överför inget till kön.','1–6 parts · up to 12 trials. Keeps spool assignments. Nothing queued.')}</small>
  <button type="button" id="compare136">${label134('Jämför separat och ihop','Compare split and shared')}</button></article>
  <article><h3>Utskriftsassistent · 12.0</h3><label>Prioritera<select id="goal80"><option value="normal">Balanserad</option><option value="fine">Fin yta</option><option value="fast">Kort tid</option></select></label>
  <label><input id="all120" type="checkbox" checked> Jämför Snabb, Standard och Premium</label><small>Avmarkera för två profiler. Premium Plus och variabel höjd behåller vald profil. Med flera valfria delar behålls vald profil. Upp till 16 kombinationer provas. Vid fler kombinationer jämförs ursprungsvalet och samma färg på alla markerade delar. Inget läggs i kön.</small>
@@ -1703,6 +1705,45 @@ function bench54(initial=[],batch=null){
    set(r.mode,r.k);run(false,false,null,r)
   })
  };
+ el('suite150').onclick=async()=>{
+  const l=label134,group=items.map(m=>({...m})),n=group.length;
+  const mode=el('quality59').value,tex=el('surface54').value==='texture',locked=el('lock81').checked;
+  const support=el('support136').checked,zone=read103()?.zone;
+  reset();
+  if(!n||n>6||group.some(m=>(m.x===null)!==(m.y===null)))return msg.textContent=l('Välj 1–6 delar med båda koordinaterna eller ingen.','Select 1–6 parts with both coordinates or neither.');
+  if(support&&(locked||tex)||!support&&Object.keys(read120()).some(k=>k.startsWith('support_')))return msg.textContent=l('Kontrollera låsning, yta och stödval.','Check locks, surface and support choices.');
+  const trials=plans149(group,mode,locked||tex,support,zone&&zone!=='off');
+  let stop=false;
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent=l('Avbryt jämförelsen','Stop comparing');
+  const check=()=>{
+   if(stop||!box.isConnected||!choose43.open||data.active||data.mounts.revision!==rev||data.center59.rev!==revision59||
+    group.some(({tool:i})=>!slots[i]||sensed(i+1)!=='PETG'||mounted(i+1)?.id!==slots[i].id||mounted(i+1)?.remaining!==slots[i].remaining))
+    throw Error(l('Jämförelsen stoppad. Kontrollera ledig skrivare och laddade PETG-rullar.','Comparison stopped. Check idle status and loaded PETG rolls.'));
+  };
+  box.after(cancel);box.inert=true;cancel.onclick=()=>{stop=true;cancel.disabled=true};
+  try{
+   for(const [i,t] of trials.entries()){
+    check();
+    const label=l('Provskivar ','Slicing ')+(i+1)+'/'+trials.length+' · '+t.mode;
+    try{
+     t.x=await run(false,true,label,null,t.plan,null,null,t.parts,t.mode);
+     if(!t.x?.info)t.reason=typeof t.x==='string'?t.x:t.x?.block;
+    }catch(e){t.reason=e.message}
+    check();
+   }
+   const result=compare149(trials,n,data);
+   const times=new Map();
+   for(const row of result.rows){
+    check();
+    if(!times.has(row.seconds))times.set(row.seconds,await api('schedule',{duration:row.seconds,hours:null}).catch(()=>null));
+    row.schedule=times.get(row.seconds);
+   }
+   check();
+   msg.textContent=l('Jämförelse klar. Kön är oförändrad.','Comparison finished. Queue unchanged.');
+   result150(out,result);out.scrollIntoView({block:'nearest'});
+  }catch(e){out.textContent='';msg.textContent=e.message}
+  finally{box.inert=false;cancel.remove()}
+ };
  el('compare136').onclick=async()=>{
   const l=label134,group=items.map(m=>({...m})),n=group.length;
   const ready=()=>!data.active&&box.isConnected&&choose43.open&&data.mounts.revision===rev&&data.center59.rev===revision59&&
@@ -1741,12 +1782,12 @@ function bench54(initial=[],batch=null){
   finally{box.inert=false}
  };
 
- async function run(preview,trial=false,assist=null,proposal=null,plan81=null,weight105=null,overrides120=null,group136=items){
+ async function run(preview,trial=false,assist=null,proposal=null,plan81=null,weight105=null,overrides120=null,group136=items,trialMode=null){
   reset();
   const id=tick,files=[...new Set(group136.map(m=>m.src))],blob=new Blob(files);
   if(!group136.length||files.length>16||blob.size>33554432)return msg.textContent='Välj 1–16 filer, totalt högst 32 MB.';
   if(group136.some(m=>(m.x===null)!==(m.y===null)))return msg.textContent='Ange både X och Y eller lämna båda tomma.';
-  const params={rev,preview,finish59:{...read60(54),rev:revision59,mode:el('quality59').value,use:el('use59').checked},name:el('name54').value,auto76:el('auto76').checked,calibrated:el('cal54').checked,items:group136.map(({src,flex,...m})=>({...m,file:files.indexOf(src)})),files:files.map(f=>({size:f.size,ext:f.name.split('.').pop().toLowerCase()}))};
+  const params={rev,preview,finish59:{...read60(54),rev:revision59,mode:trialMode??el('quality59').value,use:el('use59').checked},name:el('name54').value,auto76:el('auto76').checked,calibrated:el('cal54').checked,items:group136.map(({src,flex,...m})=>({...m,file:files.indexOf(src)})),files:files.map(f=>({size:f.size,ext:f.name.split('.').pop().toLowerCase()}))};
   params.options103=weight105||read103();
   if(plan81||proposal?.plan81)params.plan81=plan81||proposal.plan81.mode;
   const tech=overrides120??read120()
@@ -1928,7 +1969,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 14.6</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 15.0</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -2392,6 +2433,74 @@ function scores146(form){
   return value;
  };
 }
+// 14.8. A bounding experiment, never a set of machine instructions.
+function lab148(paths,sim,audit){
+ let left=256,right=0,front=256,back=0,valid=Array.isArray(paths)&&paths.length>0;
+ function add(x,y){
+  if(![x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=256))valid=false;
+  left=Math.min(x,left);right=Math.max(x,right);front=Math.min(y,front);back=Math.max(y,back);
+ }
+ if(valid)for(const p of paths){
+  if(!Array.isArray(p)||![5,8].includes(p.length)){valid=false;break}
+  const [,x,y,u,v,c,d]=p;add(x,y);add(u,v);
+  if(p.length===8){
+   const radius=Math.max(Math.hypot(x-c,y-d),Math.hypot(u-c,v-d));
+   add(c-radius,d-radius);add(c+radius,d+radius);
+  }
+ }
+ const grids=[];
+ if(valid&&!sim?.warnings?.length)for(const margin of [5,10,15]){
+  const w=Math.min(256,right+margin)-Math.max(0,left-margin),h=Math.min(256,back+margin)-Math.max(0,front-margin);
+  const pts=n=>Math.max(3,1+Math.ceil(n*6/256));
+  grids.push({margin,w,h,n:pts(w)*pts(h)});
+ }
+ const t=sim?.tower88,purge=[];
+ if(t?.comparable&&Number.isFinite(t.grams)&&t.grams>0&&Number.isInteger(t.toolMoves)&&t.toolMoves>0&&t.toolMoves===sim.changes){
+  for(const g of [.025,.05,.1,t.grams/t.toolMoves]){
+   const budget=Number.isFinite(t.seconds)&&Number.isFinite(t.purgeSeconds)?(t.seconds-t.purgeSeconds*g/.05)/t.toolMoves-2:null;
+   purge.push({g,net:t.grams-g*t.toolMoves,budget});
+  }
+ }
+ const steps=audit?.switches||[],first=steps[0];
+ return {grids,purge,first,hot:steps.filter(v=>v.heat>0).length,restarts:steps.filter(v=>v.at===v.layer&&v.role).length,count:steps.length};
+}
+function study148(panel,j,r,a){
+ const l=label134,host=document.createElement('details');
+ host.id='study148';
+ const line=(s,tag='p')=>{const t=document.createElement(tag);t.textContent=s;host.append(t)};
+ line(l('Uppstart och verktygsbyten · simulering','Startup and tool changes · simulation'),'summary');
+ panel.append(host);
+ let read=false;
+ host.ontoggle=async()=>{
+  if(read||!host.open)return;
+  read=true;
+  const paths=await api('layer',{job:j.job,number:1}).catch(()=>null);
+  if(!host.isConnected)return;
+  const z=lab148(r?.foot97?.partial?null:paths,r?.sim85,a);
+  line(l('Lager 1 · ram runt ritade banor. Exempel med 7 × 7 punkter på 256 mm och minst tre per axel.','Layer 1 · displayed path envelope. Example using 7 × 7 points over 256 mm and at least three per axis.'),'b');
+  if(!z.grids.length)line(l('Otillräckliga banor.','Insufficient paths.'));
+  for(const g of z.grids)line('+'+g.margin+' mm · '+fmt(g.w)+' × '+fmt(g.h)+' mm · '+g.n+'/49');
+  const hash=advisor146().hash(j);
+  const samples=data.history.filter(h=>hash&&h.file===j.filename&&data.jobs.filter(m=>m.filename===h.file).length===1&&
+   h.start101?.firstMs>0&&!h.manual&&!h.partial&&h.outcome==='Klar'&&data.printResults?.[h.id]?.hash===hash&&data.printResults[h.id].grade==='Godkänd');
+  for(const level of [true,false]){
+   const rows=samples.filter(h=>h.start101.leveling===level);
+   line(l(level?'Ny mätning':'Utan ny mätning',level?'Fresh probing':'No new probe')+' · '+l('till lager 1','to layer 1')+' · '+(rows.length?fmt(rows.reduce((s,h)=>s+h.start101.firstMs,0)/rows.length/1000)+' s':'—')+' · n='+rows.length);
+  }
+  line(l('Ritade banor kan sakna startrörelser. Tider inkluderar värmning. Aktiv höjdkarta är okänd. Behåll full nivellering.','Displayed paths may omit startup moves. Times include heating. Active mesh unknown. Keep full leveling.'),'small');
+  line(l('Verktygsordning och rensning','Tool order and purge'),'b');
+  if(z.count){
+   line(l('Värmeväntan M109 efter val','M109 heat wait after selection')+' '+z.hot+'/'+z.count+' · '+l('återstart samma lager','same-layer restart')+' '+z.restarts+'/'+z.count+' · '+l('max 100','up to 100'));
+   for(const v of a.switches.slice(0,6))line('#'+v.layer+' '+v.old+' → '+v.new+' · '+(v.heat?v.heat+' °C':'—')+' → '+(v.role||'—')+' · '+(v.gap==null?'—':fmt(v.gap)+' mm'),'small');
+  }
+  if(!z.purge.length)line(l('Jämförbart torn saknas.','No comparable tower.'));
+  else{
+   line(l('NoTower · gram per byte → sparade gram och tidsutrymme per byte efter utmatning och 2 s fläkt. Sista raden är brytpunkten för material.','NoTower · grams per change → grams saved and seconds available per change after purge and 2 s fan. Final row is mass break-even.'));
+   for(const v of z.purge)line(v.g.toFixed(3)+' g → '+v.net.toFixed(2)+' g · '+(v.budget==null?'—':fmt(v.budget)+' s'));
+  }
+  line(l('Ingen styrning. Behåll tornet. Verifiera firmwarestöd, värmeordning, avtorkning, frigång, färgspill och första linjen efter byte innan en ändring.','Simulation only. Retain the tower. Verify firmware support, heating order, wiping, clearance, contamination and restart lines before any change.'),'small');
+ };
+}
 function guide146(box,j,report){
  const l=label134,e=advisor146();
  const panel=document.createElement('details');
@@ -2501,6 +2610,8 @@ function guide146(box,j,report){
    contact(Array.isArray(parts)?parts:[]);
    const audit=await api('tech120',{job:j.job}).catch(()=>null);
    if(audit?.sha===e.hash(j))a=audit;
+   panel.querySelector('#study148')?.remove();
+   study148(panel,j,r,a);
    draw();
    status.textContent=a?'':l('Teknikvärden saknas. Öppna igen för nytt försök.','Technical values unavailable. Reopen to retry.');
    if(!a)started=false;
@@ -3892,15 +4003,56 @@ function detector137(){
 }
 // Each strategy runs on the same timeline. A second view can accelerate an
 // alert, but a blocked view cannot veto a sustained single-camera event.
+// 14.7. Mark the same stable footprint in both views. No cross-camera pixel mapping.
+function watch147(){
+ const refs=[null,null];
+ function mark(i,k,frame,layer){
+  if(![0,1].includes(i)||!Number.isInteger(k)||k<0||k>=126||!frame?.tiles||!Number.isInteger(layer)||layer<1)return false;
+  refs[i]={k,base:frame.tiles,layer,run:0};
+  return true;
+ }
+ function check(i,f,view,layer){
+  const r=refs[i];
+  if(!r)return;
+  r.run=(view.quality==='usable'&&f?.tiles&&Number.isInteger(layer)&&layer>=r.layer)?r.run:-1;
+  if(r.run<0){r.run=0;return}
+  const deltas=f.tiles.map(([y],j)=>y-r.base[j][0]);
+  const light=[...deltas].sort((a,b)=>a-b)[63];
+  const changed=j=>Math.abs(deltas[j]-light)>24||Math.abs(f.tiles[j][1]-r.base[j][1])>12;
+  const near=j=>Math.abs(j%14-r.k%14)<=1&&Math.abs(Math.floor(j/14)-Math.floor(r.k/14))<=1;
+  const count=deltas.reduce((n,_,j)=>n+Number(changed(j)),0);
+  // Reject broad changes and isolated noise. A local occluder can still look like loss.
+  const suspect=count<=20&&changed(r.k)&&deltas.some((_,j)=>j!==r.k&&near(j)&&changed(j));
+  r.run=suspect?r.run+1:0;
+  if(r.run&&view.kind!=='strings'){
+   view.run=Math.max(view.kind==='shift'?view.run:0,r.run);
+   view.kind='shift';view.local=true;
+  }
+ }
+ return {mark,check,reset:()=>refs.fill(null)};
+}
+function replay147(trace,truth,local=true){
+ const s=session137();
+ for(const t of trace){
+  s.tick(t.at,t.frames,t.layer);
+  if(local){
+   if(t.clear)s.watch.reset();
+   for(const [i,k] of t.marks)s.watch.mark(i,k,t.frames[i],t.layer);
+  }
+ }
+ return s.report(truth);
+}
 function session137(){
+ const watch=watch147();
  const sample=detector137(),logs=[[],[],[]],usable=[0,0,0],seen=[0,0],last=[null,null];
  let start=null,end=null,ticks=0,previous=[false,false,false];
- function tick(at,pixels){
+ function tick(at,pixels,layer){
   if(!Number.isFinite(at)||at<0||end!=null&&at<=end)throw Error('clock');
   if(start==null)start=at;
   const gap=end==null?0:at-end;
   end=at;ticks++;
   const views=[0,1].map(i=>sample(i,pixels[i],at));
+  views.forEach((v,i)=>watch.check(i,pixels[i],v,layer));
   const ok=views.map(v=>v.quality==='usable');
   ok.push(ok[0]||ok[1]);
   ok.forEach((v,i)=>{if(v&&previous[i]&&gap<=5000)usable[i]+=gap});
@@ -3938,7 +4090,7 @@ function session137(){
    return {...row,delays,missed:truth.length-delays.length,falseCount:left.size,falsePerHour:left.size*3600000/duration};
   })};
  }
- return {tick,report,describe:sample.describe};
+ return {tick,report,watch,describe:sample.describe};
 }
 
 function pilot137(panel,images,badges,visible){
@@ -3961,6 +4113,53 @@ function pilot137(panel,images,badges,visible){
  const btn=el('toggle137'),hint=el('hint137'),stats=el('stats137'),alarm=el('alarm137'),review=el('review137');
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=96;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const region=document.createElement('details');
+ region.innerHTML='<summary>'+tr('Följ en del per kamera','Watch a part in each view')+'</summary><small>'+tr('Starta provet. Tryck på samma synliga, färdiga bas i varje vy. Referensen gäller från visat lager. Ny tillväxt, rörelse eller skymd sikt kan ge falsklarm. Små delar kan missas.','Start the pilot. Tap the same visible, completed base in each view. Reference starts at the displayed layer. Growth, movement or occlusion may trigger alerts. Tiny parts may be missed.')+'</small>';
+ const selected=[null,null],views147=[];
+ let trace=[],last147=null,truncated=false;
+ for(let i=0;i<2;i++){
+  const c=document.createElement('canvas'),note=document.createElement('small');
+  c.width=128;c.height=96;c.style.cssText='display:block;width:100%;max-width:320px;cursor:crosshair';
+  region.append(c,note);views147.push({c,note});
+  c.onclick=e=>{
+   if(!timer||!visible()||!last147||performance.now()-last147.at>1800||!last147.ok[i]||!last147.layer)return;
+   const b=c.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)*16/b.width)-1,y=Math.floor((e.clientY-b.top)*12/b.height)-2;
+   if(x<0||x>=14||y<0||y>=9)return;
+   const k=y*14+x;
+   if(session.watch.mark(i,k,last147.frames[i],last147.layer)){
+    last147.marks.push([i,k]);selected[i]={x,y,layer:last147.layer};paint147();
+   }
+  };
+ }
+ function paint147(){
+  for(const [i,{c,note}] of views147.entries()){
+   const pen=c.getContext('2d'),v=selected[i];
+   pen.clearRect(0,0,128,96);
+   note.textContent=names[i]+(v?' · '+tr('referenslager ','reference layer ')+v.layer:'');
+   if(!timer||!region.open||!last147?.ok[i]||!last147.layer){note.textContent+=' · '+tr('Väntar på bild och lager','Waiting for image and layer');continue}
+   pen.drawImage(images[i],0,0,128,96);
+   if(session.describe(pen.getImageData(0,0,128,96).data).hash!==last147.frames[i].hash){
+    pen.clearRect(0,0,128,96);last147.ok[i]=false;continue;
+   }
+   pen.strokeStyle='#fc0';pen.strokeRect(8,16,112,72);
+   if(v)pen.strokeRect(8+8*v.x,16+8*v.y,8,8);
+  }
+ }
+ const clear=document.createElement('button'),replay=document.createElement('button'),result=document.createElement('p');
+ clear.type=replay.type='button';clear.textContent=tr('Rensa referenser','Clear references');
+ clear.onclick=()=>{session?.watch.reset();selected.fill(null);if(last147){last147.clear=true;last147.marks=[]}paint147()};
+ replay.textContent=tr('Jämför med och utan markering','Compare with and without marks');
+ replay.onclick=()=>{
+  if(timer||!review.checked||truncated||trace.length<2){
+   result.textContent=tr('Avsluta och granska hela provet först. Högst 600 tidpunkter i minnet.','Stop and review the full session first. Limit of 600 samples in memory.');return;
+  }
+  result.textContent=[false,true].map(on=>(on?tr('Med','With'):tr('Utan','Without'))+' · '+
+   replay147(trace,marks,on).rows.map((r,i)=>names[i]+' '+(r.usableMs?
+    [r.delays.map(seconds).join(', ')||'—',r.falsePerHour.toFixed(1)+'/h',r.missed+' '+tr('missade','missed')].join(' · '):'—')).join(' / ')).join(' | ');
+ };
+ region.append(clear);stats.before(region);stats.append(replay,result);
+ region.ontoggle=()=>{if(region.open)paint147()};
+ stats.addEventListener('click',e=>{if(e.target!==replay)result.textContent=''});
  const loaded=[null,null],consumed=[null,null];
  let session=null,job,timer,start,end,marks=[],lastReport=0;
  images.forEach((img,i)=>img.addEventListener('load',()=>{
@@ -3993,12 +4192,12 @@ function pilot137(panel,images,badges,visible){
   if(r.reviewed)columns.push(tr('Första träff','First hit'),tr('Falska/h','False/h'),tr('Missade','Missed'));
   el('table137').innerHTML='<table><caption>'+tr('Provtid','Elapsed')+' '+seconds(r.duration)+'</caption><thead><tr>'+columns.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+r.rows.map((v,i)=>{
    const cells=[names[i],seconds(v.usableMs),v.events.length];
-   if(r.reviewed)cells.push(v.delays?.length?seconds(v.delays[0]):'—',v.falsePerHour?.toFixed(1)??'—',v.missed??'—');
+   if(r.reviewed)cells.push(v.delays?.length?seconds(v.delays[0]):'—',v.usableMs?v.falsePerHour?.toFixed(1)??'—':'—',v.usableMs?v.missed??'—':'—');
    return '<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
   }).join('')+'</tbody></table>';
  }
  function finish(){
-  clearInterval(timer);timer=null;
+  clearInterval(timer);timer=null;paint147();
   loaded.fill(null);consumed.fill(null);
   btn.textContent=tr('Starta prov','Start pilot');
   hint.textContent=session?tr('Provet avslutat. Granska mätvärdena före nästa prov.','Session ended. Review metrics before the next session.'):tr('Analyserar här när båda vyerna är öppna. Inga bilder sparas. Pausar aldrig skrivaren.','Runs here while both views are open. Saves no images. Never pauses the printer.');
@@ -4009,7 +4208,14 @@ function pilot137(panel,images,badges,visible){
   const now=performance.now();
   if(!visible()||data?.active?.id!==job||now-end>5000||now-start>=8*3600000){finish();return}
   end=now;
-  const r=session.tick(end,images.map((img,i)=>pixels(img,i,now)));
+  const frames=images.map((img,i)=>pixels(img,i,now));
+  const live=run133(),state=last133?.s;
+  const layer=live&&state&&state.printFileName===live.file&&Date.now()-last133.at<6000?state.printLayer:null;
+  const r=session.tick(end,frames,layer);
+  last147={at:end,frames,layer,ok:r.views.map(v=>v.quality==='usable'),marks:[]};
+  if(!truncated&&trace.length<600)trace.push(last147);
+  else if(!truncated){trace=[];truncated=true}
+  if(region.open)paint147();
   el('health137').textContent=r.views.map((v,i)=>names[i]+' · '+labels[v.quality]).join('   /   ');
   if(r.alerts.length){
    alarm.hidden=false;
@@ -4025,6 +4231,8 @@ function pilot137(panel,images,badges,visible){
   if(session&&!confirm(tr('Ersätta förra provets mätvärden?','Replace the previous session metrics?')))return;
   job=data?.active?.id;session=session137();marks=[];review.checked=false;review.disabled=true;
   stats.hidden=false;alarm.hidden=true;start=end=performance.now();session.tick(start,[null,null]);
+  last147=null;selected.fill(null);result.textContent='';truncated=false;
+  trace=[{at:start,frames:[null,null],marks:[]}];
   btn.textContent=tr('Avsluta prov','End pilot');
   hint.textContent=tr('Endast lokala varningar här. Kontrollera alltid själv. Provet avslutas när du lämnar dubbelvyn.','Local notices only. Keep supervising. Leaving the dual view ends the session.');
   timer=setInterval(tick,1500);redraw();
@@ -4165,8 +4373,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 14.6';
-document.title='Creator 5 Pro · AlberiQ 14.6';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 15.0';
+document.title='Creator 5 Pro · AlberiQ 15.0';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');
@@ -4578,6 +4786,109 @@ function lessons134(job){
 }
 // Support geometry is advisory. Never change selection, settings or launch checks.
 // 13.6 · Compare only trials from the current input. No queue or start action.
+// 14.9–15.0. Alternatives use full server trial results, never scale an existing estimate.
+function plans149(items,mode,locked,support,fixed){
+ const ids=items.map((_,i)=>i),plan=support?'support':null;
+ const part=(i,turn=false)=>({...items[i],angle:(items[i].angle+(turn?90:0))%360});
+ const trials=[{kind:'base',mode,plan,ids,parts:ids.map(i=>part(i))}];
+ if(!fixed&&mode!=='plus')for(const q of ['premium','standard','quick']){
+  if(q!==mode)trials.push({...trials[0],mode:q,kind:q});
+ }
+ if(!locked&&items.every(p=>p.x===null&&p.y===null)){
+  trials.push({kind:'turn',mode,plan,ids,parts:ids.map(i=>part(i,true))});
+  if(!support&&items.length>1)trials.push({...trials[0],kind:'pack',plan:'pack'});
+ }
+ if(new Set(items.map(p=>p.tool)).size>1){
+  const order=[...ids].sort((a,b)=>items[a].tool-items[b].tool);
+  if(order.every((i,k)=>i===k))order.reverse();
+  trials.push({kind:'order',mode,plan,ids:order,parts:order.map(i=>part(i))});
+ }
+ if(ids.length>1)for(const i of ids)trials.push({kind:'solo',mode,plan,ids:[i],parts:[part(i)]});
+ return trials;
+}
+function compare149(trials,n,db){
+ const signatures=new Map(),rows=[],skipped=[],singles=[];
+ function summarize(list,kind){
+  const stock=new Map(),flags=new Set();
+  const metrics=list.map(t=>t.metrics);
+  for(const t of list){
+   t.metrics.risk.forEach(k=>flags.add(k));
+   for(const r of t.x.info.rolls){
+    const v=stock.get(r.id)||{available:Infinity,grams:0};
+    v.available=Math.min(v.available,r.remaining+r.grams);v.grams+=r.grams;stock.set(r.id,v);
+   }
+  }
+  for(const v of stock.values())if(v.available-v.grams<Math.max(2,Math.ceil(v.grams*5)/100))flags.add('stock');
+  const sum=vs=>vs.every(Number.isFinite)?vs.reduce((a,b)=>a+b,0):null;
+  const row={kind,list,mode:list[0].mode,risk:[...flags],cost:sum(list.map(t=>t.x.info.cost))};
+  for(const k of ['seconds','grams','loss','changes','actual','used','wh'])row[k]=sum(metrics.map(m=>m[k]));
+  rows.push(row);
+ }
+ for(const t of trials){
+  const m=metrics136(t.x,t.ids.length,db);
+  const ok=m&&t.ids.every((id,i)=>{
+   const p=t.x.parts136[i],q=t.parts[i];
+   return p.tool===q.tool&&p.angle===q.angle&&(!signatures.has(id)||signatures.get(id)===p.source);
+  });
+  if(!ok){skipped.push(t);continue}
+  t.ids.forEach((id,i)=>signatures.set(id,t.x.parts136[i].source));
+  const h=m.completed;
+  m.used=h?.used;m.wh=h?.energy?.last&&!h.energy.partial&&Number.isFinite(h.energy.kWh)?1000*h.energy.kWh:null;
+  t.metrics=m;
+  if(t.kind==='solo')singles.push(t);
+  else if(t.ids.length===n)summarize([t],t.kind);
+ }
+ if(singles.length===n&&new Set(singles.flatMap(t=>t.ids)).size===n)summarize(singles,'split');
+ return {rows,skipped};
+}
+function rank150(rows){
+ const valid=rows.filter(v=>!v.risk.some(k=>['partial','gap','stock','support','review'].includes(k)));
+ const price=v=>v.cost+v.schedule.current;
+ const complete=valid.every(v=>Number.isFinite(v.cost)&&Number.isFinite(v.schedule?.current));
+ const rank=fn=>[...valid].sort((a,b)=>fn(a)-fn(b)||a.seconds-b.seconds)[0];
+ const fast=rank(v=>v.seconds);
+ const least=rank(v=>v.grams);
+ const premium=rank(v=>['plus','premium','standard','quick'].indexOf(v.mode));
+ const balanced=rank(v=>v.seconds/fast.seconds+v.grams/least.grams+v.changes*.02+v.risk.length*.5);
+ const safe=rank(v=>v.risk.length*1000+v.changes+(v.kind==='split'?0:5));
+ return [premium,balanced,fast,complete?rank(price):null,safe];
+}
+function result150(host,result){
+ const l=label134,{rows,skipped}=result,winners=rank150(rows);
+ const label={base:l('Ditt val','Original'),standard:'Standard',quick:l('Snabb','Quick'),premium:'Premium',plus:'Premium Plus',turn:'+90°',pack:l('Packad','Packed'),order:l('Färgordning','Color order'),split:l('Separata','Separate'),solo:l('Enskild','Individual')};
+ const flag={gap:l('Avstånd','Spacing'),partial:l('Underlag saknas','Incomplete'),support:l('Stödåtkomst','Support access'),past:l('Tidigare fel','Past issue'),review:l('Granskning','Review'),thin:l('Smal fot','Thin base'),span:l('Spännvidd','Span'),stock:l('Rullreserv','Spool reserve')};
+ const goals=['Premium',l('Balans','Balanced'),l('Snabb','Fast'),l('Ekonomi','Economy'),l('Försiktig','Conservative')];
+ const num=(v,u)=>Number.isFinite(v)?fmt(v)+u:'—';
+ const name=r=>label[r.kind]+' · '+label[r.mode];
+ const add=(parent,s,tag='p')=>{const el=document.createElement(tag);el.textContent=s;parent.append(el);return el};
+ host.replaceChildren();
+ add(host,l('Provskivningar · inga startbeslut','Slice trials · operator review required'),'h3');
+ add(host,l('Premium prioriterar vald kvalitetsnivå. Balans väger relativ tid och vikt lika, +0,02 per byte och +0,5 per risktyp. Snabb väljer kortast tid. Ekonomi jämför material och el nu om alla priser finns. Försiktig prioriterar färre risktyper, sedan byten med fem poängs fördel för separata jobb.','Premium prefers higher quality settings. Balanced adds relative time and mass, 0.02 per change and 0.5 per risk type. Fast minimizes time. Economy uses material and current energy if all priced. Conservative favors fewer risk types, then fewer changes with five points off for splits.'),'small');
+ for(const [i,w] of winners.entries()){
+  add(host,goals[i]+' · '+(w?name(w)+' · '+fmt(w.seconds/60)+' min · '+num(w.grams,' g'):l('Saknar jämförbara data','No comparable data')),'p');
+ }
+ add(host,l('Granska varje alternativ. Stödproblem, ofullständigt underlag, varning för granskning, för liten reserv eller för tätt mellan delar utesluter rangordning. Kvalitet och risk är uppskattningar.','Inspect each option. Blocked supports, missing inputs, review warnings, insufficient stock or spacing exclude a trial from ranking. Quality and risks are estimates.'),'small');
+ for(const r of rows){
+  const d=document.createElement('details');host.append(d);
+  add(d,name(r)+' · '+fmt(r.seconds/60)+' min · '+num(r.grams,' g')+' · '+l('byten ','changes ')+r.changes,'summary');
+  add(d,l('Spill ','Waste ')+num(r.loss,' g')+' · '+l('material ','material ')+num(r.cost,' kr')+' · '+l('el nu ','energy now ')+num(r.schedule?.current,' kr'));
+  const b=r.schedule?.best;
+  if(Number.isFinite(b?.start)&&Number.isFinite(b.cost))add(d,l('Billigaste elstart ','Lowest energy cost ')+dt(b.start)+' · '+num(b.cost,' kr'));
+  add(d,l('Risker','Flags')+' · '+(r.risk.map(k=>flag[k]).join(', ')||l('Inga fångade','None detected')));
+  add(d,l('Senaste matchande körning per jobb · tid, bokförd vikt och mätt el','Last matching run per job · elapsed, recorded mass and metered energy')+' · '+[num(r.actual==null?null:r.actual/60,' min'),num(r.used,' g'),num(r.wh,' Wh')].join(' · '));
+  if(r.actual!=null)add(d,l('Tidsavvikelse ','Time difference ')+num((r.actual-r.seconds)/60,' min'));
+  for(const t of r.list){
+   const x=t.x;
+   for(const [i,m] of x.parts136.entries()){
+    const angle=(m.angle+(x.plan81?.parts?.[i]?.turn?90:0))%360;
+    add(d,'#'+(t.ids[i]+1)+' '+t.parts[i].src.name+' · M'+(m.tool+1)+' · '+angle+'° · X '+num(m.left,'')+' Y '+num(m.front,''),'small');
+   }
+   for(const issue of [...(x.info.serviceChecks||[]),...(x.info.issues||[])])add(d,issue);
+  }
+ }
+ for(const t of skipped)add(host,label[t.kind]+' #'+t.ids.map(i=>i+1).join(',')+' · '+(t.reason||l('Ofullständig eller ändrad skivning','Incomplete or changed trial')),'small');
+ add(host,l('Färgordning avser indata. Skivaren bestämmer verktygsföljden. Separata jobb antas följa direkt på varandra utan extra starttid. Bekräfta valen i verkstaden, skiva igen och kontrollera lagren före start.','Color order is input order. The slicer determines actual tool order. Split estimates assume continuous printing without setup. Recreate your choice in the workshop, slice again and inspect layers before starting.'),'small');
+}
 function metrics136(x,count,db){
  const a=x?.info,s=a?.sim85,p=x?.parts136,f=a?.foot97;
  const seconds=seconds48(x?.time),positive=n=>Number.isFinite(n)&&n>0;
@@ -4607,7 +4918,7 @@ function metrics136(x,count,db){
  if(f?.patches?.some(q=>Math.min(q.width,q.depth)<2))risk.push('thin');
  if(a.similar?.some(q=>q.grade==='Misslyckad'||q.grade==='Delvis lyckad'))risk.push('past');
  if(a.issues?.length||a.serviceChecks?.length||!a.level||['Hög','Förhöjd','Ofullständig'].includes(a.level))risk.push('review');
- return {seconds,grams,changes:s.changes,loss:s.loss,area:positive(f?.area)?f.area:null,actual,gap,pair,risk};
+ return {completed,seconds,grams,changes:s.changes,loss:s.loss,area:positive(f?.area)?f.area:null,actual,gap,pair,risk};
 }
 function plate136(single,joint,db){
  const n=single.length;

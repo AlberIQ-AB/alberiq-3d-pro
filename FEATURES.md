@@ -1,4 +1,4 @@
-# What's in the 14.6 community preview
+# What's in the 15.0 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -128,3 +128,25 @@ In the live queue open **Review job** and expand **Finish, adhesion and past res
 - **14.6** adds optional 1–5 scores for touch, appearance and legibility to a physical history review. Edges use the existing measurement form. The compact Y146 marker shares the 240-character note limit. Older notes remain readable. Changing a rating changes the next review. Match identical paths or ordered sources, then require a path-bound approval, matching plate, roll IDs, tool slots and material. A partial or interrupted attempt with the same paths vetoes a recommendation. Unrated runs add no score. Mean scores of at least four with no individual score below three qualify. Check sample size, changed settings and physical nozzles before adopting a profile.
 
 No recommendation writes a slicer profile, changes a print job or starts a printer. Ratings use the existing save action. Physical validation and privacy review remain in the [release checklist](RELEASE.md).
+
+## Operator trials
+
+### Watch a footprint
+
+During an active job open both views, start the camera pilot and expand the part watch. Tap the same visible, completed base in each image inside the yellow border. The current layer is a lower bound for each manual reference. A local change in brightness or edge count in adjacent tiles can trigger a possible displacement. Four consecutive usable samples in one view or two in both can alert. The watch cannot distinguish a shifted part from local occlusion, camera movement or new geometry. Use clear references to start over. Never rely on this pilot for automatic protection.
+
+Mark observed incidents. After stopping, review the entire session and compare with and without references. The first 600 sample times fit in memory (about 15 minutes). Longer sessions disable replay. No images are exported. The comparison uses the same detector, clock and labels for each view and the pair. A match must arrive within 30 seconds. Rates use elapsed hours including outages. Check usable time and exclude sparse time-lapses from performance claims. The pilot never pauses a job.
+
+### Study startup and tool changes
+
+Open the saved job's finish and adhesion review, then expand startup. The panel encloses layer-one displayed extrusion paths, bounding arcs by full circles. It clips three margins to a 256 mm bed and estimates grid counts using a hypothetical 7 × 7 grid with at least three points per axis. The result cannot establish reachable probe points, first-line coverage or time saved. The startup comparison uses reviewed matching paths and includes warmup. Active firmware mesh state remains unknown.
+
+Inspect up to six tool transitions, heat waits and travel gaps from up to 100 audited swaps. M109 indicates a command, not actual waiting time. For a comparable tower the NoTower scenarios scale purge duration linearly from 0.05 g per swap. The remaining time budget subtracts two seconds of fan time per swap. Validate order, wiping, clearance, restart and color carryover separately. Leveling, tower generation, firmware and commands stay unchanged.
+
+### Compare five goals
+
+In the workshop select one to six parts with mounted PETG. Choose support settings before comparing. The assistant tries up to twelve server slices while idle. It keeps assignments, tries profiles where allowed, a quarter turn and packing for free layouts, an alternative input order for multiple colors and separate jobs. The slicer may normalize color order. Counts come from sliced paths. No arbitrary tool order is forced. Separate estimates omit extra setup and assume one continuous electricity window.
+
+Only comparable results compete. Inspect rejected trials, risks, source assignments, rotations and positions. Gaps under 6 mm, incomplete coverage, review flags, constrained support removal and stock shortages exclude results. Premium prioritizes profile class. Balanced minimizes time relative to fastest plus mass relative to lightest, with penalties of 0.02 per change and 0.5 per risk type. Fast minimizes time. Economy minimizes material plus electricity now, and abstains if a candidate lacks a price. Conservative counts risk categories first, then changes with a five-point discount for splits. Ties prefer shorter jobs. Different goals can choose the same trial. Scores are heuristics.
+
+Latest complete matching runs supply elapsed time, recorded material and metered energy when available. Elapsed time can include pauses. Recorded grams may be estimates. Recreate the preferred settings, re-slice and inspect the layers. Trials neither enqueue nor start jobs. Physical review and normal start checks still apply.

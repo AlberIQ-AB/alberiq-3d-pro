@@ -92,3 +92,7 @@ Review exits 0 for complete approval, 2 for pending or blocked, and 1 for invali
 ## 14.4–14.6 preview verification
 
 Exercise the review in both languages on saved jobs. Check a thin part with and without a nearby brim, an incomplete map and multiple contact regions. Compare two slices and a missing price. Verify rating edits, legacy notes, changed rolls, stale hashes and an interrupted run. Before adoption, grade the cooled part on the same spool and plate, compare recommendations with the actual sample and inspect the first layer. Keep physical evidence private.
+
+## 14.7–15.0 preview verification
+
+Replay synchronized losses and clean controls with lighting changes, occlusion and frozen frames. Compare usable time, delay, false alarms per hour and misses. Validate mesh and tool assumptions offline. Check trial aborts, changed spool assignments, packing, alternate order, splits, missing prices and energy against physical samples before adopting a profile. No automated test certifies hardware.
