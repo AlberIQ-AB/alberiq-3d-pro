@@ -60,7 +60,7 @@ async function fixture(browser, width, height, demo, control, run){
     const req=route.request(), url=req.url();
     // WebKit exposes same-document camera blob reads to the route handler.
     if(req.method()==='GET' && url.startsWith('blob:'+new URL(base).origin+'/'))return route.continue();
-    if(req.method()==='GET'&&!demo&&url===base+'community151')return route.fulfill({json:{destination:null,enabled:false}});
+    if(req.method()==='GET'&&!demo&&url===base+'community151')return route.fulfill({json:{destination:width===390?null:'https://alberiq-3d-counts.vercel.app/v1/active',version:'15.1.0',enabled:false}});
     if(req.method()==='POST'&&url.startsWith(base)&&req.postDataJSON()?.job===o.jobs[0].job){
       const op=url.slice(base.length);
       if(op==='review77')return route.fulfill({json:{marks:{thin:4},foot97:{count:1,patches:[{x:10,y:15,width:1.5,depth:5,area:7}]},sim85:{access135:{issues:[]}}}});
@@ -113,9 +113,12 @@ async function navigation({page,el,press,fits,demo}){
     assert.equal(await el('html').getAttribute('lang'),lang);
     assert.equal(await el('#controls').isVisible(),false);
     await press('#community151 summary');
-    assert.equal(await el('#community151 a').count(),2);
+    if(!demo&&page.viewportSize().width!==390){
+      await el('#community151').getByText(/Allow and send version|Godkänn och skicka version/).waitFor();
+      assert.equal(await el('#community151 a').count(),3);
+    }else assert.equal(await el('#community151 a').count(),2);
     assert.equal(await el('#insights151').count(),0);
-    if(!demo)await el('#community151').getByText(/No collector|Ingen mottagare/).waitFor();
+    if(!demo&&page.viewportSize().width===390)await el('#community151').getByText(/No collector|Ingen mottagare/).waitFor();
     await fits('privacy '+lang);
     await press('#community151 summary');
     const release=el('#release143');

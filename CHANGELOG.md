@@ -1,7 +1,7 @@
 # 15.1.0 · Community preview
 
 - Open a GitHub issue template from Feedback and privacy. Review the content before posting.
-- Add an optional version counter with explicit local consent, a separate receiver and daily totals. See [data flows](PRIVACY.md#optional-version-counts).
+- Offer the shared collector or a self-hosted version counter with explicit local consent, a separate receiver and daily totals. See [data flows](PRIVACY.md#optional-version-counts).
 
 # 15.0.0 · Community preview
 

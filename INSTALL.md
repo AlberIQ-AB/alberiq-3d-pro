@@ -176,7 +176,7 @@ Refresh the app and display bundles together. No new dependencies, commands or m
 
 ## 15.1 update
 
-Install the matching source including c5-community.mjs. Restart the panel during an idle window. Verify Feedback and privacy at the bottom of the page. No receiver is needed. Leave usageEndpoint unset to disable reporting.
+Install the matching source including c5-community.mjs. Restart the panel during an idle window. Verify Feedback and privacy at the bottom of the page. No receiver is needed. With no custom configuration the panel offers the [community receiver](https://alberiq-3d-counts.vercel.app/). No reports are sent until the owner opts in under Feedback and privacy. To remove the option set `"usageEndpoint": null` in private.json and restart. Turning the switch off before changing the configuration also clears existing consent.
 
 ### Optional receiver for operators
 
@@ -184,4 +184,4 @@ Use a separate host without printer or repository credentials. Copy collector151
 
 Run `node collector151.mjs report` in the same directory to read the aggregate JSON locally. There is no network reporting endpoint for totals. Transfer the report privately if needed. Restrict backups and expire old copies. Publish a privacy policy before inviting users.
 
-To participate, set usageEndpoint in private.json to the trusted receiver URL ending in /v1/active, without credentials, query or fragment. Restart the panel, check the destination, then opt in explicitly in the footer. The local preference applies to the installation. See [privacy](PRIVACY.md#optional-version-counts).
+For a custom receiver, set usageEndpoint in private.json to the trusted receiver URL ending in /v1/active, without credentials, query or fragment. Restart the panel, check the destination, then opt in explicitly in the footer. The local preference applies to the installation. See [privacy](PRIVACY.md#optional-version-counts).

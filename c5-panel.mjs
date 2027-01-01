@@ -1,4 +1,4 @@
-import {community151} from './c5-community.mjs';
+import {community151,destination151} from './c5-community.mjs';
 import {get,put,atomic} from './c5-store.mjs';
 import {pages,csp} from './c5-web.mjs';
 import http from 'node:http';
@@ -14,7 +14,7 @@ const file=name=>join(dir,name);
 const settings=JSON.parse(fs.readFileSync(file('private.json'),'utf8'));
 const {hostName,login}=settings;
 const serve=pages(settings);
-const usage=community151({get,put,atomic,endpoint:settings.usageEndpoint});
+const usage=community151({get,put,atomic,endpoint:destination151(settings)});
 const owner=login?.trim().toLowerCase();
 if(!owner||!hostName||!/^[a-z0-9.-]+$/.test(hostName))throw Error('Set hostName and login in private.json');
 const secure=true;

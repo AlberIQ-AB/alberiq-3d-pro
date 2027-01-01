@@ -99,6 +99,11 @@ function participation151(footer,en,admin){
    node(state,'b',v.enabled?tr('På för denna installation','On for this installation'):tr('Av för denna installation','Off for this installation'));
    node(state,'p',tr('Vid aktivering och därefter när panelen öppnas skickas bara appversionen, högst en gång per UTC-dygn. Ingen enhetskod, skrivardata eller bild skickas. Mottagaren ser anslutningens IP-adress.','On activation and later panel visits, only the app version is sent, at most once per UTC day. No device ID, printer data or images. The receiver sees the connection IP address.'));
    node(state,'code',JSON.stringify({version:v.version}));node(state,'p',v.destination);
+   if(v.destination==='https://alberiq-3d-counts.vercel.app/v1/active'){
+    node(state,'p',tr('AlberIQ AB sparar dagssummor per version i 90 dagar. Vercel hanterar anslutningsdata för drift och anropsgränser.','AlberIQ AB keeps daily totals per version for 90 days. Vercel processes connection data for operations and rate limits.'));
+    const policy=node(state,'a',tr('Så behandlas uppgifterna ↗','Read the privacy notice ↗'));
+    policy.href='https://alberiq-3d-counts.vercel.app/';policy.target='_blank';policy.rel='noopener noreferrer';
+   }
    node(state,'small',tr('Du kan när som helst stoppa kommande försök. Tidigare summeringar ligger kvar.','Turn off future attempts at any time. Prior totals remain.'));
    if(v.last==='failed')node(state,'p',tr('Senaste rapporten kunde inte bekräftas.','Latest report was not confirmed.'));
    const button=node(state,'button',v.enabled?tr('Stäng av rapportering','Turn reporting off'):tr('Godkänn och skicka version','Allow and send version'));

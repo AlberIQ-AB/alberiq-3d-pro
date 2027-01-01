@@ -2,8 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {Readable} from 'node:stream';
-import {community151,release151} from './c5-community.mjs';
+import {community151,release151,shared151,destination151} from './c5-community.mjs';
 import {collector151} from './collector151.mjs';
+test('suggested destination is passive and explicit operator choices take precedence',async()=>{
+ const settings={};
+ assert.equal(destination151(settings),shared151);
+ assert.equal(destination151({usageEndpoint:null}),null);
+ assert.equal(destination151({usageEndpoint:''}),'');
+ assert.equal(destination151({usageEndpoint:endpoint}),endpoint);
+ let n=0;
+ const c=fixture(async()=>{n++}).client(destination151(settings));
+ assert.deepEqual(c.status(),{destination:shared151,version:release151,enabled:false,last:null});
+ await c.visit();assert.equal(n,0);
+});
 const endpoint='https://example.org/v1/active';
 function fixture(request=async()=>({status:204})){
  let record={},date=new Date('2027-01-02T10:00:00Z');

@@ -89,4 +89,4 @@ Use the repository's idea template. Include a reproducible synthetic case, expec
 
 The preview adds feedback links and a self-hosted, opt-in daily version count. GitHub visitor and clone history belongs in the maintainer's private dashboard. The distributed app needs no GitHub credentials. A clone can be automated and a daily report cannot establish an installation count.
 
-Next up is an operator review of hosting, proxy logs, retention and abuse controls before connecting a shared collector. Recheck consent after an endpoint change. Keep the hardware, recovery and browser qualification gates open until independently verified.
+The optional [shared collector](https://alberiq-3d-counts.vercel.app/) is live on Vercel. It enforces rate limits inside the function. Monitor cost, provider logs and daily expiry. Review edge rate limiting separately. Recheck consent after an endpoint change. Keep the hardware, recovery and browser qualification gates open until independently verified.
