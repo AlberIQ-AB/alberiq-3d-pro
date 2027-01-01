@@ -1,3 +1,10 @@
+# 15.0.0 · Community preview
+
+- 14.7 adds layer-bound camera references and session replay.
+- 14.8 models startup and purge tradeoffs offline.
+- 14.9 compares actual slice trials, material, risk, energy and recorded outcomes.
+- 15.0 ranks five goals for manual review. See [operator trials](FEATURES.md#operator-trials).
+
 # 14.6.0 · Community preview
 
 - 14.4 compares finish options, motion limits and whole-plate cost deltas.

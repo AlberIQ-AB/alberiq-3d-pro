@@ -1,7 +1,7 @@
 {
   "name": "alberiq-3d-pro",
   "private": true,
-  "version": "14.6.0",
+  "version": "15.0.0",
   "engines": {
     "node": ">=24.0.0"
   },
@@ -10,7 +10,7 @@
     "test:ui": "node --test quality/ui.mjs",
     "lint": "node quality/check.mjs",
     "rights": "node c5-rights.mjs",
-    "test": "node c5-energy-test.mjs && node c5-shelly-test.mjs && node c5-cool-test.mjs && node c5-report-test.mjs && node c5-import-test.mjs && node c5-mount-test.mjs && node c5-library-test.mjs && node c5-studio-test.mjs && node c5-lab-test.mjs && node c5-planner-test.mjs && node c5-release-test.mjs && node c5-privacy-test.mjs && node --test c5-124-test.mjs c5-131-test.mjs c5-134-test.mjs c5-135-test.mjs c5-136-test.mjs c5-137-test.mjs c5-140-test.mjs c5-146-test.mjs",
+    "test": "node c5-energy-test.mjs && node c5-shelly-test.mjs && node c5-cool-test.mjs && node c5-report-test.mjs && node c5-import-test.mjs && node c5-mount-test.mjs && node c5-library-test.mjs && node c5-studio-test.mjs && node c5-lab-test.mjs && node c5-planner-test.mjs && node c5-release-test.mjs && node c5-privacy-test.mjs && node --test c5-124-test.mjs c5-131-test.mjs c5-134-test.mjs c5-135-test.mjs c5-136-test.mjs c5-137-test.mjs c5-140-test.mjs c5-146-test.mjs c5-150-test.mjs",
     "start": "node c5-panel.mjs",
     "watch": "node c5-watch.mjs",
     "energy": "node c5-energy.mjs",

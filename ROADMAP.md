@@ -2,7 +2,7 @@
 
 The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-**Current public baseline · 14.6.0 community preview**
+**Current public baseline · 15.0.0 community preview**
 [Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
 ## Available for evaluation
@@ -16,7 +16,7 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 
 ## Plan through 15.0
 
-**13.2–14.6 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. The [support screen](FEATURES.md#compare-supports) has offline coverage. The [shared plate comparison](FEATURES.md#compare-split-and-shared-plates) is available for evaluation. The [camera pilot](FEATURES.md#camera-pilot) has synthetic coverage. Physical validation of paired footage remains open. 13.8 adds source quality checks. 13.9 adds pinned automation, full-history review and a PowerShell LTS build. 14.0 separates read routes from commands and shares formatting between the simulator and live panel. 14.1 runs Chromium and WebKit against synthetic data on desktop, phone and tablet layouts. 14.2 provides [release inventories and isolated rollback drills](RELEASE.md#release-inventories). 14.3 adds a [per-build report and private operator review](RELEASE.md#release-checks). 14.4–14.6 add [job-specific advice](FEATURES.md#finish-and-adhesion). Repository settings and deployed versions are verified separately. The remaining milestones are plans without delivery dates.
+**13.2–15.0 are implemented for evaluation.** The [live workflow](FEATURES.md#follow-a-repeat-print) builds on the 13.1 dashboard. Synthetic mobile and desktop tests cover navigation, pairing and earlier assessments. Physical acceptance remains open. The [support screen](FEATURES.md#compare-supports) has offline coverage. The [shared plate comparison](FEATURES.md#compare-split-and-shared-plates) is available for evaluation. The [camera pilot](FEATURES.md#camera-pilot) has synthetic coverage. Physical validation of paired footage remains open. 13.8 adds source quality checks. 13.9 adds pinned automation, full-history review and a PowerShell LTS build. 14.0 separates read routes from commands and shares formatting between the simulator and live panel. 14.1 runs Chromium and WebKit against synthetic data on desktop, phone and tablet layouts. 14.2 provides [release inventories and isolated rollback drills](RELEASE.md#release-inventories). 14.3 adds a [per-build report and private operator review](RELEASE.md#release-checks). 14.4–14.6 add [job-specific advice](FEATURES.md#finish-and-adhesion). Repository settings and deployed versions are verified separately. 14.7–15.0 provide [operator tools](FEATURES.md#operator-trials). Camera accuracy and physical qualification remain open.
 
 | Stage | Available | Still to validate |
 | --- | --- | --- |
@@ -46,10 +46,10 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 | 14.4 | Compare finishes | Compare plate-facing details, a fine top and ironing. Inspect top motion and line width. Rate touch, appearance, legibility and edges separately. Use whole-job differences from actual slices. |
 | 14.5 | Protect small parts | Rank contact patches, check local brim reach, thin ends, bridges and removal access. Validate with pin fit and a cooled sample. |
 | 14.6 | Learn from reviewed prints | Rank comparable profiles by physical scores and show conflicting evidence. Keep changes under operator control. |
-| 14.7 · planned | Two-camera review | Compare missing and moving parts against expected progress. Replay losses and controls with occlusion or frozen frames. Report time to alert, false alarms per hour and misses for each view and the pair. Keep pausing manual. |
-| 14.8 · research | Startup and tool changes | Evaluate adaptive probing, mesh reuse, NoTower, wiping, heating order and purge mass offline. Verify stock support, first layers, tool restarts and contamination before hardware trials. Keep full leveling and towers by default. |
-| 14.9 · planned | Optimize a plate | Trial feasible placements, rotations, color orders and splits. Compare time, waste, tool changes, interval electricity prices and failure risks. Show incomplete inputs and reconcile predictions with measured outcomes. |
-| 15.0 · planned | Print assistant | Compare Premium, Balanced, Fast, Economy and Conservative options from real trials. Explain assumptions, uncertainty and tradeoffs. Require operator review and the existing start checks. |
+| 14.7 · pilot | Two-camera review | Watch a marked footprint from the reported layer. Replay local evidence against reviewed labels. Validate paired footage, occlusion, false alarms, delays and missed parts. Manual pause only. |
+| 14.8 · offline | Startup and tool changes | Compare probing envelopes, prior startup times, heat waits, restart paths, wiping and purge break-even. Retain normal leveling and towers. Hardware support and contamination tests remain open. |
+| 14.9 · preview | Optimize a plate | Trial packing, rotations, color input order and separate plates. Compare time, waste, tool changes, interval electricity estimates, history and risk flags. Actual tool sequencing stays with the slicer. |
+| 15.0 · preview | Print assistant | Compare Premium, Balanced, Fast, Economy and Conservative goals using successful trial slices. Review the chosen setup and run the existing start checks. Verify predicted results against physical prints. |
 
 ## Qualification gates for the public build
 

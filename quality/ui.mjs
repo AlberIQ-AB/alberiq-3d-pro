@@ -64,6 +64,7 @@ async function fixture(browser, width, height, demo, control, run){
       const op=url.slice(base.length);
       if(op==='review77')return route.fulfill({json:{marks:{thin:4},foot97:{count:1,patches:[{x:10,y:15,width:1.5,depth:5,area:7}]},sim85:{access135:{issues:[]}}}});
       if(op==='objects72')return route.fulfill({json:[{name:'Pin',poly:[[9,12],[13,13],[12,21]]}]});
+      if(op==='layer')return route.fulfill({json:[[0,1,2,23,24]]});
       if(op==='tech120')return route.fulfill({json:{sha:o.jobs[0].pathHash,settings:{top_surface_speed:'28'},motion:{}}});
     }
     if(req.method()!=='GET'||!url.startsWith(base)){
@@ -142,6 +143,8 @@ async function navigation({page,el,press,fits,demo}){
       await press('#map146 summary');
       await el('#map146').getByText(/Pin/).first().waitFor();
       assert.match(await el('#advice146').innerText(),lang==='en'?/Fine top/:/Fin ovansida/);
+      await press('#study148 summary');
+      await el('#study148').getByText(/9\/49/).first().waitFor();
       assert.ok(await el('#guide146').evaluate(node=>node.scrollWidth<=node.clientWidth+1));
       await page.keyboard.press('Escape');
       await el('#guide146').waitFor({state:'hidden'});
