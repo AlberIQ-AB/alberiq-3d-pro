@@ -1,4 +1,4 @@
-# What's in the 14.3 community preview
+# What's in the 14.6 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -118,3 +118,13 @@ The [offline maintainer tool](RELEASE.md#release-inventories) compares two softw
 ## Release checks in 14.3
 
 The dashboard footer shows whether a build report is attached. The offline workflow lists individual test outcomes in its job summary. Use the [private checklist](RELEASE.md#release-checks) to record attended results for one revision and run. The panel never sends those records to GitHub.
+
+## Finish and adhesion
+
+In the live queue open **Review job** and expand **Finish, adhesion and past results**. Choose appearance, touch, legibility or edges. Opening this section requests the existing read-only path review, region map and motion audit. The analysis can take a moment. Reopen to retry if an audit is unavailable.
+
+- **14.4** shows a trial idea until physical evidence exists. Check fine paths in layer view. A gap-fill signal cannot identify lettering or reveal a missing stroke. Compare top speed, acceleration and line width with the model. For comparable slice estimates, prepare a second job from the same ordered source files. Deltas include all changes on the plate. A dash means unavailable.
+- **14.5** ranks contact patches under 48 mm², narrower than 5 mm or with estimated whole-job height over four times their narrow dimension. Under 2 mm gets extra attention. These are screening thresholds. The original 0.25 mm map omits patches below 1 mm² and lists at most 100. A bounding box may cover separate pieces. Nearby brim, height and support access are estimates. Check isolated pins, open slots and the first unsupported layer manually.
+- **14.6** adds optional 1–5 scores for touch, appearance and legibility to a physical history review. Edges use the existing measurement form. The compact Y146 marker shares the 240-character note limit. Older notes remain readable. Changing a rating changes the next review. Match identical paths or ordered sources, then require a path-bound approval, matching plate, roll IDs, tool slots and material. A partial or interrupted attempt with the same paths vetoes a recommendation. Unrated runs add no score. Mean scores of at least four with no individual score below three qualify. Check sample size, changed settings and physical nozzles before adopting a profile.
+
+No recommendation writes a slicer profile, changes a print job or starts a printer. Ratings use the existing save action. Physical validation and privacy review remain in the [release checklist](RELEASE.md).

@@ -51,12 +51,21 @@ async function fixture(browser, width, height, demo, control, run){
   o.jobs=[{model:'Saved sample',job:'a'.repeat(16),filename:'Plate-'+'a'.repeat(16)+'.3mf',stage:'Sparad',folder100:'later',rev100:1,material:'PETG',grams:5,time:'12 min',spool:'demo0',cost:2}];
   o.history[0].name='Hinge 141';
   for(const roll of o.rolls)roll.diameter=1.75;
+  o.history[0].file=o.jobs[0].filename;o.history[0].outcome='Klar';
+  o.printResults={[o.history[0].id]:{hash:'b'.repeat(64),grade:'Godkänd',note:'[Y146 520]\nPreserve me'}};
+  o.jobs[0].layers=20;o.jobs[0].layer_mm=.2;o.jobs[0].pathHash='b'.repeat(64);
   let disconnected=false;
   const serve=pages({language:'sv',secondaryCamera:true,control},demo);
   await context.route('**/*',async route=>{
     const req=route.request(), url=req.url();
     // WebKit exposes same-document camera blob reads to the route handler.
     if(req.method()==='GET' && url.startsWith('blob:'+new URL(base).origin+'/'))return route.continue();
+    if(req.method()==='POST'&&url.startsWith(base)&&req.postDataJSON()?.job===o.jobs[0].job){
+      const op=url.slice(base.length);
+      if(op==='review77')return route.fulfill({json:{marks:{thin:4},foot97:{count:1,patches:[{x:10,y:15,width:1.5,depth:5,area:7}]},sim85:{access135:{issues:[]}}}});
+      if(op==='objects72')return route.fulfill({json:[{name:'Pin',poly:[[9,12],[13,13],[12,21]]}]});
+      if(op==='tech120')return route.fulfill({json:{sha:o.jobs[0].pathHash,settings:{top_surface_speed:'28'},motion:{}}});
+    }
     if(req.method()!=='GET'||!url.startsWith(base)){
       errors.push(req.method()+' '+url);
       return route.abort();
@@ -114,11 +123,28 @@ async function navigation({page,el,press,fits,demo}){
     await press('[data-tab=history]');
     await el('#extra').getByText('Hinge 141',{exact:false}).first().waitFor();
     await fits('history '+lang);
+    if(!demo){
+      await press('[data-result64]');
+      assert.equal(await el('[data-score146]').first().inputValue(),'5');
+      assert.equal(await el('textarea[name=note]').inputValue(),'Preserve me');
+      await page.keyboard.press('Escape');
+      await el('#result64').waitFor({state:'hidden'});
+    }
     if(!demo) {
       await press('[data-tab=queue]');
       await press('[data-folder100=later]');
       await el('#extra').getByText('Saved sample',{exact:false}).first().waitFor();
       await fits('saved '+lang);
+      await press('.review131');
+      await press('#guide146 > summary');
+      await el('#advice146').getByText(/20 mm/).first().waitFor();
+      await el('#goal146').selectOption('touch');
+      await press('#map146 summary');
+      await el('#map146').getByText(/Pin/).first().waitFor();
+      assert.match(await el('#advice146').innerText(),lang==='en'?/Fine top/:/Fin ovansida/);
+      assert.ok(await el('#guide146').evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+      await page.keyboard.press('Escape');
+      await el('#guide146').waitFor({state:'hidden'});
     }
     await press('[data-tab=home]');
     await el('#jobcard').waitFor();

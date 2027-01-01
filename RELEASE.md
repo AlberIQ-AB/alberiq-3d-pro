@@ -88,3 +88,7 @@ node quality/gates.mjs review ../report.json ../operator.json
 Record a reviewer and calendar date (YYYY-MM-DD). Leave each decision pending until observed. Set it to approved or rejected and add a private evidence reference. Cover the clean second installation, real iPhone and iPad Safari, supervised stock firmware print and physical result, service recovery from backup, and contribution rights and privacy review. Follow the [attended tests](ROADMAP.md) and [recovery procedure](RECOVERY.md). Keep identifying data and logs out of the repository.
 
 Review exits 0 for complete approval, 2 for pending or blocked, and 1 for invalid inputs. It compares HEAD and the community inventory and ties the record to the run and attempt. The inputs are unsigned. The reviewer must verify provenance and evidence. The command never tags, deploys or controls hardware. The dashboard displays pending manual approval because it has no access to the private record. Verify private panel inventories independently.
+
+## 14.4–14.6 preview verification
+
+Exercise the review in both languages on saved jobs. Check a thin part with and without a nearby brim, an incomplete map and multiple contact regions. Compare two slices and a missing price. Verify rating edits, legacy notes, changed rolls, stale hashes and an interrupted run. Before adoption, grade the cooled part on the same spool and plate, compare recommendations with the actual sample and inspect the first layer. Keep physical evidence private.
