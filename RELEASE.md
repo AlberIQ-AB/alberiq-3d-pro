@@ -96,3 +96,7 @@ Exercise the review in both languages on saved jobs. Check a thin part with and 
 ## 14.7–15.0 preview verification
 
 Replay synchronized losses and clean controls with lighting changes, occlusion and frozen frames. Compare usable time, delay, false alarms per hour and misses. Validate mesh and tool assumptions offline. Check trial aborts, changed spool assignments, packing, alternate order, splits, missing prices and energy against physical samples before adopting a profile. No automated test certifies hardware.
+
+## 15.1 preview verification
+
+Run the standard suites including c5-151-test.mjs. Verify off by default, origin checks, opt-out, destination changes, simultaneous visits, no failure retries, strict input and expiry. Exercise the footer in both languages and demo mode. The receiver is standalone source outside the live panel manifest. Review its copy and any deployment separately.

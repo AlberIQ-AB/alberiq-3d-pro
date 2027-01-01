@@ -11,7 +11,7 @@ const panel = [
 ];
 const community = `Creator5Pro.ps1 audit112.py c5-77.mjs c5-alert.mjs c5-app.css
 c5-app.js c5-assist80.mjs c5-backup.py c5-camera.mjs c5-camera78.mjs
-c5-care79.mjs c5-catalog.mjs c5-center59.mjs c5-contact58.mjs c5-cool.mjs
+c5-care79.mjs c5-catalog.mjs c5-center59.mjs c5-community.mjs c5-contact58.mjs c5-cool.mjs
 c5-coupon59.py c5-demo.mjs c5-display.js c5-doctor.mjs c5-energy.mjs
 c5-fit82.mjs c5-foot97.mjs c5-history73.mjs c5-hub.mjs c5-import.mjs
 c5-lab.mjs c5-lessons.mjs c5-level101.mjs c5-library.mjs c5-locale.js
@@ -22,7 +22,7 @@ c5-regions72.mjs c5-replay94.mjs c5-review93.mjs c5-secondary.mjs c5-setup.mjs
 c5-shelly.mjs c5-shift63.mjs c5-sight58.mjs c5-sim85.mjs c5-simulator.js
 c5-slice.py c5-store.mjs c5-studio.mjs c5-support135.mjs c5-sw.js
 c5-tech120.mjs c5-trace95.mjs c5-usage61.mjs c5-verify-plate.py c5-vision56.mjs
-c5-watch.mjs c5-web.mjs c5-workbench.mjs c5.webmanifest creator5-backup.service
+c5-watch.mjs c5-web.mjs c5-workbench.mjs c5.webmanifest collector151.mjs creator5-backup.service
 creator5-backup.timer creator5-mcp.ps1 creator5.svg fit82.py layout54.py
 package-lock.json package.json pose81.py setup.html setup.js
 support100.py`.split(/\s+/);

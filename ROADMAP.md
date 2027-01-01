@@ -2,7 +2,7 @@
 
 The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-**Current public baseline · 15.0.0 community preview**
+**Current public baseline · 15.1.0 community preview**
 [Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
 ## Available for evaluation
@@ -84,3 +84,9 @@ The public build excludes private catalogs, site-specific integrations, outlet c
 ## How to help
 
 Use the repository's idea template. Include a reproducible synthetic case, expected result and observed result. Remove device identifiers, customer models, real camera frames and credentials. Before stable tagging, review licensing, support ownership, private vulnerability reporting, release artifact checksums and rollback with the [maintainer checklist](RELEASE.md).
+
+## 15.1 · Community feedback
+
+The preview adds feedback links and a self-hosted, opt-in daily version count. GitHub visitor and clone history belongs in the maintainer's private dashboard. The distributed app needs no GitHub credentials. A clone can be automated and a daily report cannot establish an installation count.
+
+Next up is an operator review of hosting, proxy logs, retention and abuse controls before connecting a shared collector. Recheck consent after an endpoint change. Keep the hardware, recovery and browser qualification gates open until independently verified.
