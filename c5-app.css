@@ -547,3 +547,7 @@ body.v4[data-theme=dark]{--bg:#0c141b;--card:#14202b;--well:#1c2b38;--ink:#f0f5f
 .v4 #alarm137:not([hidden]){background:#ffdfaa;color:#422605;font-weight:650;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;margin-top:8px}
 
 .video .recover153{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:2;max-width:90%;min-height:44px}
+
+.order154{display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:end;margin:.6rem 0}
+.order154 label,.order154 select{min-width:0;max-width:100%}
+.order154 select{display:block;width:100%;margin-top:.25rem}

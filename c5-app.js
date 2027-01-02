@@ -832,20 +832,30 @@ function hint60(id){
  el('hint60'+id).textContent=({texture:'Vänder hela modellen 180° runt Y. Välj bara för plan framsida uppåt. Kontrollera första lagret.',fine:'Högst 20 mm/s och 800 mm/s² på ovansidan. Ingen strykning.',iron:'Stryker plana ovansidor. Standardavstånd 0,15 mm. Prova på en liten yta först.'})[surface]||'';
 }
 const qualityLabel=j=>j.finish59?(surfaces60[j.finish59.surface]?surfaces60[j.finish59.surface]+' · ':'')+({quick:'Snabb · 0,24 mm',standard:j.recipe?.options103?.zone&&j.recipe.options103.zone!=='off'?'Variabel · 0,20 → 0,10 mm':'Standard · 0,20 mm',premium:'Premium · 0,10 mm',plus:'Premium Plus · 0,10 mm'})[j.finish59.mode]:qualities[j.quality]|| (j.layer_mm===0.2?qualities.standard:fmt(j.layer_mm)+' mm');
-let folder100='queue';
+let folder100='queue',order154='normal';
+el('extra').addEventListener('change',event=>{
+ if(event.target.id!=='order154')return;
+ order154=event.target.value;
+ el('jobs').innerHTML=jobList();
+ el('order154').focus({preventScroll:true})
+});
 function jobList(){
  const names={queue:'Kö',later:'Sparade',removed:'Borttagna',history:'Tidigare filer'};
  const group=j=>j.folder100||'queue';
  const tabs='<div class="actions">'+Object.entries(names).map(([k,name])=>'<button data-folder100="'+k+'" aria-pressed="'+(k===folder100)+'" class="'+(k===folder100?'prime':'')+'">'+name+' ('+data.jobs.filter(j=>group(j)===k).length+')</button>').join('')+'</div>';
  const help={queue:'Granska lager och pris före start. Inget startas automatiskt.',later:'Sparade jobb kan läggas tillbaka när du vill skriva ut.',removed:'Återställ till kön eller spara till senare. Filer och historik finns kvar.',history:'Tidigare utskrifter kan granskas och kopieras.'};
- return tabs+'<p>'+help[folder100]+'</p>'+(data.jobs.filter(j=>group(j)===folder100).map(j=>{
+ const l=label134,items=data.jobs.filter(j=>group(j)===folder100);
+ const rows=globalThis.C5Display.queue154(items,folder100==='queue'?order154:'normal');
+ const choices=[['normal',l('Köordning','Queue order')],['time',l('Kortast tid','Shortest time')],['mass',l('Minst filament','Least filament')],['review',l('Granska rullar, fäste eller paus','Review rolls, adhesion or pause')]];
+ const view=folder100==='queue'&&items.length?'<div class="order154"><label>'+l('Visning','View')+'<select id="order154">'+choices.map(([v,name])=>'<option value="'+v+'"'+(order154===v?' selected':'')+'>'+name+'</option>').join('')+'</select></label><small aria-live="polite">'+rows.length+' / '+items.length+' · '+l('Ändrar bara visningen','View only')+'</small></div>':'';
+ return tabs+'<p>'+help[folder100]+'</p>'+view+(rows.map(j=>{
  const ready=['Förberedd','Överförd'].includes(j.stage);
  const dimensions=j.size?'<small>'+j.size.map(fmt).join(' × ')+' mm</small>':'';
  const move=(to,label)=>'<button data-move100="'+to+'" data-id="'+j.job+'" data-rev="'+j.rev100+'">'+label+'</button>';
  const controls=ready||['Sparad','Borttagen'].includes(j.stage)?'<div class="actions">'+(ready?'':move('queue','Tillbaka till kön'))+(j.stage==='Sparad'?'':move('later','Spara till senare'))+(j.stage==='Borttagen'?'':move('removed','Ta bort'))+'</div>':'';
- const tools=ready?'<div class="actions"><button data-first="'+j.job+'">Flytta först</button><button data-copy="'+j.job+'">Kopiera ID</button></div>':'';
+ const tools=ready?'<div class="actions">'+(order154==='normal'?'<button data-first="'+j.job+'">Flytta först</button>':'')+'<button data-copy="'+j.job+'">Kopiera ID</button></div>':'';
  return queueItem131(j,ready,'<small>'+esc(j.material)+(j.tuning?' · V'+j.tuning.version:'')+' · '+esc(j.nozzle_C)+' / '+esc(j.bed_C)+' °C · '+(j.support?'Med stöd':'Utan stöd')+'</small>'+objects57(j)+dimensions+'<small>'+esc(j.job)+'</small>',controls+tools)
- }).join('')||'<p>Här finns inga jobb.</p>')}
+ }).join('')||(items.length?'<p>'+l('Inga träffar i den här vyn.','No matches in this view.')+'</p>':'<p>Här finns inga jobb.</p>'))}
 el('extra').addEventListener('click',async e=>{
  const {first,copy}=e.target.dataset;
  try{

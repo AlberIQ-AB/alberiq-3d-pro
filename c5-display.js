@@ -58,7 +58,24 @@ globalThis.C5Display = (() => {
     return {hidden, dest: 'events', text: 'Visa händelser'};
   }
 
-  return Object.freeze({formats, statusOf, metrics, nextStep});
+  // Estimates for a single queue snapshot. Never reorder the server queue.
+  function minutes157(text) {
+    if (!/^(?:\s*\d+\s*[dhms])+\s*$/.test(text)) return null;
+    const seconds = [...text.matchAll(/(\d+)\s*([dhms])/g)].reduce((sum,m)=>
+      sum+Number(m[1])*({d:86400,h:3600,m:60,s:1}[m[2]]),0);
+    return Number.isSafeInteger(seconds) && seconds>0 ? seconds/60 : null;
+  }
+
+  function queue154(jobs,mode) {
+    const flags=j=>!j.enough||!j.placement||j.contact58?.risk||j.pauseLayer;
+    if(mode==='review')return jobs.filter(flags);
+    const metric=j=>mode==='time'?minutes157(j.time):Number.isFinite(j.grams)&&j.grams>0?j.grams:null;
+    return ['time','mass'].includes(mode)
+      ? [...jobs].sort((a,b)=>(metric(a)??Infinity)-(metric(b)??Infinity))
+      : [...jobs];
+  }
+
+  return Object.freeze({formats, statusOf, metrics, nextStep, queue154, minutes157});
 })();
 
 function participation151(footer,en,admin){
