@@ -14,7 +14,7 @@ function accepted(){
   return r;
 }
 test('every CI step has a corresponding outcome and the last step always runs',()=>{
-  const source=readFileSync('.github/workflows/check.yml','utf8');
+  const source=readFileSync('.github/workflows/check.yml','utf8').replace(/\r\n/g,'\n');
   const [yaml,windows,...extra]=source.split('\n  portable:\n');
   assert.equal(extra.length,0);
   assert.match(yaml,/^  test:\n    needs: portable\n    runs-on: ubuntu-latest/m);
