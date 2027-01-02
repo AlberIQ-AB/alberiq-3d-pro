@@ -2632,6 +2632,54 @@ function guide146(box,j,report){
  };
 }
 
+function preflight155(box,j,report){
+ const l=label134,section=document.createElement('details');
+ section.className='support135';section.id='preflight155';
+ box.querySelector('.summary131').after(section);
+ const title=document.createElement('summary'),out=document.createElement('div');
+ out.setAttribute('role','status');section.append(title,out);
+ const prior=previous134(j,data).some(x=>x.rank===0&&(x.h.outcome!=='Klar'||(x.r&&x.r.grade!=='Godkänd')));
+ const advice={
+  placement:l('Verifiera rullarnas plats och diameter.','Verify tool assignment and diameter.'),
+  stock:l('Verifiera mängden filament inklusive reserv.','Check stock including reserve.'),
+  adhesion:l('Kontrollera fästet på första lagret.','Inspect first-layer adhesion.'),
+  previous:l('Samma banor har en tidigare avvikelse. Läs omdömet.','A previous run of these paths needs review. Read the notes.'),
+  pause:l('Planerad paus före lager ','Planned pause before layer ')+Number(j.pauseLayer),
+  unknown:l('Öppna för att granska de skivade banorna.','Open to inspect sliced paths.'),
+  partial:l('Ofullständig analys. Kontrollera lagren manuellt.','Partial analysis. Inspect the layers manually.'),
+  pin:l('Smal kontaktyta under 2 mm. Kontrollera stift och fästkant.','Footprint under 2 mm wide. Check pins and brim.'),
+  span:l('Minst ett drag på 10 mm eller mer saknar nära underlag. Granska stöd.','At least one move spans 10 mm or more without a nearby base. Check supports.'),
+  checks:l('Öppna riskanalysen för fler kontrollpunkter.','Open risk analysis for further checks.')
+ };
+ function draw(result){
+  const flags=globalThis.C5Display.quality155(j,result,prior);
+  const count=flags.filter(x=>x!=='unknown').length;
+  title.textContent=l('Kvalitetskontroll','Quality review')+' · '+(count?l('Granska ','Review ')+count:result?l('Inga nya signaler','No new flags'):l('Banor ej granskade','Paths not reviewed'));
+  out.replaceChildren();
+  for(const key of flags){
+   const line=document.createElement('p');line.textContent=advice[key];out.append(line)
+  }
+  const note=document.createElement('small');
+  note.textContent=l('Rådgivande. Kontrollera alltid platta, huvuden och fri matning på plats.','Advisory only. Always check the plate, tools and free feed in person.');
+  out.append(note)
+ }
+ draw();
+ let pending=false,done=false;
+ async function inspect(){
+  if(done||pending||!box.isConnected)return;
+  pending=true;
+  try{
+   const result=await report();
+   if(box.isConnected){draw(result);done=true}
+  }catch{
+   title.textContent=l('Analys saknas · öppna igen','Analysis unavailable · reopen to retry')
+  }finally{pending=false}
+ }
+ section.ontoggle=()=>{if(section.open)inspect()};
+ // Reuse the read-only slice report. Avoid starting heavy work on a busy printer.
+ if(['Förberedd','Överförd'].includes(j.stage)&&!data.active&&!overviewUnavailable&&
+    !document.body.classList.contains('stale')&&['ready','idle'].includes(state?.status))queueMicrotask(inspect)
+}
 function review44(id){
  const j=data.jobs.find(t=>t.job===id);
  if(!j)return toast('Jobbet saknas.');
@@ -2645,7 +2693,7 @@ function review44(id){
  (ready&&!canStart?'<p class="warn43">Kontrollera rullplacering, diameter, saldo och pågående jobb.</p>':'')+
  '<button id="reviewTech120">Jämför G-kod</button><div id="launch44">'+(canStart?'<button class="prime" id="check44">Kontrollera inför start</button>':again?'<button id="copy44">Förbered ny kopia i kön</button>':'')+'</div></div>');
  const box=el('review44'),feedback=choose43.querySelector('[role=status]'),area=el('layer44'),slider=area.querySelector('input'),canvas=area.querySelector('canvas'),ctx=canvas.getContext('2d');
- review131(box,j);review134(box,j);guide146(box,j,report85);el('reviewTech120').onclick=()=>tech120(id)
+ review131(box,j);review134(box,j);guide146(box,j,report85);preflight155(box,j,report85);el('reviewTech120').onclick=()=>tech120(id)
  let sim85,reading85,playing85=false,next85;
  const play=box.querySelector('#play85'),frame=box.querySelector('#frame85');
  function stop85(){playing85=false;clearTimeout(next85);play.textContent='Spela från valt lager'}

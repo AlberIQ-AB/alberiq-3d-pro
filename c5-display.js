@@ -75,7 +75,25 @@ globalThis.C5Display = (() => {
       : [...jobs];
   }
 
-  return Object.freeze({formats, statusOf, metrics, nextStep, queue154, minutes157});
+  function quality155(job, report, failedBefore) {
+    const flags=[];
+    if(job.placement!==true)flags.push('placement');
+    if(job.enough!==true)flags.push('stock');
+    if(job.contact58?.risk)flags.push('adhesion');
+    if(failedBefore)flags.push('previous');
+    if(job.pauseLayer)flags.push('pause');
+    if(!report)return [...flags,'unknown'];
+    const f=report.foot97, travel=report.sim85?.access135;
+    if(!Array.isArray(f?.patches)||f.partial||!f.patches.length||!Array.isArray(travel?.issues)||
+        travel.issues.length||report.sim85?.warnings?.length)flags.push('partial');
+    if(Array.isArray(f?.patches)&&f.patches.some(p=>Number.isFinite(p?.width)&&Number.isFinite(p.depth)&&
+      Math.min(p.width,p.depth)>0&&Math.min(p.width,p.depth)<2&&Math.max(p.width,p.depth)>=3))flags.push('pin');
+    if(travel?.best?.mm>=10)flags.push('span');
+    if(report.checks?.length||report.issues?.length||report.serviceChecks?.length)flags.push('checks');
+    return flags;
+  }
+
+  return Object.freeze({formats, statusOf, metrics, nextStep, queue154, minutes157, quality155});
 })();
 
 function participation151(footer,en,admin){
