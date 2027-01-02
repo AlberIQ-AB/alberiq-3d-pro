@@ -4273,6 +4273,17 @@ function cameras130(){
   if(!live.classList.contains('ok'))frame.hidden=true;
  };
  new MutationObserver(clearOld).observe(live,{attributes:true,attributeFilter:['class'],childList:true});
+ function recovery(target,indicator,connect){
+  const button=document.createElement('button');
+  button.type='button';button.className='recover153';
+  button.textContent=document.documentElement.lang.startsWith('en')?'Reconnect camera':'Återanslut kamera';
+  const display=()=>{button.hidden=paused||indicator.classList.contains('ok')};
+  button.onclick=()=>{if(!paused&&!document.hidden)connect()};
+  target.append(button);
+  new MutationObserver(display).observe(indicator,{attributes:true,childList:true});
+  display()
+ }
+ recovery(video,live,play);
  if(!canPair)return ()=>{if(grid.hidden&&video.classList.contains('expanded'))el('expand').click()};
  source.hidden=true;
  panel.insertAdjacentHTML('afterbegin','<div id="views130" role="group" aria-label="Kameravy"><button data-view130="camera">Skrivaren</button><button data-view130="camera-secondary">Kamera 2</button><button data-view130="both">Båda</button></div>');
@@ -4332,6 +4343,14 @@ function cameras130(){
   }
  }
  image.onerror=()=>{if(url)connection?.abort()};
+ function resetSide(){
+  clearTimeout(retryTimer);retryTimer=null;
+  connection?.abort();connection=null;delay=1500;
+  message(paused?'Bild pausad':'Ansluter…');
+ }
+ recovery(side,status,()=>{resetSide();sync()});
+ window.addEventListener('offline',resetSide);
+ window.addEventListener('online',()=>{if(wanted()&&!connection){resetSide();sync()}});
  const pilotSync=pilot137(panel,[frame,image],[live,status],()=>wanted()&&!side.classList.contains('expanded'));
  function sync(){
   pilotSync();
@@ -4341,9 +4360,7 @@ function cameras130(){
   el('pause').textContent=paused?'Visa live':both?'Pausa bilder':'Pausa bild';
   el('pause').setAttribute('aria-label',paused?'Visa live':both?'Pausa båda kamerabilderna':'Pausa kamerabilden');
   if(wanted()){if(!retryTimer)startSide();return}
-  clearTimeout(retryTimer);retryTimer=null;
-  connection?.abort();connection=null;delay=1500;
-  message(paused?'Bild pausad':'Ansluter…');
+  resetSide()
  }
  function select(value){
   choice=buttons.some(b=>b.dataset.view130===value)?value:'camera';

@@ -74,7 +74,13 @@ async function update(){
 let ctrl,paused=false,frameUrl,watchdog,retry;
 const cameraSource=$('camera-source');
 function badge(t,ok=false){put('live',t);$('live').classList.toggle('ok',ok)}
-function stop(){clearTimeout(retry);clearTimeout(watchdog);ctrl?.abort();ctrl=null}
+function stop(){
+ clearTimeout(retry);clearTimeout(watchdog);ctrl?.abort();ctrl=null;
+ $('frame').hidden=true;$('frame').removeAttribute('src');
+ if(frameUrl)URL.revokeObjectURL(frameUrl);
+ frameUrl=undefined
+}
+$('frame').onerror=()=>{if(frameUrl&&ctrl)ctrl.abort()};
 async function play(){
  stop();if(pageAway||document.hidden||paused||document.querySelector('main>.grid').hidden)return;
  const c=ctrl=new AbortController();badge('Ansluter…');
@@ -82,13 +88,14 @@ async function play(){
  reset();
  try{
  const path=C5.secondaryCamera&&cameraSource.value==='camera-secondary'?'/creator5/camera-secondary':'/creator5/camera';
- const r=await fetch(path,{headers,signal:c.signal});if(!r.ok)throw Error();const reader=r.body.getReader();
+ const r=await fetch(path,{headers,signal:c.signal,cache:'no-store'});if(!r.ok)throw Error();const reader=r.body.getReader();
  let data=new Uint8Array();
  while(ctrl===c){
- const {done,value}=await reader.read();if(done)break;
+ const {done,value}=await reader.read();if(done||ctrl!==c)break;
  const next=new Uint8Array(data.length+value.length);next.set(data);next.set(value,data.length);data=next;
  while(data.length>=4&&ctrl===c){
  const len=new DataView(data.buffer,data.byteOffset).getUint32(0);if(len>3000000||!len)throw Error();if(data.length<len+4)break;
+ if(len<4||data[4]!==255||data[5]!==216||data[len+2]!==255||data[len+3]!==217)throw Error();
  const old=frameUrl;frameUrl=URL.createObjectURL(new Blob([data.subarray(4,len+4)],{type:'image/jpeg'}));
  $('frame').src=frameUrl;$('frame').hidden=false;if(old)URL.revokeObjectURL(old);data=data.subarray(len+4);reset();badge('Live',true)
  }
@@ -101,10 +108,6 @@ function updateCameraLabel(){
 window.addEventListener('DOMContentLoaded',updateCameraLabel);
 cameraSource.onchange=()=>{
  stop();
- if(frameUrl)URL.revokeObjectURL(frameUrl);
- frameUrl=undefined;
- $('frame').removeAttribute('src');
- $('frame').hidden=true;
  updateCameraLabel();
  if(paused)badge('Bild pausad');else play();
 };
@@ -120,7 +123,7 @@ if(remote||/^[a-f0-9]{40}$/.test(key)){
  function resumePanel(){update();if(!ctrl)play()}
  window.addEventListener('pagehide',()=>{pageAway=true;suspendPanel()});
  window.addEventListener('pageshow',()=>{if(pageAway){pageAway=false;resumePanel()}});
- window.addEventListener('offline',()=>invalidateStatus());
+ window.addEventListener('offline',suspendPanel);
  window.addEventListener('online',resumePanel);
  document.onvisibilitychange=()=>{if(document.hidden)suspendPanel();else resumePanel()};
  update();play();setInterval(update,5000)

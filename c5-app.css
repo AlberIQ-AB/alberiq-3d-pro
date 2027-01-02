@@ -545,3 +545,5 @@ body.v4[data-theme=dark]{--bg:#0c141b;--card:#14202b;--well:#1c2b38;--ink:#f0f5f
 .v4 #table137 :is(td,th,caption){padding:8px 6px;text-align:right;border-bottom:1px solid #87999d44}
 .v4 #table137 :is(td,th):first-child,.v4 #table137 caption{text-align:left}
 .v4 #alarm137:not([hidden]){background:#ffdfaa;color:#422605;font-weight:650;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;margin-top:8px}
+
+.video .recover153{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:2;max-width:90%;min-height:44px}

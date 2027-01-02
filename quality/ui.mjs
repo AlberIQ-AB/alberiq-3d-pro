@@ -267,11 +267,20 @@ async function connection({el,press,offline,data,page,fits}){
   await el('#image130').waitFor({state:'hidden',timeout:16000});
   assert.equal(await el('#status130.ok').count(),0);
   assert.ok(await el('#frame').isVisible());
+  await el('#side130 .recover153').waitFor();
+  assert.ok(await el('#video .recover153').isHidden());
   await page.evaluate(()=>{window.frozenFeed=''});
+  await press('#side130 .recover153');
   await el('#status130.ok').waitFor();
   await press('#pause');
   await el('#frame').waitFor({state:'hidden'});
   await el('#image130').waitFor({state:'hidden'});
+  await page.evaluate(()=>{window.dispatchEvent(new Event('offline'));window.dispatchEvent(new Event('online'))});
+  assert.equal(await el('.recover153:visible').count(),0);
+  assert.equal(await el('#frame').getAttribute('src'),null);
+  await press('#pause');
+  await el('#live.ok').waitFor();
+  await el('#status130.ok').waitFor();
 }
 
 if(process.env.UI_ENGINE)assert.ok(['chromium','webkit'].includes(process.env.UI_ENGINE));
