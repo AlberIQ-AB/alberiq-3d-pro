@@ -90,3 +90,9 @@ Use the repository's idea template. Include a reproducible synthetic case, expec
 The preview adds feedback links and a self-hosted, opt-in daily version count. GitHub visitor and clone history belongs in the maintainer's private dashboard. The distributed app needs no GitHub credentials. A clone can be automated and a daily report cannot establish an installation count.
 
 The optional [shared collector](https://alberiq-3d-counts.vercel.app/) is live on Vercel. It enforces rate limits inside the function. Monitor cost, provider logs and daily expiry. Review edge rate limiting separately. Recheck consent after an endpoint change. Keep the hardware, recovery and browser qualification gates open until independently verified.
+
+## 15.2 · Mobile reconnect work in progress
+
+The panel marks printer status as stale when it goes into the background or loses the network. Printer controls stay inactive until a fresh status arrives. Earlier requests cannot overwrite the new printer state or job overview after a reconnect. The camera view waits for a new frame after returning from the background.
+
+Synthetic phone and tablet tests cover rotation, history restoration, app switching, network recovery and delayed replies. Complete qualification step 4 on installed iPhone and iPad views before marking physical acceptance complete. Check both cameras and the paused state with a supervised printer.

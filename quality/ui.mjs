@@ -164,6 +164,81 @@ async function navigation({page,el,press,fits,demo}){
   }
 }
 
+async function mobileRecovery({page,el,fits,data}){
+  await el('#commands [data-act=Pause]').waitFor();
+  await el('#live.ok').waitFor();
+  const status=await page.evaluate(()=>window.currentPrinter);
+  // A response already being decoded can outlive an abort during app switching.
+  await page.evaluate(()=>{
+    const request=window.fetch;
+    window.pendingStatus=[];
+    window.fetch=(url,options)=>{
+      if(url!=='/creator5/status')return request(url,options);
+      return new Promise(resolve=>window.pendingStatus.push(value=>resolve(new Response(JSON.stringify(value)))));
+    };
+    document.getElementById('sync').click();
+  });
+  await page.waitForFunction(()=>window.pendingStatus.length===1);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+  await el('body.stale').waitFor({timeout:2000});
+  assert.ok(await el('#controls').evaluate(n=>n.inert));
+  await el('#frame').waitFor({state:'hidden'});
+  const size=page.viewportSize();
+  await page.setViewportSize({width:size.height,height:size.width});
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await page.waitForFunction(()=>window.pendingStatus.length===2);
+  assert.ok(await el('#controls').evaluate(n=>n.inert));
+  await page.evaluate(s=>window.pendingStatus[1]({...s,status:'paused'}),status);
+  await el('body:not(.stale) #commands [data-act=Resume]').waitFor();
+  await page.evaluate(s=>window.pendingStatus[0](s),status);
+  await fits('landscape after restore');
+  assert.equal(await page.evaluate(()=>window.currentPrinter.status),'paused');
+  await page.evaluate(()=>window.dispatchEvent(new Event('offline')));
+  await el('body.stale').waitFor({timeout:2000});
+  assert.ok(await el('#controls').evaluate(n=>n.inert));
+  await page.setViewportSize(size);
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(()=>window.pendingStatus.length>=3);
+  assert.ok(await el('#controls').evaluate(n=>n.inert));
+  await page.evaluate(s=>window.pendingStatus.at(-1)(s),status);
+  await el('body:not(.stale) #commands [data-act=Pause]').waitFor();
+  await fits('portrait after reconnect');
+  assert.equal(await el('#controls').evaluate(n=>n.inert),false);
+
+  // Switching apps can change visibility without putting the page in history.
+  await page.evaluate(()=>{
+    const request=window.fetch;
+    window.pendingOverview=[];
+    window.fetch=(url,options)=>url==='/creator5/overview'
+      ? new Promise(resolve=>window.pendingOverview.push(value=>resolve(new Response(JSON.stringify(value)))))
+      : request(url,options);
+    window.setHidden=hidden=>{
+      Object.defineProperty(document,'hidden',{value:hidden,configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    window.dispatchEvent(new Event('online'));
+  });
+  await page.waitForFunction(()=>window.pendingOverview.length===1);
+  await page.evaluate(()=>window.setHidden(true));
+  await el('body.stale').waitFor();
+  assert.ok(await el('#controls').evaluate(n=>n.inert));
+  const pending=await page.evaluate(()=>window.pendingStatus.length);
+  await page.evaluate(()=>window.setHidden(false));
+  await page.waitForFunction(n=>window.pendingStatus.length>n&&window.pendingOverview.length>=2,pending);
+  await page.evaluate(({overview,status})=>{
+    window.pendingOverview.at(-1)(overview);
+    window.pendingStatus.at(-1)({...status,printFileName:overview.jobs[0].filename});
+  },{overview:data.overview,status});
+  await el('#metrics130').getByText('5 g',{exact:true}).waitFor();
+  await page.evaluate(o=>{
+    o.jobs[0].grams=99;
+    window.pendingOverview[0](o);
+  },data.overview);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  assert.equal(await el('#metrics130').getByText('5 g',{exact:true}).count(),1);
+  assert.equal(await el('#controls').evaluate(n=>n.inert),false);
+}
+
 async function connection({el,press,offline,data,page,fits}){
   await el('#commands [data-act=Pause]').waitFor();
   await el('#metrics130').getByText('Inväntar mätdata').waitFor();
@@ -207,6 +282,9 @@ for(const engine of [chromium,webkit]){
     try{
       for(const [w,h,demo] of [[390,844,false],[768,1024,false],[1366,800,false],[390,844,true]]){
         await t.test(w+'x'+h+(demo?' simulator':' read only'),()=>fixture(browser,w,h,demo,false,navigation));
+      }
+      for(const [w,h] of [[390,844],[768,1024]]){
+        await t.test(w+'x'+h+' mobile recovery',()=>fixture(browser,w,h,false,true,mobileRecovery));
       }
       await t.test('camera stall, lost status and recovery',()=>fixture(browser,1024,768,false,true,connection));
     }finally{await browser.close()}

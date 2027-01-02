@@ -2927,10 +2927,18 @@ async function toggle(on){
  }catch(e){toast(e.message)}
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/creator5/sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{reg=r;pushStatus()}).catch(()=>toast('Kunde inte registrera notiser.'));
+let overviewEpoch=0,overviewAway=false;
+function invalidateOverview(){
+ overviewEpoch++;overviewUnavailable=true;overview130()
+}
 async function refresh(){
- if(document.hidden)return;
- try{const first=!data;data=await api('overview');C5.protect(data);overviewUnavailable=false;sample();deep43();if(first||['home','history'].includes(tab)||tab==='events'&&!el('eventsBusy'))show()}
- catch{overviewUnavailable=true;overview130();if(el('electric'))el('electric').innerHTML='<h2>El och kostnad</h2><p>Mätvärden saknas. Försöker igen.</p>';toast('Övervakningsdata kunde inte hämtas.')}
+ if(document.hidden||overviewAway)return;
+ const epoch=overviewEpoch;
+ try{
+  const next=await api('overview');
+  if(epoch!==overviewEpoch||document.hidden)return;
+  const first=!data;data=next;C5.protect(data);overviewUnavailable=false;sample();deep43();if(first||['home','history'].includes(tab)||tab==='events'&&!el('eventsBusy'))show()}
+ catch{if(epoch!==overviewEpoch||document.hidden)return;overviewUnavailable=true;overview130();if(el('electric'))el('electric').innerHTML='<h2>El och kostnad</h2><p>Mätvärden saknas. Försöker igen.</p>';toast('Övervakningsdata kunde inte hämtas.')}
 }
 el('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){
   if(tab===b.dataset.tab)return;
@@ -5219,9 +5227,12 @@ function init132(){
   if(field?.matches('input:not([type=checkbox]),textarea,select')&&field.closest('dialog[open]'))requestAnimationFrame(()=>field.scrollIntoView({block:'nearest'}));
  }
  resize();vv?.addEventListener('resize',resize);
- window.addEventListener('pageshow',e=>{if(e.persisted){resize();refresh()}});
+ window.addEventListener('pagehide',()=>{overviewAway=true;invalidateOverview()});
+ window.addEventListener('pageshow',e=>{if(overviewAway||e.persisted){overviewAway=false;resize();refresh()}});
+ window.addEventListener('offline',invalidateOverview);
+ window.addEventListener('online',refresh);
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)return;
+  if(document.hidden){invalidateOverview();return}
   resize();refresh();
  });
 }

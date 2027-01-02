@@ -49,19 +49,34 @@ function render(s){
  $('profile').hidden=!s.job;
  if(s.job){const j=s.job;$('details').replaceChildren();row('details','Material',j.material);row('details','Munstycke',j.nozzle+' °C');row('details','Byggplatta',j.bed+' °C');row('details','Lagerhöjd',number(j.layer)+' mm');row('details','Stöd',j.support?'Ja':'Nej');row('details','Beräknad åtgång',number(j.grams)+' g')}
 }
-let busy=false;
+let statusRequest=null,pageAway=false;
+function invalidateStatus(error){
+ const pending=statusRequest;statusRequest=null;pending?.abort();
+ document.body.classList.add('stale');put('fresh','Frånkopplad');
+ note(error?.message==='403'?'Öppna hela din privata länk.':'Ingen kontakt med skrivaren. Visade värden kan vara gamla.')
+}
 async function update(){
- if(busy||document.hidden)return;busy=true;const c=new AbortController(),timeout=setTimeout(()=>c.abort(),15000);
- try{const r=await fetch('/creator5/status',{headers,signal:c.signal});if(!r.ok)throw Error(r.status);render(await r.json());document.body.classList.remove('stale');put('fresh',new Date().toLocaleTimeString(C5.locale,{timeZone:C5.zone}))}
- catch(e){put('fresh','Frånkopplad');document.body.classList.add('stale');note(e.message==='403'?'Öppna hela din privata länk.':'Ingen kontakt med skrivaren. Visade värden kan vara gamla.')}
- finally{clearTimeout(timeout);busy=false}
+ if(statusRequest||document.hidden||pageAway)return;
+ const c=statusRequest=new AbortController();
+ const timeout=setTimeout(()=>{if(statusRequest===c)invalidateStatus()},15000);
+ try{
+  const r=await fetch('/creator5/status',{headers,signal:c.signal,cache:'no-store'});
+  if(!r.ok)throw Error(r.status);
+  const next=await r.json();
+  // A suspended page can resume with an old response already in the decoder.
+  if(statusRequest!==c||document.hidden||pageAway)return;
+  if(!next?.status||!Array.isArray(next.nozzleTemps)||!Array.isArray(next.nozzleTargetTemps))throw Error();
+  render(next);document.body.classList.remove('stale');
+  put('fresh',new Date().toLocaleTimeString(C5.locale,{timeZone:C5.zone}))
+ }catch(e){if(statusRequest===c)invalidateStatus(e)}
+ finally{clearTimeout(timeout);if(statusRequest===c)statusRequest=null}
 }
 let ctrl,paused=false,frameUrl,watchdog,retry;
 const cameraSource=$('camera-source');
 function badge(t,ok=false){put('live',t);$('live').classList.toggle('ok',ok)}
 function stop(){clearTimeout(retry);clearTimeout(watchdog);ctrl?.abort();ctrl=null}
 async function play(){
- stop();if(document.hidden||paused||document.querySelector('main>.grid').hidden)return;
+ stop();if(pageAway||document.hidden||paused||document.querySelector('main>.grid').hidden)return;
  const c=ctrl=new AbortController();badge('Ansluter…');
  function reset(){clearTimeout(watchdog);watchdog=setTimeout(()=>c.abort(),10000)}
  reset();
@@ -98,7 +113,16 @@ function expand(){const big=$('video').classList.toggle('expanded');$('expand').
 $('expand').onclick=expand;document.onkeydown=e=>{if(e.key==='Escape'&&$('video').classList.contains('expanded'))expand()};
 if(remote||/^[a-f0-9]{40}$/.test(key)){
  $('sync').onclick=()=>{update();if(!ctrl)play()};
- document.onvisibilitychange=()=>{if(document.hidden)stop();else{update();play()}};
+ function suspendPanel(){
+  invalidateStatus();stop();$('frame').hidden=true;
+  if(!paused)badge('Ansluter…')
+ }
+ function resumePanel(){update();if(!ctrl)play()}
+ window.addEventListener('pagehide',()=>{pageAway=true;suspendPanel()});
+ window.addEventListener('pageshow',()=>{if(pageAway){pageAway=false;resumePanel()}});
+ window.addEventListener('offline',()=>invalidateStatus());
+ window.addEventListener('online',resumePanel);
+ document.onvisibilitychange=()=>{if(document.hidden)suspendPanel();else resumePanel()};
  update();play();setInterval(update,5000)
 }else{note('Öppna hela den privata länken till panelen.');badge('Länk saknas');$('pause').disabled=true}
 </script></html>
