@@ -58,7 +58,77 @@ globalThis.C5Display = (() => {
     return {hidden, dest: 'events', text: 'Visa händelser'};
   }
 
-  return Object.freeze({formats, statusOf, metrics, nextStep});
+  // Estimates for a single queue snapshot. Never reorder the server queue.
+  function minutes157(text) {
+    if (!/^(?:\s*\d+\s*[dhms])+\s*$/.test(text)) return null;
+    const seconds = [...text.matchAll(/(\d+)\s*([dhms])/g)].reduce((sum,m)=>
+      sum+Number(m[1])*({d:86400,h:3600,m:60,s:1}[m[2]]),0);
+    return Number.isSafeInteger(seconds) && seconds>0 ? seconds/60 : null;
+  }
+
+  function queue154(jobs,mode) {
+    const flags=j=>!j.enough||!j.placement||j.contact58?.risk||j.pauseLayer;
+    if(mode==='review')return jobs.filter(flags);
+    const metric=j=>mode==='time'?minutes157(j.time):Number.isFinite(j.grams)&&j.grams>0?j.grams:null;
+    return ['time','mass'].includes(mode)
+      ? [...jobs].sort((a,b)=>(metric(a)??Infinity)-(metric(b)??Infinity))
+      : [...jobs];
+  }
+
+  function quality155(job, report, failedBefore) {
+    const flags=[];
+    if(job.placement!==true)flags.push('placement');
+    if(job.enough!==true)flags.push('stock');
+    if(job.contact58?.risk)flags.push('adhesion');
+    if(failedBefore)flags.push('previous');
+    if(job.pauseLayer)flags.push('pause');
+    if(!report)return [...flags,'unknown'];
+    const f=report.foot97, travel=report.sim85?.access135;
+    if(!Array.isArray(f?.patches)||f.partial||!f.patches.length||!Array.isArray(travel?.issues)||
+        travel.issues.length||report.sim85?.warnings?.length)flags.push('partial');
+    if(Array.isArray(f?.patches)&&f.patches.some(p=>Number.isFinite(p?.width)&&Number.isFinite(p.depth)&&
+      Math.min(p.width,p.depth)>0&&Math.min(p.width,p.depth)<2&&Math.max(p.width,p.depth)>=3))flags.push('pin');
+    if(travel?.best?.mm>=10)flags.push('span');
+    if(report.checks?.length||report.issues?.length||report.serviceChecks?.length)flags.push('checks');
+    return flags;
+  }
+
+  // The reserve must still be present at each start, but is not consumed.
+  function budget156(jobs,rolls) {
+    const rows=new Map();
+    let incomplete=0;
+    for(const job of jobs){
+      const parts=job.tools?.length?job.tools:[job];
+      if(parts.some(t=>!t.spool||!Number.isFinite(t.grams)||t.grams<=0)){
+        incomplete++;
+        continue;
+      }
+      parts.forEach((t,index)=>{
+        const id=t.spool,roll=rolls.find(r=>r.id===id);
+        const row=rows.get(id)||{id,name:roll?.name||t.name||job.material,grams:0,needed:0,cost:null,left:null,margin:null};
+        const reserve=job.reserve61?.[index];
+        row.grams+=t.grams;
+        row.needed=Math.max(row.needed,row.grams+(Number.isFinite(reserve)&&reserve>=0?reserve:Math.max(2,Math.ceil(t.grams*5)/100)));
+        if(Number.isFinite(roll?.remaining)){
+          row.left=roll.remaining-row.grams;
+          row.margin=roll.remaining-row.needed;
+        }
+        if(Number.isFinite(roll?.price)&&roll.price>=0&&Number.isFinite(roll.grams)&&roll.grams>0)
+          row.cost=row.grams*roll.price/roll.grams;
+        rows.set(id,row);
+      });
+    }
+    const items=[...rows.values()];
+    const cost=items.length&&!incomplete&&items.every(r=>r.cost!=null)?items.reduce((s,r)=>s+r.cost,0):null;
+    return {items,incomplete,cost};
+  }
+
+  function age157(at,now,limit){
+    if(!Number.isFinite(at)||at<=0||at>now||now-at>limit)return null;
+    return Math.floor((now-at)/1000);
+  }
+
+  return Object.freeze({formats, statusOf, metrics, nextStep, queue154, minutes157, quality155, budget156, age157});
 })();
 
 function participation151(footer,en,admin){
@@ -128,7 +198,7 @@ if(typeof document!=='undefined') document.addEventListener('DOMContentLoaded',(
     box.append(node);
     return node;
   }
-  add('summary',en?'15.1 · Release checks':'15.1 · Versionskontroll');
+  add('summary',en?'15.7 · Release checks':'15.7 · Versionskontroll');
   if(build143){
     add('p',(en?'Public source tests passed':'Godkända tester av publik kod')+' · '+build143.count+' · '+build143.sha);
     add('p',(en?'GitHub Actions run ':'GitHub Actions, körning ')+build143.run);

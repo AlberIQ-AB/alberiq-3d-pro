@@ -9,7 +9,9 @@ export function pages(config={},demo=false){
  return (req,res)=>{
   if(req.method!=='GET'||!pages.has(req.url))return false;
   const [type,body]=pages.get(req.url);
-  res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(body);return true
+  res.writeHead(200,{'Content-Type':type+'; charset=utf-8',
+   'Referrer-Policy':'no-referrer','Permissions-Policy':'microphone=(), geolocation=(), payment=()',
+   'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}).end(body);return true
  }
 }
 export const csp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";

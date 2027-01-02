@@ -14,7 +14,16 @@ function accepted(){
   return r;
 }
 test('every CI step has a corresponding outcome and the last step always runs',()=>{
-  const yaml=readFileSync('.github/workflows/check.yml','utf8');
+  const source=readFileSync('.github/workflows/check.yml','utf8').replace(/\r\n/g,'\n');
+  const [yaml,windows,...extra]=source.split('\n  portable:\n');
+  assert.equal(extra.length,0);
+  assert.match(yaml,/^  test:\n    needs: portable\n    runs-on: ubuntu-latest/m);
+  assert.match(windows,/runs-on: windows-latest/);
+  assert.ok(windows.includes('node --test c5-151-test.mjs c5-157-test.mjs'));
+  assert.ok(windows.includes('npm run test:release')&&windows.includes('node c5-release-test.mjs'));
+  assert.equal((windows.match(/^\s{6}- /gm)||[]).length,6);
+  assert.doesNotMatch(source,/continue-on-error|if:.*failure\(/);
+  assert.deepEqual([...source.matchAll(/^  ([a-z]+):$/gm)].map(m=>m[1]),['test','portable']);
   assert.deepEqual([...yaml.matchAll(/^\s*- id: (\w+)/gm)].map(m=>m[1]),checks);
   assert.equal((yaml.match(/^\s{6}- /gm)||[]).length,checks.length+1);
   for(const k of checks)assert.ok(yaml.includes('CHECK_'+k+': $'+'{{ steps.'+k+'.outcome }}'));

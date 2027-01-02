@@ -966,7 +966,7 @@
  document.addEventListener('DOMContentLoaded',()=>{
   const header=document.querySelector('header');
   header.querySelector('h1').textContent=c.name;
-  header.querySelector('.title small').textContent='AlberiQ 3D Pro · 15.1';
+  header.querySelector('.title small').textContent='AlberiQ 3D Pro · 15.7';
   header.insertAdjacentHTML('afterend','<div class="mode5"><strong></strong><div>'+(c.demo?'<button id="fault5"></button>':'')+'<button id="lang5"></button></div></div>');
   const mode=document.querySelector('.mode5');
   mode.querySelector('strong').textContent=c.demo?(english?'SIMULATOR · no hardware':'SIMULATOR · ingen hårdvara'):c.control?(english?'Printer control enabled':'Skrivarstyrning aktiv'):(english?'Printer · read only':'Skrivare · endast läsning');

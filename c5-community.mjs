@@ -1,7 +1,7 @@
 // Owner preference in the installation journal. Only this fixed payload may leave.
 export const shared151='https://alberiq-3d-counts.vercel.app/v1/active';
 export const destination151=settings=>Object.hasOwn(settings,'usageEndpoint')?settings.usageEndpoint:shared151;
-export const release151='15.1.0';
+export const release151='15.7.0';
 export function community151({get,put,atomic,endpoint,request=fetch,now=()=>new Date()}){
  let destination=null;
  try{

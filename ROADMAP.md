@@ -2,7 +2,7 @@
 
 The goal is to make good prints repeatable on a stock Creator 5 Pro. We want an operator to see what changed, what evidence supports a setting and what still needs checking by hand.
 
-**Current public baseline · 15.1.0 community preview**
+**Current source · 15.7.0 community preview**
 [Feature guide](FEATURES.md) · [Install](INSTALL.md) · [MCP guide](MCP.md) · [Release gates](RELEASE.md)
 
 ## Available for evaluation
@@ -90,3 +90,27 @@ Use the repository's idea template. Include a reproducible synthetic case, expec
 The preview adds feedback links and a self-hosted, opt-in daily version count. GitHub visitor and clone history belongs in the maintainer's private dashboard. The distributed app needs no GitHub credentials. A clone can be automated and a daily report cannot establish an installation count.
 
 The optional [shared collector](https://alberiq-3d-counts.vercel.app/) is live on Vercel. It enforces rate limits inside the function. Monitor cost, provider logs and daily expiry. Review edge rate limiting separately. Recheck consent after an endpoint change. Keep the hardware, recovery and browser qualification gates open until independently verified.
+
+## 15.2 · Mobile reconnect
+
+The panel marks printer status as stale when it goes into the background or loses the network. Printer controls stay inactive until a fresh status arrives. Earlier requests cannot overwrite the new printer state or job overview after a reconnect. The camera view waits for a new frame after returning from the background.
+
+Synthetic phone and tablet tests cover rotation, history restoration, app switching, network recovery and delayed replies. Complete qualification step 4 on installed iPhone and iPad views before marking physical acceptance complete. Check both cameras and the paused state with a supervised printer.
+
+## 15.3–15.7 · Implemented for evaluation
+
+| Version | Available in the live panel code | Acceptance still required |
+| --- | --- | --- |
+| 15.3 | Separate camera reconnect controls and discarded old frames | Switch networks with two physical feeds and test pause |
+| 15.4 | Queue views by time, mass and review flags | Confirm priority and folder changes on real job sets |
+| 15.5 | Automatic review of metadata and saved slice paths for idle queued jobs | Check warnings against printed pins and prior failures |
+| 15.6 | Queue and job estimates by spool, price and running reserve | Reconcile with weighed material and recorded waste |
+| 15.7 | Local diagnostics, browser privacy headers and expanded Actions tests | Review collector compatibility, opt-in and recovery before rollout |
+
+The [operator guide](FEATURES.md#review-a-queue-before-printing) explains the limits. A passing workflow covers synthetic scenarios. It cannot certify physical print quality, access control in a particular installation, or the outcome of an actual deployment.
+
+### Next qualification steps
+
+1. Review the Windows and Linux runs for the exact revision and verify the private installation inventory separately.
+2. Confirm opt-in counts for old and new clients using an isolated receiver. Inspect logged edge traffic before considering enforcement.
+3. When an operator is present, exercise both cameras on installed mobile browsers, compare one queue forecast with actual consumption, and record the result. Keep full leveling and all physical start checks in place.
