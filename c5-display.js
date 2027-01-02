@@ -93,7 +93,37 @@ globalThis.C5Display = (() => {
     return flags;
   }
 
-  return Object.freeze({formats, statusOf, metrics, nextStep, queue154, minutes157, quality155});
+  // The reserve must still be present at each start, but is not consumed.
+  function budget156(jobs,rolls) {
+    const rows=new Map();
+    let incomplete=0;
+    for(const job of jobs){
+      const parts=job.tools?.length?job.tools:[job];
+      if(parts.some(t=>!t.spool||!Number.isFinite(t.grams)||t.grams<=0)){
+        incomplete++;
+        continue;
+      }
+      parts.forEach((t,index)=>{
+        const id=t.spool,roll=rolls.find(r=>r.id===id);
+        const row=rows.get(id)||{id,name:roll?.name||t.name||job.material,grams:0,needed:0,cost:null,left:null,margin:null};
+        const reserve=job.reserve61?.[index];
+        row.grams+=t.grams;
+        row.needed=Math.max(row.needed,row.grams+(Number.isFinite(reserve)&&reserve>=0?reserve:Math.max(2,Math.ceil(t.grams*5)/100)));
+        if(Number.isFinite(roll?.remaining)){
+          row.left=roll.remaining-row.grams;
+          row.margin=roll.remaining-row.needed;
+        }
+        if(Number.isFinite(roll?.price)&&roll.price>=0&&Number.isFinite(roll.grams)&&roll.grams>0)
+          row.cost=row.grams*roll.price/roll.grams;
+        rows.set(id,row);
+      });
+    }
+    const items=[...rows.values()];
+    const cost=items.length&&!incomplete&&items.every(r=>r.cost!=null)?items.reduce((s,r)=>s+r.cost,0):null;
+    return {items,incomplete,cost};
+  }
+
+  return Object.freeze({formats, statusOf, metrics, nextStep, queue154, minutes157, quality155, budget156});
 })();
 
 function participation151(footer,en,admin){

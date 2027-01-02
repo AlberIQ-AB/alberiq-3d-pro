@@ -839,6 +839,19 @@ el('extra').addEventListener('change',event=>{
  el('jobs').innerHTML=jobList();
  el('order154').focus({preventScroll:true})
 });
+function ledger156(jobs,queue=false){
+ if(!jobs.length)return '';
+ const l=label134,{items,cost,incomplete}=globalThis.C5Display.budget156(jobs,data.rolls);
+ const mass=n=>n==null?'—':fmt(n)+' g';
+ const heading=queue?l('Material i hela kön','Material in full queue')+' · '+jobs.length:l('Per rulle','Per spool');
+ const line=r=>'<p><b>'+esc(r.name||l('Okänd rulle','Unknown spool'))+'</b> · '+mass(r.grams)+' · '+esc(kr(r.cost))+
+  '<br>'+l('Kvar efteråt ','Left afterwards ')+mass(r.left)+' · '+l('Behövs med reserv ','Required with reserve ')+mass(r.needed)+
+  (r.margin==null?'<br>'+l('Saldo saknas','Stock unknown'):r.margin< -1e-8?'<br><strong class="warn43">'+l('Saknas ','Short by ')+mass(Math.ceil(-r.margin*100)/100)+'</strong>':'')+'</p>';
+ return '<details class="budget156"><summary>'+heading+' · '+esc(kr(cost))+'</summary>'+
+  (queue?'<small>'+l('Förberedda och överförda jobb i köordning. Pågående jobb ingår inte.','Prepared and transferred jobs in queue order. Active jobs excluded.')+'</small>':'')+
+  items.map(line).join('')+(incomplete?'<p>'+l('Ofullständiga materialuppgifter för jobb','Jobs missing material data')+' · '+incomplete+'</p>':'')+
+  '<small>'+l('Ögonblicksbild vid öppning. Reserven förbrukas inte i kalkylen. El tillkommer.','Snapshot at opening. Reserve is not charged. Electricity excluded.')+'</small></details>'
+}
 function jobList(){
  const names={queue:'Kö',later:'Sparade',removed:'Borttagna',history:'Tidigare filer'};
  const group=j=>j.folder100||'queue';
@@ -848,7 +861,8 @@ function jobList(){
  const rows=globalThis.C5Display.queue154(items,folder100==='queue'?order154:'normal');
  const choices=[['normal',l('Köordning','Queue order')],['time',l('Kortast tid','Shortest time')],['mass',l('Minst filament','Least filament')],['review',l('Granska rullar, fäste eller paus','Review rolls, adhesion or pause')]];
  const view=folder100==='queue'&&items.length?'<div class="order154"><label>'+l('Visning','View')+'<select id="order154">'+choices.map(([v,name])=>'<option value="'+v+'"'+(order154===v?' selected':'')+'>'+name+'</option>').join('')+'</select></label><small aria-live="polite">'+rows.length+' / '+items.length+' · '+l('Ändrar bara visningen','View only')+'</small></div>':'';
- return tabs+'<p>'+help[folder100]+'</p>'+view+(rows.map(j=>{
+ const ledger=folder100==='queue'?ledger156(items.filter(j=>['Förberedd','Överförd'].includes(j.stage)),true):'';
+ return tabs+'<p>'+help[folder100]+'</p>'+ledger+view+(rows.map(j=>{
  const ready=['Förberedd','Överförd'].includes(j.stage);
  const dimensions=j.size?'<small>'+j.size.map(fmt).join(' × ')+' mm</small>':'';
  const move=(to,label)=>'<button data-move100="'+to+'" data-id="'+j.job+'" data-rev="'+j.rev100+'">'+label+'</button>';
@@ -2636,6 +2650,7 @@ function preflight155(box,j,report){
  const l=label134,section=document.createElement('details');
  section.className='support135';section.id='preflight155';
  box.querySelector('.summary131').after(section);
+ section.insertAdjacentHTML('afterend',ledger156([j]));
  const title=document.createElement('summary'),out=document.createElement('div');
  out.setAttribute('role','status');section.append(title,out);
  const prior=previous134(j,data).some(x=>x.rank===0&&(x.h.outcome!=='Klar'||(x.r&&x.r.grade!=='Godkänd')));
