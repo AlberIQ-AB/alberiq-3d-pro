@@ -1993,7 +1993,7 @@ function library55(section='files'){
  const category=r=>meta(r).category||r.group;
  const sections={files:'Att printa',jobs:'Jobb',stars:'Favoriter',archive:'Bildarkiv'};
  const state=catalog.state||{};
- x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 15.1</small><button id="back55">Till verkstaden</button></div>
+ x.innerHTML=`<section id="lib55"><div class="row"><small>ALBERIQ 3D PRO · 15.7</small><button id="back55">Till verkstaden</button></div>
  <h2>Utskriftsbibliotek</h2>
  <div id="nav55">${Object.entries(sections).map(([k,v])=>'<button data-section="'+k+'">'+v+'</button>').join('')}</div>
  <label>Sök<input id="search55" type="search" placeholder="Modell eller kategori"></label>
@@ -4471,8 +4471,8 @@ function cameras130(){
 }
 // 13.0 · Presentation only. Never infer material consumed from time or layer %.
 const card130=el('jobcard'),title130=card130.querySelector('.eyebrow');
-document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 15.1';
-document.title='Creator 5 Pro · AlberiQ 15.1';
+document.querySelector('header .title small').textContent='AlberiQ 3D Pro · 15.7';
+document.title='Creator 5 Pro · AlberiQ 15.7';
 rightStack.prepend(card130);
 card130.querySelector('.timing small').textContent='Beräknad tid kvar';
 card130.insertAdjacentHTML('beforeend','<div id="metrics130"></div><div id="guide130"><p id="tip130"></p><button id="next130" hidden></button></div>');
@@ -5326,7 +5326,42 @@ function init132(){
   resize();refresh();
  });
 }
-init132();init133();
+function diagnostics157(){
+ const l=label134,section=document.createElement('details');
+ section.id='health157';
+ const heading=document.createElement('summary'),body=document.createElement('div');
+ heading.textContent=l('Drift och åtkomst','Health and access');
+ section.append(heading,body);
+ document.querySelector('main footer').prepend(section);
+ function paint(){
+  if(!section.open||document.hidden)return;
+  const now=Date.now(),age=globalThis.C5Display.age157;
+  const stamp=(at,limit)=>{
+   const n=age(at,now,limit);
+   return n===null?l('Saknas eller för gammal','Missing or stale'):n+' s'
+  };
+  const lost=document.body.classList.contains('stale');
+  const frame=(id,badge)=>paused?l('Pausad','Paused'):grid.hidden?l('Vilande','Idle'):
+    el(badge)?.classList.contains('ok')&&el(id)?.naturalWidth&&!el(id).hidden?l('Bild mottagen','Frame received'):l('Väntar på bild','Waiting for frame');
+  const lines=[
+   [l('Skrivarstatus','Printer status'),stamp(lost?null:window.lastStatus157,20000)],
+   [l('Övervakning','Monitor'),stamp(overviewUnavailable?null:data?.heartbeat,75000)],
+   [l('Elmätare','Meter'),stamp(overviewUnavailable?null:data?.meter?.at,60000)],
+   [l('Panelbehörighet','Panel permission'),C5.control?l('Styrning konfigurerad','Control configured'):l('Endast visning','Read only')],
+   [l('Anslutning','Connection'),location.protocol==='https:'?'HTTPS':l('HTTP · använd endast lokalt','HTTP · local use only')],
+   [el('camera-source')?.value==='camera-secondary'?l('Kamera 2','Camera 2'):l('Skrivarkamera','Printer camera'),frame('frame','live')]
+  ];
+  if(el('side130')&&!el('side130').hidden)lines.push([l('Kamera 2','Camera 2'),frame('image130','status130')]);
+  const text=lines.map(row=>row.join(' · ')).join('\n');
+  if(body.textContent!==text)body.textContent=text
+ }
+ let timer;
+ section.ontoggle=()=>{
+  clearInterval(timer);
+  if(section.open){paint();timer=setInterval(paint,2000)}
+ }
+}
+init132();init133();diagnostics157();
 
 
 setTab(location.hash.slice(1));refresh();setInterval(refresh,10000)

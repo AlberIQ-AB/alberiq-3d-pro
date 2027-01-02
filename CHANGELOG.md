@@ -1,5 +1,15 @@
 # 15.1.0 · Community preview
 
+## 15.7.0 · Community preview
+
+- 15.2 rejects stale status and overview replies after mobile app changes.
+- 15.3 restores independent camera streams and releases suspended frames.
+- 15.4 adds queue views without changing scheduling.
+- 15.5 brings prior outcomes and geometry warnings into job review.
+- 15.6 projects cumulative material demand, start reserves and price per spool.
+- 15.7 adds local health information, restrictive browser headers and portable CI checks. The optional collector also understands the previous client version.
+
+
 - Open a GitHub issue template from Feedback and privacy. Review the content before posting.
 - Offer the shared collector or a self-hosted version counter with explicit local consent, a separate receiver and daily totals. See [data flows](PRIVACY.md#optional-version-counts).
 

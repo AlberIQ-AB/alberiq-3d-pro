@@ -49,6 +49,12 @@ async function fixture(browser, width, height, demo, control, run){
   o.center59={rev:0,list:[],plate:'pei1',plates:[{id:'pei1',name:'PEI'}]};
   o.meter=null;
   o.jobs=[{model:'Saved sample',job:'a'.repeat(16),filename:'Plate-'+'a'.repeat(16)+'.3mf',stage:'Sparad',folder100:'later',rev100:1,material:'PETG',grams:5,time:'12 min',spool:'demo0',cost:2}];
+  if(run===navigation&&!demo){
+    for(const [id,grams,time] of [['c',12,'8m'],['d',3,'2m']]){
+      o.jobs.push({...o.jobs[0],job:id.repeat(16),filename:'Plate-'+id.repeat(16)+'.3mf',model:'Trial '+id,
+        grams,time,placement:true,enough:true,contact58:{risk:id==='c'},stage:'Förberedd',folder100:'queue'});
+    }
+  }
   o.history[0].name='Hinge 141';
   for(const roll of o.rolls)roll.diameter=1.75;
   o.history[0].file=o.jobs[0].filename;o.history[0].outcome='Klar';
@@ -60,7 +66,7 @@ async function fixture(browser, width, height, demo, control, run){
     const req=route.request(), url=req.url();
     // WebKit exposes same-document camera blob reads to the route handler.
     if(req.method()==='GET' && url.startsWith('blob:'+new URL(base).origin+'/'))return route.continue();
-    if(req.method()==='GET'&&!demo&&url===base+'community151')return route.fulfill({json:{destination:width===390?null:'https://alberiq-3d-counts.vercel.app/v1/active',version:'15.1.0',enabled:false}});
+    if(req.method()==='GET'&&!demo&&url===base+'community151')return route.fulfill({json:{destination:width===390?null:'https://alberiq-3d-counts.vercel.app/v1/active',version:'15.7.0',enabled:false}});
     if(req.method()==='POST'&&url.startsWith(base)&&req.postDataJSON()?.job===o.jobs[0].job){
       const op=url.slice(base.length);
       if(op==='review77')return route.fulfill({json:{marks:{thin:4},foot97:{count:1,patches:[{x:10,y:15,width:1.5,depth:5,area:7}]},sim85:{access135:{issues:[]}}}});
@@ -75,7 +81,7 @@ async function fixture(browser, width, height, demo, control, run){
     const path='/'+url.slice(base.length);
     if(path==='/status')return route.fulfill(disconnected?{status:503,body:''}:{json:data.status});
     if(path==='/overview')return route.fulfill({json:o});
-    if(path==='/preview/'+o.jobs[0].job)return route.fulfill({contentType:'image/jpeg',body:Buffer.from(images[0],'base64')});
+    if(o.jobs.some(job=>path==='/preview/'+job.job))return route.fulfill({contentType:'image/jpeg',body:Buffer.from(images[0],'base64')});
     let result;
     if(serve({method:'GET',url:path},{writeHead(status,headers){
       return {end(body){result={status,headers:{...headers,'Content-Security-Policy':csp},body}}};
@@ -112,6 +118,11 @@ async function navigation({page,el,press,fits,demo}){
     await page.getByRole('button',{name:label,exact:true}).first().waitFor();
     assert.equal(await el('html').getAttribute('lang'),lang);
     assert.equal(await el('#controls').isVisible(),false);
+    if(!demo){
+      await press('#health157 summary');
+      await el('#health157').getByText(lang==='en'?/Read only/:/Endast visning/).waitFor();
+      await press('#health157 summary');
+    }
     await press('#community151 summary');
     if(!demo&&page.viewportSize().width!==390){
       await el('#community151').getByText(/Allow and send version|Godkänn och skicka version/).waitFor();
@@ -143,10 +154,23 @@ async function navigation({page,el,press,fits,demo}){
     }
     if(!demo) {
       await press('[data-tab=queue]');
+      await el('#order154').selectOption('time');
+      assert.deepEqual(await el('.job131 h3').allTextContents(),['Trial d','Trial c']);
+      assert.equal(await el('[data-first]').count(),0);
+      await el('#order154').selectOption('review');
+      assert.deepEqual(await el('.job131 h3').allTextContents(),['Trial c']);
+      await press('#jobs .budget156 summary');
+      assert.match(await el('#jobs .budget156').innerText(),/15 g/);
+      await fits('queue review '+lang);
+      await el('#order154').selectOption('normal');
+      assert.deepEqual(await el('.job131 h3').allTextContents(),['Trial c','Trial d']);
       await press('[data-folder100=later]');
       await el('#extra').getByText('Saved sample',{exact:false}).first().waitFor();
       await fits('saved '+lang);
       await press('.review131');
+      await press('#preflight155 summary');
+      await el('#preflight155').getByText(/2 mm/).waitFor();
+      await press('#preflight155 summary');
       await press('#guide146 > summary');
       await el('#advice146').getByText(/20 mm/).first().waitFor();
       await el('#goal146').selectOption('touch');
@@ -204,6 +228,11 @@ async function mobileRecovery({page,el,fits,data}){
   await el('body:not(.stale) #commands [data-act=Pause]').waitFor();
   await fits('portrait after reconnect');
   assert.equal(await el('#controls').evaluate(n=>n.inert),false);
+
+  await page.evaluate(()=>{window.dispatchEvent(new Event('offline'));window.dispatchEvent(new Event('online'))});
+  await page.evaluate(()=>window.pendingStatus.at(-1)({status:'printing'}));
+  await el('body.stale').waitFor();
+  assert.ok(await el('#controls').evaluate(n=>n.inert));
 
   // Switching apps can change visibility without putting the page in history.
   await page.evaluate(()=>{

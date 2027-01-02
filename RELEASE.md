@@ -100,3 +100,9 @@ Replay synchronized losses and clean controls with lighting changes, occlusion a
 ## 15.1 preview verification
 
 Run the standard suites including c5-151-test.mjs. Verify off by default, origin checks, opt-out, destination changes, simultaneous visits, no failure retries, strict input and expiry. Exercise the footer in both languages and demo mode. The receiver is standalone source outside the live panel manifest. Review its copy and any deployment separately.
+
+## 15.7 preview verification
+
+Run **Offline tests** from the Actions tab on a selected branch once this workflow is on the default branch. Push and pull request events also run it. The Ubuntu job retains the existing release evidence, recovery, container and real browser tests. A separate Windows job runs the portable checks, including the simulator, client consent, local collector, stock estimates, freshness thresholds and browser headers. The Ubuntu job requires a successful Windows job. Its step summary remains scoped to Ubuntu. Review both jobs for the same commit.
+
+Before enabling a hosted version count, verify the receiver and reporting reader accept both 15.1.0 and 15.7.0 on one UTC date. The sample collector supports both. Updating a hosted service is a separate operation. Check the WAF draft separately and keep the existing request limits.

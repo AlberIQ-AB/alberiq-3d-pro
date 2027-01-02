@@ -17,7 +17,7 @@ npm ci --ignore-scripts
 npm run demo
 ~~~
 
-3. Open [the local dashboard](http://127.0.0.1:18716/creator5/). Check for **SIMULATOR** and version **15.1**. Try the reprint scenarios and **Simulate alert**. Stop the terminal process with Ctrl+C.
+3. Open [the local dashboard](http://127.0.0.1:18716/creator5/). Check for **SIMULATOR** and version **15.7**. Try the reprint scenarios and **Simulate alert**. Stop the terminal process with Ctrl+C.
 4. For assistant access, follow the [MCP guide](MCP.md). For real hardware, continue below. Do not copy any simulator data to a live installation.
 
 If the command is missing, reopen the terminal after installation. If npm cannot find the package file, check your directory. If the port is occupied, stop your earlier demo before starting another copy.
@@ -136,7 +136,7 @@ Skip this section for a single camera. The simulator remains synthetic. Configur
 
 The panel samples approximately every 750 ms. It accepts regular files up to 3,000,000 bytes with JPEG start and end markers and a modification time no more than five seconds old or one second in the future. File age cannot establish capture time. The publisher must discard delayed or replayed images. No camera driver or automatic intervention is included.
 
-## Updating the live dashboard to 15.1
+## Updating the live dashboard to 15.7
 
 Keep the previous version and a verified backup. No database migration or camera service installation is required. For a container, rebuild and replace it in an idle maintenance window. Open the dashboard again and check the version. Test with the secondary input disabled first. Enable the temporary comparison separately in each tab. Existing installations with one feed can still inspect the primary view.
 
@@ -174,7 +174,7 @@ Reload the live panel and open [job advice](FEATURES.md#finish-and-adhesion). Ke
 
 Refresh the app and display bundles together. No new dependencies, commands or migrations. Check [operator trials](FEATURES.md#operator-trials) in the live panel.
 
-## 15.1 update
+## 15.7 update
 
 Install the matching source including c5-community.mjs. Restart the panel during an idle window. Verify Feedback and privacy at the bottom of the page. No receiver is needed. With no custom configuration the panel offers the [community receiver](https://alberiq-3d-counts.vercel.app/). No reports are sent until the owner opts in under Feedback and privacy. To remove the option set `"usageEndpoint": null` in private.json and restart. Turning the switch off before changing the configuration also clears existing consent.
 

@@ -1,4 +1,4 @@
-# What's in the 15.1 community preview
+# What's in the 15.7 community preview
 
 This guide covers the public changes since 5.2. The simulator uses a separate interface with synthetic data. The live panel needs a private installation. Some advanced dialogs still contain Swedish labels.
 
@@ -154,3 +154,13 @@ Latest complete matching runs supply elapsed time, recorded material and metered
 ## Feedback and privacy
 
 Open the footer to suggest a feature or report a bug. GitHub opens in a new tab. Your draft is public only if you submit it. The live panel can also show the optional reporting destination, payload and switch. The simulator never sends reports. See [privacy](PRIVACY.md#optional-version-counts).
+
+## Review a queue before printing
+
+In the live panel, open **Prints** and select a view. Time and mass sort the display only. Jobs with unknown estimates appear last. The review filter highlights placement, stock, first-layer adhesion and planned pauses. Return to queue order before changing priority.
+
+**Material in full queue** uses prepared and transferred jobs in actual order, even while filtering. It excludes active jobs and does not reserve stock. Each spool must meet the largest cumulative consumption plus the reserve required at that start. Remaining mass subtracts estimated use only. Missing price or incomplete tool data leaves the total unknown. Open a job for its own estimate. Electricity and unrecorded waste are outside this calculation.
+
+**Quality review** collects metadata and exact-path history when a job opens. For prepared or transferred jobs on an idle, connected panel, it requests the existing slice report automatically. Open the section to request it manually or retry. Narrow patches under 2 mm with a long side of at least 3 mm and moves of 10 mm or more without a nearby base are review cues. An incomplete report requires manual inspection. No result authorizes a start.
+
+On reconnect, wait for a fresh printer status. Use **Reconnect camera** on the affected view. Paused cameras stay paused. **Health and access** in the footer shows sample ages, browser transport, configured control permission and camera reception. Sample age uses the panel clock. A camera frame or a recent status does not establish a safe or successful print.

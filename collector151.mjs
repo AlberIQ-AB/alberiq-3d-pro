@@ -23,7 +23,7 @@ export function collector151(db,clock=()=>new Date()){
     raw+=part;
    }
    const version=JSON.parse(raw)?.version;
-   if(!['15.1.0'].includes(version)||raw!==JSON.stringify({version}))return finish(400);
+   if(!['15.1.0','15.7.0'].includes(version)||raw!==JSON.stringify({version}))return finish(400);
    const day=clock().toISOString().slice(0,10);
    trim();
    return finish(add.run(day,version).changes?204:429);

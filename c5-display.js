@@ -123,7 +123,12 @@ globalThis.C5Display = (() => {
     return {items,incomplete,cost};
   }
 
-  return Object.freeze({formats, statusOf, metrics, nextStep, queue154, minutes157, quality155, budget156});
+  function age157(at,now,limit){
+    if(!Number.isFinite(at)||at<=0||at>now||now-at>limit)return null;
+    return Math.floor((now-at)/1000);
+  }
+
+  return Object.freeze({formats, statusOf, metrics, nextStep, queue154, minutes157, quality155, budget156, age157});
 })();
 
 function participation151(footer,en,admin){
@@ -193,7 +198,7 @@ if(typeof document!=='undefined') document.addEventListener('DOMContentLoaded',(
     box.append(node);
     return node;
   }
-  add('summary',en?'15.1 · Release checks':'15.1 · Versionskontroll');
+  add('summary',en?'15.7 · Release checks':'15.7 · Versionskontroll');
   if(build143){
     add('p',(en?'Public source tests passed':'Godkända tester av publik kod')+' · '+build143.count+' · '+build143.sha);
     add('p',(en?'GitHub Actions run ':'GitHub Actions, körning ')+build143.run);
